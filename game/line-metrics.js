@@ -571,8 +571,9 @@ function restoreLineMeters(s) {
 
 // Use the same 90-day evidence in Production control and the workshop goal.
 function measuredLine(s,line,days=90,rows,causes) {
-  const g=lineDiagram(s,line,days)
-  lineEvidence(s,g,rows??(days?floorReview(s,null,false,days,line?.id||0,{background:true}):null),causes)
+  rows??=days?floorReview(s,null,false,days,line?.id||0,{background:true}):null
+  const g=lineDiagram(s,line,days,rows)
+  lineEvidence(s,g,rows,causes)
   return g
 }
 
@@ -583,7 +584,7 @@ function constraintStage(g) {
 }
 
 // Use the same inventory reader for the live detail and the half-day average.
-function lineDiagram(s,line,days) {
+function lineDiagram(s,line,days,observations) {
   const values=meterTotals(s,days||MONTH),now={}
   readLineStock(s,now)
   const id=line?.id||0,p=line?.product??s.product,k=id+':'+p+':'
@@ -653,19 +654,22 @@ function lineDiagram(s,line,days) {
   for(const type of partLists[p]) {
     const kit=componentFor(p,type),slot=k+'slot:'+type,load=inputLoad(s,id,type)
     const shops=source(type)
-    const purchased=s.network.supplied?.[type]||pendingPart(s,type)||unloadingPart(s,type)||values[k+'buy:'+type]
+    const observed=source=>observations?.some(r=>r.scene.id==='part:'+type+':'+source)
+    const purchased=s.network.supplied?.[type]||pendingPart(s,type)||unloadingPart(s,type)||values[k+'buy:'+type]||observed('supply')
     const alt=kit!=null&&(freeKits(s,kit)||load?.type===null||values[k+'kit:'+type])
+    const moving=k+'moving:'+type,delivered=k+'in:'+type
+    const handover=shops.length||alt||load||freeParts(s,type)||values[moving]||values[delivered]||observed(id)
     if(alt) supply.push(stage(products[kit].name,[],k+'kit:'+type,null,inventory('kit:'+kit,partCapacity,global),
       {shared:true,focus:'part:'+type,action:'panel:parts',part:type}))
-    if(!substitutesRaw(p,type)&&(purchased||!shops.length&&!alt)) {
+    if(!substitutesRaw(p,type)&&(purchased||!handover)) {
       supply.push(stage(recipeInputName(p,type),[],k+'buy:'+type,null,inventory('buy:'+type,partCapacity,global),
         {shared:true,focus:'part:'+type,action:'supplyParts:'+p,purchased:true,part:type,slot:type}))
     }
-    if(shops.length||alt||load&&load.type===type) {
+    if(handover) {
       const dest=line?.points?.[0]||feederPoint(s)
       const route=partTravel(s,p,dest,type)
-      const deliveries=stage(recipeInputName(p,type),[...shops,...supply.filter(n=>n.part===type&&!n.purchased)],k+'in:'+type,route?MONTH/route:null,
-        inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:cartReport',transit:inventory(k+'moving:'+type,cartCapacity)})
+      const deliveries=stage(recipeInputName(p,type),[...shops,...supply.filter(n=>n.part===type&&!n.purchased)],delivered,route?MONTH/route:null,
+        inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:cartReport',transit:inventory(moving,cartCapacity)})
       inputs.push(deliveries)
     }
   }
@@ -973,7 +977,7 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
       const parts=g.nodes.filter(n=>n.focus==='part:'+type)
       const supply=parts.find(n=>n.purchased)
       const handover=parts.find(n=>n.slot===type&&n.machine===s.cart)
-      return route==='supply'?supply:handover||supply
+      return route==='supply'?supply:handover
     }
     if(places[0][0].startsWith('stock:')) return candidates.find(n=>n.purchased)
     return candidates.find(n=>meterLocation(n,places[0]))

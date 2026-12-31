@@ -786,3 +786,41 @@ test('the component on the way binds to its handover in both periods, even besid
     [true,'Schweißrahmen','panel:cartReport',6,5,0]
   ])
 })
+
+test('a sold workshop does not turn its measured delivery into an outside purchase after consumption and reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    s.objects=s.objects.filter(o=>o.type!=='join')
+    roster(s,mapOf(s))
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=24
+    s.feeder.qty=8
+    s.network.parts.join=6
+    const cargo={to:0,type:'join',qty:6,worker:5,carrying:6}
+    s.partLoads=[cargo]
+    const press=activeStations(s)[0]
+    press.state=processBlock(s,press,true,1,0).status
+    for(let i=1;i<=5;i++) {
+      s.time=i/secondsPerDay
+      observeProblems(s,true)
+    }
+    function read() {
+      return measuredLine(s,null).nodes.filter(n=>n.focus==='part:join')
+        .map(n=>[n.machine===s.cart,!!n.purchased,n.impact])
+    }
+    const before=read()
+    delete cargo.worker
+    delete cargo.carrying
+    meterInput(s,0,'join',6)
+    for(let i=0;i<6;i++) useLoad(s,cargo)
+    press.state='Läuft'
+    s.time=3
+    observeProblems(s,true)
+    const delivered=read()
+    s=deserialize(serialize(s))
+    ;[before,delivered,read()]
+  `)
+  for(const result of results) assert.deepEqual(Array.from(result,r=>[...r]),[[true,false,5]])
+})
