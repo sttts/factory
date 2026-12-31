@@ -1321,6 +1321,26 @@ def check(engine, width, touch):
         (details.tap if touch else details.hover)()
         assert page.locator('#route-tip').text_content().splitlines() == [
             'Nietbank → Packtisch · Werkzeugkästen', 'Lager → Stanzerei 1 · Stahlblech']
+        details.focus()
+        js("state.workers[2].assignment.paths[1]=['input:blank','output'];updateUI(true)")
+        assert details.evaluate('el=>el===document.activeElement')
+        assert page.locator('#route-tip').text_content().splitlines() == [
+            'Lager → Abkantbank · Stahlblech', 'Nietbank → Packtisch · Werkzeugkästen']
+
+        # A long fixed list cannot rely on scrolling a pointer-transparent preview.
+        if touch:
+            page.set_viewport_size({'width': 568, 'height': 320})
+            js("""()=>{
+                for(let i=0;i<8;i++) installBuilding(state,remedySite(state,'stamp','',[8,7]).cells[0])
+                state.workers[2].assignment.paths[1]=transportPaths(state,state.lines[0]).map(p=>p.key)
+                updateUI(true)
+            }""")
+            details.tap()
+            tip = page.locator('#route-tip')
+            names = tip.text_content().splitlines()
+            total = len(details.get_attribute('data-route-tip').splitlines())
+            assert names[-1] == f'… +{total - len(names) + 1} · Einsatz ändern'
+            assert tip.evaluate('e=>e.scrollHeight<=e.clientHeight && e.getBoundingClientRect().bottom<=innerHeight')
         assert not errors, errors
         print(engine.name, width, 'OK')
 

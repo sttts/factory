@@ -526,9 +526,21 @@ function showLane(el) {
   if(tip) {
     const box=document.createElement('span')
     box.id='route-tip'
+    if(tip.classList.contains('staff-fixed')) box.routeTarget=tip
     box.textContent=tip.dataset.routeTip||tip.textContent
     document.body.append(box)
     const r=tip.getBoundingClientRect()
+
+    // The preview cannot scroll. Leave complete paths and point to the full list in the editor.
+    if(box.routeTarget) {
+      const room=Math.max(r.top,innerHeight-r.bottom)-9
+      const names=box.textContent.split('\n')
+      let shown=names.length
+      while(shown&&(box.scrollHeight>box.clientHeight||box.offsetHeight>room)) {
+        shown--
+        box.textContent=names.slice(0,shown).concat('… +'+(names.length-shown)+' · '+tr('Einsatz ändern')).join('\n')
+      }
+    }
     box.style.left=Math.max(4,Math.min(innerWidth-box.offsetWidth-5,r.left))+'px'
     box.style.top=(r.top>=box.offsetHeight+6?r.top-box.offsetHeight-5:r.bottom+5)+'px'
     if(!tip.dataset.lanes) return clearLane(true)
