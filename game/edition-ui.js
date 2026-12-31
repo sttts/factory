@@ -2,7 +2,7 @@
 
 // Reconstruct only what stood before the photographer. A later model or a sale cannot change the proof.
 const processExhibits={9:'conveyor',10:'crane',11:'spares',12:33,13:'control',14:44,15:'mill',16:'finish-assembly',17:'buffer',
-  [railTech]:35,[hydraulicTech]:'press'}
+  [railTech]:35,[hydraulicTech]:'press',...Object.fromEntries(cartProjects)}
 function editionSubject(e) {
   if(e.product!=null) return e.product
   if(e.kind==='project') return e.project
@@ -103,6 +103,10 @@ function paintExhibit(s,e) {
     ctx.scale(.42,.42)
     ctx.translate(0,-90)
     return closedBay(7,6,shopEra(e))
+  }
+  if(cartStages.includes(item)) {
+    ctx.translate(0,40)
+    return paintCartSample(item,220)
   }
   if(item==='rail') return sprite('rangierlok',0,0,290,.5)
   if(item==='harbour') return sprite('kuestenfrachter',0,0,287,.5)
@@ -269,7 +273,7 @@ function editionEvidence(e) {
     case 'research': {
       const t=techniques[e.tech]
       const effect=t[5]?tr(t[5]):tr('Damit können wir '+products[techProduct(e.tech)].name+' herstellen.')
-      return [effect,e.lead&&articleLine('evidence',5,t[1]),articleLine('evidence',0)].filter(Boolean).join(' · ')
+      return [effect,e.lead&&articleLine('evidence',5,t[1]),!cartProjects.has(e.tech)&&articleLine('evidence',0)].filter(Boolean).join(' · ')
     }
     case 'upgrade':return e.benefit?tr(retrofitBenefit(e.benefit)):''
     default:return ''

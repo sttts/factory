@@ -610,6 +610,8 @@ def proofs(browser):
             }
             proof.innerHTML=illustratedExtra(s,index)
             developPhoto(proof,s)
+            if(e.kind==='research'&&cartProjects.has(e.tech)&&proof.textContent.includes(articleLine('evidence',0)))
+                throw Error('A cart upgrade has no extra parts purchase')
             const c=proof.querySelector('canvas')
             if(c&&!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x))
                 throw Error(JSON.stringify(e))

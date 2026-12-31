@@ -625,6 +625,13 @@ function cartPainting(stage,face,away,operator) {
   return point(u,v)
 }
 
+// The lab and the newspaper show the researched model even after a later upgrade.
+function paintCartSample(stage,width) {
+  const scale=width/cartWidths[stage.art]
+  ctx.scale(scale,scale)
+  cartPainting(stage,1,false)
+}
+
 function partsCart(s,a,b,x,y,away,w,handoff) {
   const stage=cartStage(s)
   let deck

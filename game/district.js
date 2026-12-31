@@ -1244,7 +1244,7 @@ const processIcons={9:'ways',10:'cargo',11:'machines',12:'fleet',13:'safe',14:'r
   17:'cargo',[railTech]:'fleet',[hydraulicTech]:'machines'}
 function researchSample(id) {
   const product=techProduct(id)
-  const stage=cartStages.find(t=>t.id===id)
+  const stage=cartProjects.get(id)
   if(stage) {
     const key='cart-'+id
     if(!prototypes.has(key)) {
@@ -1254,9 +1254,7 @@ function researchSample(id) {
       canvas.width=canvas.height=112
       setup(canvas.getContext('2d'))
       ctx.translate(56,74)
-      const scale=99/cartWidths[stage.art]
-      ctx.scale(scale,scale)
-      cartPainting(stage,1,false)
+      paintCartSample(stage,99)
       setup(before)
       prototypes.set(key,'<img alt="" src="'+canvas.toDataURL()+'">')
     }
