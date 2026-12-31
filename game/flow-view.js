@@ -59,6 +59,7 @@ function paintMarkers() {
 
 // The canvas markers and the station window share their scales, warning colours and thresholds.
 const gaugePalette={panel:'#193043',paper:'#fff4cf',track:'#475660',ticks:'#15223680',rule:'#66818a',alert:'#ff6752',usage:'#50dfeb'}
+const bufferPalette={track:'#52636d',stock:'#53e4cd',full:'#ff6653',empty:'#483829',rim:'#ffbf43'}
 const gaugeRows=[-51,-35,-16,0]
 
 function gaugeFrame(health) {
@@ -91,26 +92,40 @@ function machineBar(x,y,width,ratio,color) {
   for(let j=1;j<5;j++) line([x+j*width/5,y,x+j*width/5,y+6],gaugePalette.ticks,.9)
 }
 
+// Fill upwards. Outline a blocking empty input so it remains visible at zero.
+function bufferBars(bins,edge,top,height) {
+  const {track,stock,full,empty,rim}=bufferPalette
+  for(const [out,{ratio,stop}] of bins.entries()) {
+    const x=out?edge-5:-edge
+    rect(x,top,5,height,track,null,0,1.3)
+    if(ratio>0) rect(x,top+height*(1-ratio),5,height*ratio,stop?full:stock,null,0,1.3)
+    if(stop&&!out) rect(x+.5,top+.5,4,height-1,empty,rim,1.1,1)
+    else line([x,top+height/2,x+5,top+height/2],gaugePalette.ticks,.7)
+  }
+}
+
 // Use the hall thermometer and smog scale. A notch marks where workers start sweating or coughing.
-function detailedGauges(o,smog,heat) {
+function detailedGauges(o,smog,heat,bins) {
   const {panel,paper,rule}=gaugePalette
-  const bench=o.type==='bench'
-  rect(-96,bench?-47:-63,192,bench?59:75,panel,gaugeFrame(bench?null:o.health),1.8,7)
-  line([-88,-26,88,-26],rule,1)
+  const bench=o.type==='bench',h=bench?59:75
+  rect(-96,12-h,192,h,panel,gaugeFrame(bench?null:o.health),1.8,7)
+  if(bins) bufferBars(bins,91,18-h,h-12)
+  const edge=bins?81:88,width=edge-35
+  line([-edge,-26,edge,-26],rule,1)
   ctx.font='bold 13px "Trebuchet MS",sans-serif'
   for(const [index,{label,value,ratio,color,limit}] of machineReadings(o,smog,heat).entries()) {
     const y=gaugeRows[index+Number(bench)]
     ctx.textAlign='left'
     ctx.fillStyle=paper
-    ctx.fillText(tr(label),-86,y+4,72)
-    machineBar(-9,y-3,53,ratio,color)
+    ctx.fillText(tr(label),-edge,y+4,edge-14)
+    machineBar(-9,y-3,width,ratio,color)
     if(limit) {
-      const x=-9+53*limit
+      const x=-9+width*limit
       line([x,y-4,x,y+4],paper,1.3)
     }
     ctx.textAlign='right'
     ctx.fillStyle=color
-    ctx.fillText(value,89,y+4,41)
+    ctx.fillText(value,edge,y+4,41)
   }
 }
 
@@ -201,14 +216,7 @@ function miniReadings(o,smog,heat,vacant,bins) {
     for(let j=1;j<5;j++) line([-19+j*7.6,y,-19+j*7.6,y+2.8],gaugePalette.ticks,.8)
   }
 
-  // Fill upwards. Outline a blocking empty input so it remains visible at zero.
-  if(bins) for(const [out,{ratio,stop}] of bins.entries()) {
-    const x=out?21.5:-26.5,height=h-4
-    rect(x,-height/2,5,height,'#52636d',null,0,1.3)
-    if(ratio>0) rect(x,height*(.5-ratio),5,height*ratio,stop?'#ff6653':'#53e4cd',null,0,1.3)
-    if(stop&&!out) rect(x+.5,-height/2+.5,4,height-1,'#483829','#ffbf43',1.1,1)
-    else line([x,0,x+5,0],gaugePalette.ticks,.7)
-  }
+  if(bins) bufferBars(bins,26.5,2-h/2,h-4)
   if(vacant) local(w/2+11,0,vacancyHead)
 }
 
@@ -230,14 +238,15 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     if(smog>120) local(14,3,()=>smogDrift(t,(smog-120)/910))
   })
   const overlay=visibleLayer(),critical=!bench&&o.health<20
-  if(flowFrame&&!critical&&hoveredHit()?.id!==hit.id) return
+  const hover=!building&&hoveredHit()?.id===hit.id
+  if(flowFrame&&!critical&&!hover) return
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
   const badge=retrofitBadge(s,o,hit,inspect)
   const target={...hit,bench:null,retrofit:badge?.status}
   const normal=!building&&!floorPlan&&!briefingFocus&&!flowFrame&&overlay==='Keine'
   const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
   const airView=showHeat||showSmog
-  const readings=normal||critical||badge||inspect&&!airView?floorReadings(s,o):null
+  const readings=hover||normal||critical||badge||inspect&&!airView?floorReadings(s,o):null
   const vacant=readings?.role.vacant
   const badgeX=vacant?65:47
 
@@ -247,9 +256,9 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     shift-=17*k
     height+=.18*k
   }
-  if(!building&&hoveredHit()?.id===hit.id) {
+  if(hover) {
     return addMarker('inspect',x,y,height,badge?230:196,10,{...target,badgeX:96},()=>{
-      local(badge?-16:0,0,()=>detailedGauges(o,smog,heat))
+      local(badge?-16:0,0,()=>detailedGauges(o,smog,heat,readings.bins))
       if(badge) local(96,0,()=>drawRetrofitBadge(badge))
     },badge?shift-(96-badgeX)*k:shift,bench?64:80)
   }

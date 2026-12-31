@@ -67,22 +67,40 @@ def play(engine):
         head = page.locator('#win-press1 .machine-head strong')
         buy = offer.locator('button[data-action^="orderRetrofit:"]')
 
-        # Sample the actual compact marker at twice its normal size, independent of map zoom and antialiasing.
+        # Compare compact and expanded markers with the window before and after moving a rack.
         reset()
         stock = js("""()=>{
             const s=state,p=s.presses[0]
             const canvas=document.createElement('canvas')
             const c=canvas.getContext('2d',{willReadFrequently:true})
-            c.translate(100,50)
+            canvas.width=480
+            canvas.height=160
+            c.translate(240,130)
             c.scale(2,2)
-            const sample=()=>{
+            const paint=()=>{
                 render(s)
                 const marker=shopMarkers.find(m=>m.hit?.id==='press0')
                 const prior=ctx
                 setup(c)
                 try { marker.paint(1) } finally { setup(prior) }
-                const rgb=(x,y)=>[...c.getImageData(100+2*x,50+2*y,1,1).data].slice(0,3)
-                return [rgb(-24,-4),rgb(24,-4),rgb(24,5)]
+                return marker.hit.retrofit?-16:0
+            }
+            const sample=()=>{
+                paint()
+                const rgb=(x,y)=>[...c.getImageData(240+2*x,130+2*y,1,1).data].slice(0,3)
+                const compact=[rgb(-24,-4),rgb(24,-4),rgb(24,5)]
+                const {over,x}=pointer
+                let offset
+                Object.assign(pointer,{over:{id:'press0'},x:0})
+                try { offset=paint() } finally { Object.assign(pointer,{over,x}) }
+                const expanded=[rgb(offset-88,-43),rgb(offset+88,-43),rgb(offset+88,-5)]
+                if(String(compact)!==String(expanded)) throw Error('Hover buffers: '+expanded+' vs '+compact)
+                const view=document.createElement('section')
+                view.innerHTML=machineWindow(s,p)
+                const levels=[...view.querySelectorAll('.gauge-buffer')].map(el=>parseFloat(el.style.getPropertyValue('--fill')))
+                const {bins}=floorReadings(s,p)
+                if(levels.length!==2||levels.some((v,i)=>v!==bins[i].ratio*100)) throw Error('Window buffers: '+levels)
+                return compact
             }
             p.made=p.buffer=6
             p.state='Ausgabe voll'
