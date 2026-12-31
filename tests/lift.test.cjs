@@ -292,9 +292,10 @@ test('after a sawmill fire the returning driver resumes the loaded trip and disp
       if(s.vendor===s.embargo) chooseVendor(s,s.vendor?0:1)
       tick(s,step/secondsPerDay,true)
     }
-    while(s.time<120&&s.incident?.kind!=='Feuer'&&!s.lost) advance()
-    if(s.incident?.kind!=='Feuer'||!s.lift.load) throw Error('Expected fire during a loaded trip')
-    const {qty,lotId}=dispatchLot(s),{load,progress}=s.lift
+    while(s.time<90&&(!s.lift.load||s.lift.progress<.85)&&!s.lost) advance()
+    if(!s.lift.load||s.lift.progress<.85||s.incident) throw Error('Expected a loaded trip before the fire')
+    startFire(s)
+    const {qty,lotId,due}=dispatchLot(s),{load,progress}=s.lift
     const deadline=s.incident.until+12
     while(s.incident&&s.time<deadline&&!s.lost) advance()
     let reloaded=false
@@ -308,7 +309,7 @@ test('after a sawmill fire the returning driver resumes the loaded trip and disp
       advance()
     }
     if(!reloaded||employee(s,7).agent) throw Error('Driver did not board the parked forklift')
-    while(dispatchLot(s)?.lotId===lotId&&s.time<deadline+30&&!s.lost) advance()
+    while(dispatchLot(s)?.lotId===lotId&&s.time<due*MONTH&&!s.lost) advance()
     ;[s.lastBill?.lotId===lotId,s.lastBill?.qty===qty,s.totalSales===qty]
   `)
   assert.deepEqual([...results],[true,true,true])
@@ -367,7 +368,7 @@ test('the parked forklift waits for a closed pedestrian exit to reopen',()=>{
 })
 
 // Recreate the gate arrivals of month 14 on the first loaded trip instead of simulating a year.
-test('a third sawmill handler yields the only retreat from the reversing forklift, including on reload',()=>{
+test('the reversing forklift lets all three arriving sawmill handlers cross, including on reload',()=>{
   const results=model(`
     const base=automatedShift(null,9,112350),dt=step/secondsPerDay
     legacyPickup(base)
@@ -390,7 +391,7 @@ test('a third sawmill handler yields the only retreat from the reversing forklif
         s.applicants.unshift(w)
         if(!hire(s,0)) throw Error('Hiring '+job)
       }
-      let trapped=false,parked=false,backedOut=false
+      let blockedAt=null,parked=false,resumed=false
       const first=dispatchLot(s).lotId
       while(s.time<base.time+20&&s.delivered<12) {
         const previous=liftPosition(s)
@@ -403,15 +404,14 @@ test('a third sawmill handler yields the only retreat from the reversing forklif
           if(a&&liftOverlap(p,walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac))) throw Error('Worker struck')
         }
 
-        // Reload the old blocked state and the new state between unloading and departure.
+        // Reload while the forklift yields to an arriving worker and again after the first unload.
         if(drivers===3) {
-          const [walker,cart,spare]=s.workers.slice(-3).map(w=>w.agent)
-          if(!trapped&&s.lift.blocked&&walker.x===4&&walker.y===11&&cart.activity==='getParts'&&
-            spare.x===4&&spare.y===12&&atStation(spare)) {
-            trapped=true
+          const blocker=mapOf(s).liftBlocker
+          if(blockedAt===null&&s.lift.blocked&&s.workers.slice(-3).some(w=>w.serial===blocker)) {
+            blockedAt=s.lift.progress
             if(reload) s=deserialize(serialize(s))
           }
-          if(trapped&&!s.delivered&&spare.dy===1&&spare.y===12) backedOut=true
+          if(blockedAt!==null&&!s.delivered&&s.lift.progress>blockedAt) resumed=true
           if(!parked&&s.delivered===6) {
             parked=true
             if(reload) s=deserialize(serialize(s))
@@ -419,7 +419,7 @@ test('a third sawmill handler yields the only retreat from the reversing forklif
         }
       }
       if(s.delivered!==12||dispatchLot(s).lotId!==first) throw Error('Blocked at '+s.delivered+' of 12')
-      if(drivers===3&&(!trapped||!backedOut||!parked)) throw Error('Missing retreat or handover')
+      if(drivers===3&&(blockedAt===null||!resumed||!parked)) throw Error('Missing crossing or handover')
       results.push(s.delivered)
     }
     results

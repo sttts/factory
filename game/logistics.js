@@ -805,7 +805,11 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
     const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
     const close=liftOverlap(vehicle,body,.08)
-    if(!close&&!(ahead&&liftOverlap(ahead,body,.08))) continue
+
+    // A worker who has begun a step needs room to finish crossing.
+    const footfall=a.dx||a.dy?walkerBody(a,a.x+a.dx,a.y+a.dy):null
+    if(!close&&!(ahead&&liftOverlap(ahead,body,.08))&&
+      !(footfall&&(liftOverlap(vehicle,footfall,.08)||ahead&&liftOverlap(ahead,footfall,.08)))) continue
     m.liftBlocker=w.serial
     m.liftAhead=ahead
 
