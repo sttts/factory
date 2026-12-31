@@ -6,11 +6,13 @@
 
 - Give each parallel feature one owning session and a separate worktree based on current `main`. Coordinate overlapping edits before changing shared files.
 - For substantial changes, give an independent reviewer the worktree path, commit and test evidence. The reviewer checks the change read-only. The owner fixes findings and requests another review until the reviewer explicitly approves.
+- In every review, check whether the change reduces complexity in the area it touches. Trace the existing code paths and windows for the same task and verify that the change reuses or consolidates them. Flag new parallel implementations, redundant workflows and new windows that lack a justification or Stefan's explicit approval.
 - The owner performs the requested local merge into `main`. If integration changes the reviewed behaviour, repeat the review. Test the merged result before removing the clean, fully merged worktree.
 - For each user-authorized push, designate one session to push, handle CI failures and verify the deployed revision on Pages.
 
 # Strengthen core mechanics and reduce special cases
 
+- Before implementing any expansion of the game, explain the player need, what the existing mechanics cannot cover and how the proposal fits the game. Obtain Stefan's explicit approval for the proposed scope.
 - Build features from a few basic actions players can combine and reuse throughout the game. If an action is missing a capability, extend it at the source so every use benefits.
 - Avoid new special cases and actively remove existing ones in the area you change. Route equivalent actions through the same rules for availability, cost and outcome. Keep an exception only when a specific gameplay constraint requires it.
 - Start with the decision the player needs to make. Find the existing mechanic and the window where players already make that decision. Improve them in place. Do not introduce a new mechanic or an alternative dialog for the same task.
@@ -48,9 +50,8 @@
 
 # Dialogs and buttons in Factory
 
-- Before designing or implementing **any** window, check the existing game windows, their entry points and their actions for the same task. Reuse or extend the existing window wherever possible.
-- **Never add a new window without the user's explicit approval for that window.** This includes modals, popups and alternate detail windows. If no existing window can serve the task, explain the gap and ask before adding one.
-
+- Before changing a window, check the existing windows, entry points and actions for the same task. Adapt the existing window or consolidate overlapping windows into one of them.
+- **A new window requires a justification and Stefan's explicit approval before implementation.** This includes modals, popups and alternate detail windows. Explain why adapting or consolidating existing windows cannot serve the task.
 - For UI changes, capture the existing windows in the packaged game before editing them. Show each original screenshot beside a clickable prototype for the same situation and screen size. Include desktop and touch layouts.
 - Make the smallest change that solves the problem. Preserve the Transport Tycoon feel of a live map with movable, overlapping windows.
 - Give each general-purpose window a direct entry in its department menu in the top bar. Open windows for a single machine, product or employee from that specific item.
