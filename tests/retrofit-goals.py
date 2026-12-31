@@ -133,6 +133,7 @@ def exercise(browser, mobile):
     assert not page.locator(fix).count()
     js("state.money=investmentReserve(state)+retrofitQuote(state,mainTables(state)[0]).price;updateUI(true)")
     assert page.locator(fix).count() == 1
+    choose('#win-constraints .meter-remedy > summary')
     capture('constraint')
     choose(fix)
     assert 'Rolleneinzug' in page.locator('.retrofit-offer').first.inner_text()

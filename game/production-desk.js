@@ -630,7 +630,7 @@ function stationBreakdown(s,d,tab) {
   if(tab==='staff') return worker?timeStrip(codes,'Arbeitszeit'):''
   const root=floorReview(s,d.o).find(r=>r.role!=='cause'&&r.scene.product===(d.product??s.product))
   const back=root?button(tr('Zeitverlust der Linie')+' · '+tr(reviewSubject(s,root.scene))+' · '+deskDays(root.time),
-    'deskCause:'+(d.line?.id||0)+'/'+root.scene.id):''
+    'deskCause:'+(d.line?.id||0)+'/'+root.scene.id+'/month/'+root.scene.cause+'/'+root.scene.product):''
   if(tab==='improve') return root?'<div class="desk-warning">'+paragraph('Ein Ausbau hier behebt diesen Engpass nicht.')+back+'</div>':''
   return timeStrip(codes,'Betrieb')+back
 }

@@ -789,6 +789,7 @@ def play(engine):
         pressure = page.locator('#win-constraints')
         page.wait_for_function('flowFrame?.overview && flowFrame.data.nodes.some(n=>n.role)')
         assert 'Durchgang blockiert' in pressure.inner_text()
+        pressure.locator('.meter-remedy > summary').click()
         assert 'Entgangene Stückzahl' in pressure.inner_text()
         roles = js('flowFrame.data.nodes.map(n=>n.role)')
         assert {'back', 'waiting', 'limit'}.issubset(roles), roles
@@ -802,7 +803,8 @@ def play(engine):
 
         # The proposed door is a trial. Only an explicit order may change cash or the layout.
         page.locator('#tools [data-tool=constraints]').click()
-        act('compareDoor', '#win-constraints').click()
+        pressure.locator('.meter-remedy > summary').click()
+        pressure.locator('[data-action^="remedy:plan:door:"]').click()
         assert js("!floorPlan.compare")
         page.locator('#planner [data-edit=compare]').click()
         page.locator('.trial-details summary').click(timeout=20000)
@@ -1077,6 +1079,7 @@ def play(engine):
             showProblem('asset:'+activeFinisher(s).assetId)
         }""")
         assert js("flowFrame.data.nodes.every(n=>!state.presses.includes(n.machine))")
+        page.locator('#win-constraints .meter-remedy > summary').tap()
         page.locator('#win-constraints [data-action^="locateTool:finish-"]').tap()
         assert js("panels.lastElementChild.objectTarget===activeFinisher(state)")
         page.wait_for_function("flowFrame?.target===activeFinisher(state)")

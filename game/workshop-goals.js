@@ -247,7 +247,8 @@ function workshopLimit(s,graph) {
 
   // A measured loss supersedes the older stock-only fallback used for investment quotes.
   const g=graph||measuredLine(s,null)
-  if(!g.estimated) return {stage:constraintStage(g)}
+  const stageObserved=constraintStage(g)
+  if(!g.estimated&&stageKeys.includes(stageObserved)) return {stage:stageObserved}
   const stage=monthlyPace(s)
   if(stage||s.runout||!workshopCartDelay(s)) return {stage}
 

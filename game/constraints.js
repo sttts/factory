@@ -215,6 +215,7 @@ function problemCauses(s,capacity) {
       })
       if(part) return partCause(part)
     }
+    if(!needs&&p.state==='Zulieferer wartet auf Geld') return
     const reason=pressStop(s,p,i)
     if(reason) {
       if(reason.endsWith('Pause')||reason.endsWith('Schichtfrei')) return
@@ -935,14 +936,13 @@ function rankProblems(s,causes,main) {
   return ranked
 }
 
+// Keep routine waits in the observations. Advice and alarms use the filtered report.
 function productionDiagnosis(s) {
   const main=mainCapacity(s)
   const causes=problemCauses(s,main)
-  // Servicing an otherwise productive machine is a measured loss. The mechanic is already on it.
-  const alerts=new Map([...causes].filter(([,root])=>root.kind!=='service'))
-  const ranked=rankProblems(s,alerts,main)
-
-  // Existing staff briefings and the production strip only describe current stoppages.
+  const warns=root=>root.kind!=='service'&&(root.kind!=='resupply'||
+    ['Wartet auf freien Weg','Fahrer fehlt','Lager · unbesetzt'].includes(root.reason))
+  const ranked=rankProblems(s,new Map([...causes].filter(([,root])=>warns(root))),main)
   let primary=ranked.find(r=>r.level==='fault')
   if(primary?.kind==='overload') primary={...primary,kind:'busy'}
   if(primary?.kind==='traffic') primary={...primary,kind:'road'}

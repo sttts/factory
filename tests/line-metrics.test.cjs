@@ -711,9 +711,10 @@ test('the first useful steel goes from delivery to unloading and resupply withou
     line.state='Material fehlt'
     s.purchase={product:line.product,qty:24,arrives:s.time+10,vendor:0}
     const read=()=>{
-      const r=productionDiagnosis(s).ranked.find(r=>r.lines.has(line.id))
+      const report=productionDiagnosis(s)
+      const r=[...report.causes.values()].find(r=>r.lines.has(line.id))
       const g=measuredLine(s,line,0)
-      return [r?.kind,g.pace.name,r?.impact?.gap,r?.reason]
+      return [r?.kind,g.pace.name,r?.impact?.gap,r?.reason,report.ranked.includes(r)]
     }
     const inbound=read()
     s.purchase=null
@@ -727,8 +728,8 @@ test('the first useful steel goes from delivery to unloading and resupply withou
     ;[inbound,ramp,shelf,read()]
   `)
   assert.deepEqual(Array.from(results,r=>Array.from(r).filter((_,i)=>i!==2)),[
-    ['delivery','Anlieferung','Wartet auf Lieferung'],['unload','Anlieferung','Material einlagern'],
-    ['resupply','Nachschub','Wartet auf Lager'],[undefined,'Packtisch',undefined]
+    ['delivery','Anlieferung','Wartet auf Lieferung',true],['unload','Anlieferung','Material einlagern',true],
+    ['resupply','Nachschub','Wartet auf Lager',false],[undefined,'Packtisch',undefined,false]
   ])
   assert.equal(results[1][2],undefined)
   assert.equal(results[2][2],undefined)
@@ -774,7 +775,7 @@ test('the component on the way binds to its handover in both periods, even besid
       s.time=i/secondsPerDay
       observeProblems(s,true)
     }
-    const root=productionDiagnosis(s).ranked.find(r=>r.part==='join')
+    const root=[...productionDiagnosis(s).causes.values()].find(r=>r.part==='join')
     ;[0,90].map(days=>{
       const g=measuredLine(s,null,days)
       const n=meterRoot(s,g,root)
