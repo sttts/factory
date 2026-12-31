@@ -16,7 +16,7 @@ const riskyActions=new Set([
 ])
 const viewCommands=new Set([
   'freightMap','inspectMotor','newRoute','routeField','lanePopup','staffFor','staffScope','staffTransfer','staffPage','chooseLane','orderLine',
-  'readingSize','windowOptions','newAdvert','problem','problemList',
+  'readingSize','windowOptions','newAdvert','problem',
   'readVerdict','returnVerdict','ledgerStep',
   'readingDoor','deskBook','drumRead','drumLesson','drumNode','reviewStop','floorPeriod:next','labView','labZoom','labPick','labList','labPage','labClear','labMachines','labLocate','inspectRetrofit',
   'finishPlan','land','mapLots','returnAtlas','stakeAt','editRoute','supplyTrip','cargoSpot','track','supplyRoute','shipFrom','plankRoute','feedPlant','wealthShow','wealthReturn',

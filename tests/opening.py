@@ -238,7 +238,10 @@ def play(browser, choice, width, height):
         # The diagnosis also opens the ordinary draft. Free alternatives remain available in the trial.
         activate(page.locator('#planner [data-edit=discard]'))
         activate(page.locator('#tools [data-tool=constraints]'))
-        activate(page.locator('#win-constraints .problem-row').filter(has_text='Durchgang blockiert').first)
+        activate(page.locator('#win-constraints [data-action="floorPeriod:live"]'))
+        activate(page.locator('#win-constraints [data-action="meterPick:cause"]'))
+        assert 'Durchgang blockiert' in page.locator('#win-constraints .meter-note').inner_text()
+        activate(page.locator('#win-constraints .meter-remedy > summary'))
         activate(page.locator('#win-constraints [data-action^="remedy:plan:door:"]').first)
         compare()
         target = js("floorPlan.result.doorsAdded[0]")

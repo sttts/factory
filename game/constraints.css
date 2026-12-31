@@ -46,25 +46,7 @@
   color:white; background:#b83821; font:bold 12px/1.1 system-ui; text-shadow:none
 }
 #tools [data-tool=constraints][data-count="0"]::after { background:#277965 }
-.problem-heading {display:flex; align-items:center; justify-content:space-between; margin:4px 0; font-size:14px}
-.problem-heading b { padding:0 6px; border-radius:3px; background:#253f53; color:#ffefb0 }
-.window .content button.problem-row {
-  display:grid; grid-template-columns:24px minmax(0,1fr) 12px; align-items:center; gap:7px; text-align:left;
-  width:100%; min-height:50px; margin:4px 0; padding:6px; border:1.5px solid #915236; border-left:5px solid #ba3f29;
-  border-radius:6px; background:linear-gradient(#fff9e9,#ffe2c2); color:#282c32; box-shadow:inset 0 1px white,0 1px #a8844b;
-  font-size:14px; white-space:normal
-}
-.window .content button.problem-row:hover {outline:2px solid #168275; outline-offset:-2px}
-.window .content button.problem-row.risk {border-color:#ad7114; background:linear-gradient(#fff8df,#ffeda6)}
-.window .content button.problem-row.opportunity {border-color:#327364; background:linear-gradient(#fffdf1,#d4f4e3)}
-.problem-row i {display:grid; place-items:center; height:24px; border:2px solid #2e2522; border-radius:50%; background:#c4452a; color:white; font:bold 17px/1 system-ui}
-.problem-row.risk i {background:#ffe168;color:#342313}
-.problem-row.opportunity i {background:#157660}
-.problem-row small,.problem-back small {display:block; font-size:12px; line-height:1.25; color:#564734; margin-top:3px; font-weight:normal}
-.problem-row strong {font-size:23px}
-.problem-clear,.problem-back {padding:8px; border:1px solid #578571; border-radius:6px; background:#ddf0da; color:#145c4c; font-weight:bold}
-.problem-back {color:inherit; border-color:#a7804d; background:#ffe5af}
-.problem-back strong {display:block; font-size:16px; margin-top:5px}
+.problem-clear {padding:8px; border:1px solid #578571; border-radius:6px; background:#ddf0da; color:#145c4c; font-weight:bold}
 .pressure-stages { margin:6px 0 }
 .problem-guide summary,.pressure-stages summary { cursor:pointer; padding:6px 0 2px; color:#075d5b; font-weight:bold; font-size:13px }
 .pressure-stages p { font-size:13px; margin:2px 0 }
@@ -74,6 +56,6 @@
 .window.constraints .problem-controls button {font-size:12px; min-height:34px}
 @media (pointer:coarse) {
   #win-constraints:not(.reading-large) .title > span { font-size:15px }
-  .problem-guide summary,.pressure-stages summary,.window.constraints .problem-controls button,.window.constraints .problem-back button { min-height:44px }
+  .problem-guide summary,.pressure-stages summary,.window.constraints .problem-controls button { min-height:44px }
   .problem-guide summary,.pressure-stages summary { padding-top:12px }
 }

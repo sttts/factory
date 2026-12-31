@@ -291,9 +291,11 @@ def check_devices(engine):
                     page.mouse.click(*pin)
                 page.wait_for_function("problemSelection(state)==='cart' && !sceneDirty")
                 anchor()
-                activate('#win-constraints [data-action=problemList]')
+                assert page.locator('#win-constraints .meter-station.watched').count() == 1
+                activate('#win-constraints [data-action="floorPeriod:quarter"]')
                 assert js('!problemSelection(state) && speed===0')
-                activate('.problem-row')
+                activate('#win-constraints [data-action="floorPeriod:live"]')
+                activate('#win-constraints [data-action="meterPick:cause"]')
                 assert js("problemSelection(state)==='cart'")
                 anchor()
                 if language == languages[0]:

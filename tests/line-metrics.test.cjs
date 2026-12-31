@@ -687,3 +687,49 @@ test('analysis instruments distinguish missing samples, idle production and comp
   const expected=[[1,null,121.5],91.375,91.375,[4,0,12],16/3,16/12]
   assert.deepEqual(JSON.parse(JSON.stringify(results)),[expected,expected,[12,91.875],null,null,null,null])
 })
+
+test('live and saved analysis follow a full shipment to the same truck and release it on return',()=>{
+  const results=model(shippingRack+`
+    holdPallet()
+    observe(1)
+    const read=()=>[0,90].map(days=>{
+      const g=measuredLine(s,line,days)
+      return [g.pace.focus,g.ship.impact,g.estimated]
+    })
+    const held=read()
+    observe(10)
+    const cleared=measuredLine(s,line,0)
+    ;[...held,[cleared.ship.impact,cleared.estimated]]
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[['ship',1,false],['ship',1,false],[0,true]])
+})
+
+test('the first useful steel goes from delivery to unloading and resupply without a monthly loss estimate',()=>{
+  const results=model(shippingRack+`
+    s.time=line.buildUntil+1
+    line.remaining=24
+    line.state='Material fehlt'
+    s.purchase={product:line.product,qty:24,arrives:s.time+10,vendor:0}
+    const read=()=>{
+      const r=productionDiagnosis(s).ranked.find(r=>r.lines.has(line.id))
+      const g=measuredLine(s,line,0)
+      return [r?.kind,g.pace.name,r?.impact?.gap,r?.reason]
+    }
+    const inbound=read()
+    s.purchase=null
+    s.receipt={product:line.product,qty:24}
+    const ramp=read()
+    s.receipt=null
+    s.stock[line.product]=24
+    line.state='Wartet auf Lager'
+    const shelf=read()
+    line.state='Läuft'
+    ;[inbound,ramp,shelf,read()]
+  `)
+  assert.deepEqual(Array.from(results,r=>Array.from(r).filter((_,i)=>i!==2)),[
+    ['delivery','Anlieferung','Wartet auf Lieferung'],['unload','Anlieferung','Material einlagern'],
+    ['resupply','Nachschub','Wartet auf Lager'],[undefined,'Packtisch',undefined]
+  ])
+  assert.equal(results[1][2],undefined)
+  assert.equal(results[2][2],undefined)
+})

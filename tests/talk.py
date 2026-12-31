@@ -359,7 +359,7 @@ def check_worker_recall(page, touch):
     link.wait_for()
     activate(link)
     report = page.locator('#win-constraints')
-    assert report.locator('.review-title b').inner_text() == 'Teilewagen'
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Teilewagen')
     activate(report.locator('[data-action="close"]'))
     link.wait_for()
 

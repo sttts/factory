@@ -883,6 +883,13 @@ function linePost(s,l,employees,i) {
   return w?.lineId===l.id&&w.station===i?onPost(s,w):undefined
 }
 
+// Use the same production checks for lost work and for the line diagnosis.
+function sideServiceDisplacesWork(s,l,press,operator) {
+  return l.remaining&&l.points?.every(Boolean)&&!l.setup&&
+    (press.tooling===undefined||press.tooling===l.product)&&!lineWorkIssue(s,l,press)&&
+    !sideProductionIssue(s,l,press,operator,true)
+}
+
 function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
@@ -893,9 +900,7 @@ function operateLines(s,dt) {
     sampleUsage(press,l.state==='Läuft'&&!l.service,dt)
     startLocalService(s,l)
     if(l.remaining&&(l.service>0||press.health<=0)) {
-      const producing=l.points?.every(Boolean)&&!l.setup&&
-        (press.tooling===undefined||press.tooling===l.product)&&!lineWorkIssue(s,l,press)&&
-        !sideProductionIssue(s,l,press,linePost(s,l,employees,0),true)
+      const producing=sideServiceDisplacesWork(s,l,press,linePost(s,l,employees,0))
       driveStopped(s,press,l,dt,l.service>0,producing)
     }
     if(l.service>0) {

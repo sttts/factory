@@ -72,7 +72,6 @@ function pressureActions(s,r) {
 
 // Keep a selection on the window that owns it. Closing, switching games and returning
 // from construction can all replace that window even while the factory stays visible.
-const problemLabels={fault:'Störungen im Betrieb',risk:'Risiken im Blick',opportunity:'Optimierungspotenzial'}
 const reducedMap=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 let stillMap
 try {
@@ -97,14 +96,11 @@ function showProblem(id,line) {
   const cause=id&&problemById(state,id)
   const scope=cause&&!cause.lines.has(win.scope)?[...cause.lines][0]:line??win.scope
   if(win.review||scope!==win.scope) setDeskPage(state,win,scope,0)
-  const content=win.querySelector('.content')
-  const previous=win.problemId
-  if(!previous) win.overviewScroll=content.scrollTop
   win.problemId=cause?.id
   updateUI(true)
-  content.scrollTop=cause?0:win.overviewScroll||0
-  const next=cause?'problemList':'problem:'+previous
-  content.querySelector('[data-action="'+next+'"]')?.focus({preventScroll:true})
+  const g=win.meterGraph
+  const n=cause&&g&&meterRoot(state,g,cause)
+  if(n) scrollToMeter(win,n)
 
   // Frame once, leaving the camera free to pan or zoom while the readings change.
   frameMachine(state,true)
@@ -180,24 +176,6 @@ function problemSummary(s,r) {
   return parts.join(' · ')
 }
 
-function problemRow(s,r) {
-  const priority=r.level==='risk'?'△':r.level==='opportunity'?'↗':'!'
-  return '<button class="problem-row '+r.level+'" data-action="problem:'+r.id+'" data-intent="view">'+
-    '<i aria-hidden="true">'+priority+'</i><span><b>'+problemName(s,r)+'</b><small>'+problemSummary(s,r)+'</small></span>'+
-    '<strong aria-hidden="true">›</strong></button>'
-}
-
-function problemList(s,ranked) {
-  let html=''
-  if(!ranked.some(r=>r.level==='fault')) html='<div class="problem-clear">✓ '+tr('Kein akuter Engpass')+'</div>'
-  for(const [level,title] of Object.entries(problemLabels)) {
-    const rows=ranked.filter(r=>r.level===level)
-    if(!rows.length) continue
-    html+='<h4 class="problem-heading">'+tr(title)+'<b>'+rows.length+'</b></h4>'+rows.map(r=>problemRow(s,r)).join('')
-  }
-  return html
-}
-
 // Distinguish a measured queue from the possible monthly loss at constant demand.
 // The component sheet and heatmap compare the same orders against one shared production rate.
 function sharedPartPanel(type,demand) {
@@ -242,37 +220,6 @@ function problemLegend() {
   return '<div class="pressure-key" role="group" aria-label="Kartenzeichen">'+key+'</div>'+
     '<div class="group problem-controls"><button data-action="problemMotion" data-intent="filter" aria-pressed="'+
     problemReducedMotion()+'">Ruhige Karte</button>'+button('Übersicht','flowFit')+button(productionModes.rope,'floorPeriod:drum')+'</div>'
-}
-
-// A healthy line can have scope for improvement even when the retrospective has no incidents.
-function lineOpportunity(s,scope) {
-  const option=scope>0?null:throughputUpgrade(s,monthlyPace(s))
-  return option?'<section class="fix-options">'+retrofitRemedy(option.q,true)+'</section>':''
-}
-
-function constraintPanel(s,win) {
-  const {ranked:all,capacity}=pressureHistory.get(s)||readPressure(s)
-  const ranked=win?.scope>=0?all.filter(r=>r.lines.has(win.scope)):all
-  const selected=ranked.find(r=>r.id===problemSelection(s))
-  const lead=selected||ranked[0]
-  if(win) win.leadId=lead?.id
-  if(!selected&&win?.problemId) delete win.problemId
-  const head=selected?'<div class="problem-back">'+button('← '+tr('Zur Ursachenliste'),'problemList')+
-    '<strong>'+problemName(s,lead)+'</strong><small>'+problemSummary(s,lead)+'</small></div>':problemList(s,ranked)
-  let body
-  if(lead) {
-    const compare=lead.reason==='Durchgang blockiert'&&s.chatting?group(passageAction(s)):''
-    const station=lead.handover?group(link('Versand','shipping')):
-      lead.kind==='equipment'||isFinisher(lead.target?.type)?group(pressureActions(s,lead)):''
-    body=remedyPanel(s,lead)+station+compare+problemEvidence(s,lead)
-  } else {
-    const next=stageKeys.reduce((a,b)=>capacity[b]<capacity[a]?b:a)
-    body=(lineOpportunity(s,win?.scope)||'<h4 class="problem-heading">Optimierungspotenzial</h4>'+
-      paragraph(s.job?flowAdvice(s,next):'Der nächste Auftrag zeigt, wo Zeit verloren geht.'))+
-      group(pressureActions(s))
-  }
-  const guide='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
-  return problemFollowup(s,ranked)+head+(lead?guide+body:body+guide)
 }
 
 // The same graph supplies both station inspections and the full, coloured factory view.

@@ -19,11 +19,13 @@ function meterAction(s,n) {
 }
 
 function meterReason(n) {
+  if(n.liveCause) return n.liveCause.reason
   const cause=n.loss?.scene.cause
   if(n.focus==='cart'&&n.duration('blocked')&&!n.hot) return 'Packtisch voll'
   if(n.focus==='cart'&&n.duration('road')) return 'Wartet auf freien Weg'
   if(n.focus==='cart'&&n.duration('both')&&!cause) return 'Zu spät abgeholt und geliefert'
-  return {staff:'Personal fehlt',delivery:'Lieferlücke',material:'Material fehlt',door:'Durchgang blockiert',
+  return {staff:'Personal fehlt',delivery:'Lieferlücke',material:'Material fehlt',unload:'Material einlagern',
+    resupply:'Nachschub',door:'Durchgang blockiert',
     truck:dispatchStops.truck.reason,dispatch:'Wartet auf Abtransport',
     service:'Wartung',repair:'Defekt',traffic:'Wartet auf freien Weg',road:'Wartet auf freien Weg',
     power:'Ausgeschaltet',busy:'Am Limit',pace:'Am Limit'}[cause]||'Engpass'
@@ -45,7 +47,11 @@ function meterHilde(s,g,n,lesson='') {
   // Match the analysis colours while keeping the order within each group.
   const rows={in:[],local:[],out:[]}
   function loss(kind,label,time,total) {
-    if(!time) return
+    if(!(time>0)) return
+    if(!g.period) {
+      rows[kind].push('<div class="meter-loss '+kind+'"><span>'+label+'</span></div>')
+      return
+    }
     rows[kind].push('<div class="meter-loss '+kind+'"><span>'+label+'</span><b>'+meterDelay(time)+'</b>'+
       '<i style="--width:'+meterLength(time,total)+'%"></i></div>')
   }
@@ -80,34 +86,46 @@ function meterHilde(s,g,n,lesson='') {
   const reason=meterReason(n)
   if(n.loss&&!(cart&&n.duration('road'))&&reason!=='Am Limit')
     loss('local',tr(reason),n.loss.time,n.observed)
+  const root=n.liveCause
+  const actions=root?remedyPanel(s,root)+(root.kind==='equipment'?group(pressureActions(s,root)):'')+problemEvidence(s,root):''
+  const details=actions?'<details class="meter-remedy" data-fold="meter-remedy"><summary>'+tr('Details')+
+    '</summary>'+actions+'</details>':''
   const evidence=(cart?['out','local','in']:['in','local','out']).flatMap(kind=>rows[kind]).join('')
   const topic=cart&&n.duration('both')?'cart':evidence?'delay':'normal'
   const note=meterRemark(s,n,topic)
   const name=n===g.cart?tr('Transport'):meterTitle(n)
   return '<div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
     '<small translate="no">Hilde Band · Theory of Constraints</small>'+lesson+'</strong></div>'+
-    '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+evidence+
+    '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+evidence+details+
     '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
 }
 
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
 function lineSheet(s,win,linked) {
   const line=deskLine(s,win)
-  const g=win.meterGraph=lineDiagram(s,line,win.days)
   const flow=win.dataset.kind==='flowTime',history=analysisHistory(s,line,flow)
   const gauge=lineInstruments(win,history,tr(flow?'Tage':'Stück / Monat'))
-  if(flow) return flowTimeSheet(g,win,gauge)
-  lineEvidence(s,g,win.review.rows)
-  const measured=history.measure(win.days),monthly=measured.monthly!==undefined
-  const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+win.days+' '+tr('Tage')
+  if(flow) {
+    const g=win.meterGraph=lineDiagram(s,line,win.days)
+    return flowTimeSheet(g,win,gauge)
+  }
+  const report=pressureHistory.get(s)||readPressure(s)
+  const g=win.meterGraph=measuredLine(s,line,win.days,win.review?.rows,report.causes)
+  const ranked=report.ranked.filter(r=>r.lines.has(win.scope))
+  if(!win.days) for(const root of ranked) {
+    const n=meterRoot(s,g,root)
+    if(n&&!n.liveCause) n.liveCause=root
+  }
+  const measured=history.measure(win.days||MONTH),monthly=measured.monthly!==undefined
+  const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+(win.days||MONTH)+' '+tr('Tage')
   const result='<div class="meter-result"><div><span>'+(monthly?'Ø ':'')+'<strong>'+
     meterNumber(measured.monthly??measured.units)+'</strong> '+tr(monthly?'Stück / Monat':'Stück')+
     '</span><small class="meter-coverage">'+coverage+'</small></div>'+
     '<button class="diamond" data-action="meterPick:cause" aria-label="'+tr('Engpass')+' · '+meterTitle(g.pace)+'">'+(g.estimated?'≈ ':'')+tr('Engpass')+' <u>'+meterTitle(g.pace)+'</u> ↓</button>'+gauge+'</div>'
-  const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+'</span>'+
-    '<span><i></i> '+tr('Kapazität')+'</span><span><i></i> Ø '+tr('Vorrat')+'</span></div>'
+  const key='<div class="meter-key"><span><i></i> Ø '+tr('Stück / Monat')+(win.days?'':' · '+tr('30 Tage'))+'</span>'+
+    '<span><i></i> '+tr('Kapazität')+'</span><span><i></i> '+(win.days?'Ø ':'')+tr('Vorrat')+'</span></div>'
   const tile=n=>{
-    const v=n.stock?.mean
+    const v=win.days?n.stock?.mean:n.stock?.now
     const fill=n.stock?.max?Math.min(100,100*(v||0)/n.stock.max):0
     const gauge=n.stock?.max?'<i style="--fill:'+fill+'%"></i>':''
     const stock=n.stock?'<span class="meter-stock">'+gauge+meterNumber(v)+'</span>':''
@@ -116,7 +134,7 @@ function lineSheet(s,win,linked) {
     const width=scale>0&&amount>0?Math.min(100,100*amount/scale):0
     const stats=(n.approx?'≈':'')+meterNumber(amount)+' / '+meterNumber(n.capacity)
     const name=meterTitle(n)
-    const port=e=>'<span class="meter-status '+e.kind+'" data-port="'+n.ports.indexOf(e)+'">'+(e.kind==='in'?'↓ ':'Ⅱ ')+meterPortLabel(e)+' · '+meterDelay(e.time)+'</span>'
+    const port=e=>'<span class="meter-status '+e.kind+'" data-port="'+n.ports.indexOf(e)+'">'+(e.kind==='in'?'↓ ':'Ⅱ ')+meterPortLabel(e)+(win.days?' · '+meterDelay(e.time):'')+'</span>'
     const inputs=n.ports.filter(e=>e.kind==='in').map(port).join('')
     const output=n.ports.find(e=>e.kind==='out')
     const waits=(inputs?'<span class="meter-inlets">'+inputs+'</span>':'')+(output?port(output):'')
@@ -133,10 +151,14 @@ function lineSheet(s,win,linked) {
   }
 
   // A direct link inspects its own station. Never explain a different machine for an old observation.
-  const selected=g.nodes.find(n=>n.key===win.meterPick)||(linked?meterCause(s,g,linked.scene):g.pace)
+  const direct=ranked.find(r=>r.id===win.problemId)
+  const selected=g.nodes.find(n=>n.key===win.meterPick)||(direct&&meterRoot(s,g,direct))||
+    (linked&&meterCause(s,g,linked.scene))||g.pace
+  win.leadId=selected?.liveCause?.id
   const note='<aside class="meter-note"'+(win.meterHidden||!selected?' hidden':'')+' data-key="'+(selected?.key||'')+'">'+
     (selected?meterHilde(s,g,selected):'')+'</aside>'
-  return meterTree(g,result+key,tile,note)
+  const mapHelp='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
+  return meterTree(g,result+key,tile,note)+(!win.days?problemFollowup(s,ranked)+mapHelp:'')
 }
 
 function meterTree(g,head,tile,note='') {
@@ -241,12 +263,28 @@ function inspectMeter(win,n) {
   if(!note||!n) return
   win.meterHidden=false
   win.meterPick=n.key
+  win.problemId=n.liveCause?.id
+  win.leadId=win.problemId
   note.hidden=false
   note.dataset.key=n.key
   note.innerHTML=meterHilde(state,win.meterGraph,n)
   styleDialogActions(note,win.dataset.kind)
   translateTree(note)
   focusMeterPath(win)
+  placeMeterNote(win)
+}
+
+function scrollToMeter(win,n) {
+  if(!n) return
+  inspectMeter(win,n)
+  const content=win.querySelector('.content'),head=win.querySelector('.meter-head')
+  const tile=content.querySelector('[data-index="'+n.at+'"]')
+  if(!tile) return
+  const box=tile.getBoundingClientRect()
+  const pinned=getComputedStyle(head).position==='sticky'?head.offsetHeight:0
+  const center=content.getBoundingClientRect().top+(content.clientHeight+pinned)/2
+  content.scrollBy({top:box.top+box.height/2-center,behavior:'instant'})
+  tile.focus({preventScroll:true})
   placeMeterNote(win)
 }
 
@@ -297,6 +335,9 @@ function placeMeterNote(win) {
 }
 document.addEventListener('scroll',event=>{
   if(event.target.matches?.('.production-desk>.content,.cartReport>.content,.cart>.content')) placeMeterNote(event.target.parentElement)
+},true)
+document.addEventListener('toggle',event=>{
+  if(event.target.matches?.('.meter-note details')) placeMeterNote(event.target.closest('.window'))
 },true)
 
 function paintLineSheet(s,win,content) {
