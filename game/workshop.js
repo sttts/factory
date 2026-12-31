@@ -187,11 +187,11 @@ function equipment(s,i,o,splitCrane=false) {
     switch(type) {
       case 'crane': drawGantry(s,o,splitCrane?'front':'both');break
       case 'buffer': {
-        rackSprite(s,o,'obj:'+i)
+        const {queue,n}=rackSprite(s,o)
         if(i<0) return
-        const q=queueMap(s).links.get(o)?.queue
-        hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+rackLoad(s,o)+' / '+rackSize,
-          q?rackPortLabel(s,q,o.port)+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
+        const hit=hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+n+' / '+rackSize,queue?
+          rackPortLabel(s,queue,o.port)+' · insgesamt '+queueStock(s,queue.id)+' / '+queue.limit:'Anschluss fehlt')
+        rackMarker(o,hit,queue,n)
         return
       }
       case 'press':

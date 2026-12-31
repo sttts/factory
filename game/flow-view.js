@@ -305,7 +305,7 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   },shift,status?54:26)
 }
 
-function rackSprite(s,o,objectId) {
+function rackSprite(s,o) {
   const {x,y}=o
   const {links,queues}=queueMap(s)
   const queue=links.get(o)?.queue
@@ -315,13 +315,25 @@ function rackSprite(s,o,objectId) {
     const goods=rackGoods(s,o.good||queue?.good||queues[o.station]?.good)
     rackContents(goods,n,queue?gold:red)
   })
-  if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
-    rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
+  return {queue,n}
+}
+
+// Keep the rack's capacity on the map with the other persistent shop markers.
+function rackMarker(o,hit,queue,n) {
+  const port=(queue||o.port)&&rackPort(o,queue)
+  addMarker('rack:'+hit.id,o.x+.52,o.y+.52,1.72,60,.05,hit,()=>{
+    rect(-29,-11,58,22,gaugePalette.panel,gaugePalette.paper,1.25,4)
+    if(port) {
+      const [base,tip]=port==='out'?[-1,-7]:[-7,-1]
+      poly([-23,base,-15,base,-19,tip],gaugePalette.paper,null)
+    }
     ctx.textAlign='center'
     ctx.font='bold 12px Trebuchet MS,sans-serif'
-    ctx.fillStyle='#ffedaf'
-    ctx.fillText(queue||n?n+' / '+rackSize:tr('Frei'),0,4,43)
-  })
+    ctx.fillStyle=gaugePalette.paper
+    ctx.fillText(n+' / '+rackSize,port?5:0,.5,39)
+    rect(-23,5,46,3,bufferPalette.track,null,0,1.5)
+    if(n) rect(-23,5,46*n/rackSize,3,bufferPalette.stock,null,0,1.5)
+  },0,26)
 }
 function rackContents(goods,n,band) {
   rackUprights(1,1.53,false,band)
@@ -428,7 +440,7 @@ function rackHistory(s,rack) {
 }
 function bufferChoices(s,rack) {
   const {queue,assigned}=queueMap(s).links.get(rack)
-  const port=rack.port||(queue?.output?'out':'in'),locked=!!rackLoad(s,rack,true)
+  const port=rackPort(rack,queue),locked=!!rackLoad(s,rack,true)
   const picks=rackOptions(s,rack,port),keys=selectedRackKeys(s,rack,port,picks)
   const good=rack.good||assigned[0]?.good,goods=rackGoods(s,good)
   const switcher=['in','out'].map(id=>'<button data-action="rackPort:'+id+'" aria-pressed="'+(id===port)+'"'+

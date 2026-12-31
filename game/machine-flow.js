@@ -383,7 +383,7 @@ function frameFollowedWorker(s,force) {
 // A build tool, a different window or a restored session can all dismiss an inspection without a close click.
 let flowFrame
 function rackFlow(s,rack) {
-  const {queue}=queueMap(s).links.get(rack),port=rack.port||(queue?.output?'out':'in')
+  const {queue}=queueMap(s).links.get(rack),port=rackPort(rack,queue)
   const picks=rackOptions(s,rack,port),keys=selectedRackKeys(s,rack,port,picks)
   const base={id:'obj:'+s.objects.indexOf(rack),point:equipmentPoint(rack),machine:rack,pose:rack,level:'selected'}
   const nodes=[base],links=[]

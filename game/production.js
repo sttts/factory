@@ -200,6 +200,7 @@ function nearbyQueues(m,o,targets,route) {
 // A shared handoff is an output for one station and an input for the next.
 function rackUsesOutput(q,port) { return !!(q.output||q.outputName&&port==='out') }
 function rackMatchesPort(rack,q) { return !rack.port||rackUsesOutput(q,rack.port)===(rack.port==='out') }
+function rackPort(rack,queue) { return rack.port||(queue?.output?'out':'in') }
 
 function rackDestination(s,rack,preferred) {
   const options=nearbyQueues(mapOf(s),rack,queueMap(s).targets).filter(q=>rackMatchesPort(rack,q))
@@ -426,7 +427,7 @@ function selectedRackKeys(s,rack,port,picks) {
 function changeRack(s,rack,port,key) {
   if(!['in','out'].includes(port)||!s.objects.includes(rack)||rack.type!=='buffer') return
   const picks=rackOptions(s,rack,port)
-  const keys=port===(rack.port||(queueMap(s).links.get(rack).queue?.output?'out':'in'))?
+  const keys=port===rackPort(rack,queueMap(s).links.get(rack).queue)?
     [...selectedRackKeys(s,rack,port,picks)]:[]
   if(rackLoad(s,rack,true)&&(!key||keys.includes(key)||!keys.length)) return
   if(key) {

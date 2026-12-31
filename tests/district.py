@@ -228,7 +228,7 @@ def play(engine):
         assert drum.input_value() == 'pack' and js("state.productionMode==='rope'")
         run(days=15)
         shot('jit')
-        # A filled side-line input must draw the same material before and after reload.
+        # A filled side-line input retains its stock and map marker after reload.
         assert js("""(()=>{
             const s=startShift(null,0,112350)
             s.money=5000; s.stock[0]=100
@@ -241,9 +241,16 @@ def play(engine):
             changeRack(s,rack,'in','slot-1-blank')
             s.partLoads=[{to:1,type:'blank',product:0,qty:28}]
             return [s,deserialize(serialize(s))].every(state=>{
-                const shelf=state.objects.at(-1)
-                rackSprite(state,shelf,'rack-test')
-                return rackLoad(state,shelf)===12&&shelf.good==='raw-0'
+                const index=state.objects.length-1,shelf=state.objects[index]
+                const markers=shopMarkers.length,targets=hits.length
+                try {
+                    equipment(state,index,shelf)
+                    return rackLoad(state,shelf)===12&&shelf.good==='raw-0'&&
+                        shopMarkers.slice(markers).some(marker=>marker.kind==='rack:obj:'+index)
+                } finally {
+                    shopMarkers.length=markers
+                    hits.length=targets
+                }
             })
         })()""")
         assert not errors, errors[:2]
