@@ -573,28 +573,48 @@ function partBundle(type,qty) {
   goods(type==='steel'?15:componentSource[type],0,0,0)
 }
 
-// Source rectangle, wheel level, deck centre, handle or seat, and axle slope in each painting.
+// Source rectangle, wheel level, deck centre, grip, both slopes and optional wheel centres.
 const cartWidths=[60,60,65,78,101,58,46,48]
 const cartFrames=[
-  [[26,10,453,417,333,252,235,100,48,.40],[526,10,470,419,337,822,317,584,57,.38],
-   [13,374,466,417,715,316,693,86,413,.40],[503,444,500,331,647,650,531,811,561,.38],
-   [6,793,501,335,980,125,858,348,939,.57],[528,752,474,388,1040,750,916,0,0,.47],
-   [21,1171,445,345,1398,243,1277,0,0,.57],[504,1164,495,350,1396,750,1272,0,0,.56]],
-  [[50,57,407,329,272,230,175,369,90,.61],[534,42,419,329,228,641,169,891,84,.66],
-   [36,412,403,344,594,128,530,362,451,.64],[536,390,445,380,621,818,573,690,508,.50],
-   [28,762,451,364,1010,350,987,123,849,.65],[526,772,439,346,1007,753,909,0,0,.65],
-   [28,1130,433,361,1377,235,1236,0,0,.58],[515,1118,458,376,1378,754,1242,0,0,.60]]
+  [[26,10,453,417,333,252,235,100,48,.41,.62],[526,10,470,419,337,822,317,584,57,.39,.76],
+   [13,374,466,417,715,316,693,86,413,.40,.66],[503,444,500,331,647,650,531,811,561,.465,.51,[558,625,779,719]],
+   [6,793,501,335,980,125,858,348,939,.57,.59,[252,1022,356,1087]],[528,752,474,388,1040,750,916,0,0,.49,.47],
+   [21,1171,445,345,1398,243,1277,0,0,.57,.54],[504,1164,495,350,1396,750,1272,0,0,.55,.51]],
+  [[50,57,407,329,272,230,175,369,90,.60,.54],[534,42,419,329,228,641,169,891,84,.67,.61],
+   [36,412,403,344,594,128,530,362,451,.70,.56],[536,390,445,380,621,818,573,690,508,.63,.41,[599,626,770,717]],
+   [28,762,451,364,1010,350,987,123,849,.67,.51,[63,943,142,979]],[526,772,439,346,1007,753,909,0,0,.65,.46],
+   [28,1130,433,361,1377,235,1236,0,0,.69,.45],[515,1118,458,376,1378,754,1242,0,0,.69,.55]]
 ]
+
+// The motor carts were painted with converging wheel tracks below the straight bed.
+// Level the two wheels around their midpoint once, blending into the unchanged deck above them.
+function cartChassis(image,x,y,w,h,along,[a,b,c,d]) {
+  const span=c-a,track=(d-b)/span,centre=(a+c)/2
+  cached('cart-chassis-'+x+'-'+y,x,y,w+w%2,h+h%2+16,()=>{
+    // One column per cache pixel. Only stretch the body above the tyres, leaving each hub round.
+    for(let u=x;u<x+w;u+=2) {
+      const offset=u+1-centre
+      const shift=(along-track)*offset*Math.max(0,Math.min(1,2-Math.abs(offset)*2/span))
+      const top=y+2*Math.round((b+(u+1-a)*track-y-64)/2)
+      const width=Math.min(2,x+w-u)
+      if(!shift||top+48>=y+h) {
+        atlasSprite(image,[u,y,width,h],u,y,width,h)
+        continue
+      }
+      atlasSprite(image,[u,y,width,top-y],u,y,width,top-y)
+      atlasSprite(image,[u,top,width,48],u,top,width,48+shift)
+      atlasSprite(image,[u,top+48,width,y+h-top-48],u,top+48+shift,width,y+h-top-48)
+    }
+  },.5)
+}
+
 function cartPainting(stage,face,away,operator,loaded) {
   const i=stage.art
-  const [x,y,w,h,ground,u,v,gx,gy,slope]=cartFrames[+away][i]
+  const [x,y,w,h,ground,u,v,gx,gy,along,cross,hubs]=cartFrames[+away][i]
   const image=assets[away?'transportwagen-hinten':'transportwagen-vorne']
   const scale=cartWidths[i]/w,flip=away?-1:1,mid=x+w/2
-  // Match the projected wheelbase and the crosswise edge of the platform in both paintings.
-  const skew=i===3?(away?.24:-.22):0
-  const height=i===3?(away?1.13:1.28):1
-  const rise=dy/dx*(1+skew*slope)-slope*height
-  const point=(a,b)=>[face*flip*(a-mid+skew*(b-ground))*scale,((b-ground)*height+rise*(a-mid))*scale]
+  const {height,skew}=vehicleProjection(along,cross)
+  const point=(a,b)=>[face*flip*(a-mid)*scale,((b-ground)*height+skew*(a-mid))*scale]
   const seated=i>=3
   const passenger=()=>{
     if(!operator||stage.count>1) return
@@ -606,7 +626,7 @@ function cartPainting(stage,face,away,operator,loaded) {
   }
   if(!away&&!seated) passenger()
   local(0,0,()=>{
-    ctx.transform(face*flip*scale,rise*scale,face*flip*skew*scale,height*scale,0,0)
+    ctx.transform(face*flip*scale,skew*scale,0,height*scale,0,0)
     ctx.translate(-mid,-ground)
 
     // Interlocking silhouettes share a few scan lines between rows.
@@ -618,8 +638,9 @@ function cartPainting(stage,face,away,operator,loaded) {
       ctx.rect(split,upper?y:bound,w-(split-x),h)
       ctx.clip()
     }
-    const ratio=image.naturalWidth/1024
-    if(ratio) ctx.drawImage(image,x*ratio,y*ratio,w*ratio,h*ratio,x,y,w,h)
+    if(!image.naturalWidth) return
+    if(hubs) cartChassis(image,x,y,w,h,along,hubs)
+    else atlasSprite(image,[x,y,w,h],x,y,w,h)
   })
 
   // The forks carry the same wooden pallet as the receiving dock. Handovers start at its top face.

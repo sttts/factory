@@ -78,6 +78,7 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [x] ISO02 Align the shipping pickups and larger outbound trucks for 1960, 1970, 1980, 2000, 2010, 2020 and 2030. Keep the wheels on the road and cargo on the bed.
 - [x] ISO03 Apply the same projection to all three sizes of works truck in both directions. Check the front and rear views, mirrored roads and turns.
 - [x] ISO04 Verify the vehicle geometry in the packaged game with empty and loaded runs, multiple zoom levels, desktop and touch. Check existing vehicle families sharing the projection for regressions.
+- [x] ISO05 Align the eight transport cart generations with both 30° map axes using the shared vehicle projection. Check painted forks, platforms and chassis in front and rear views, mirrored travel, turns and zoom. Verify empty and loaded carts, pallets and operator positions on the main and additional lines.
 
 ## Shared fleet and inter-plant routes
 

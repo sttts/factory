@@ -35,14 +35,17 @@ function wheelSlope({axles}) {
 }
 
 // Project the wheelbase and the transverse edge onto the two road axes. Vertical lines stay vertical.
+function vehicleProjection(along,cross,rise) {
+  const height=rise??(2*dy/dx/(Math.abs(along)+cross))
+  return {height,skew:Math.sign(along)*dy/dx-height*along}
+}
+
 function alignVehicle(frame,scale,track,deck) {
   const {axles,radius,cross}=frame
   const [a,b]=axles[0]
   const center=frame.center??((a+axles.at(-1)[0])/2+track*dx/scale)
   const along=wheelSlope(frame)
-  const slope=Math.sign(along)*dy/dx
-  const height=frame.rise??(2*dy/dx/(Math.abs(along)+cross))
-  const skew=slope-height*along
+  const {height,skew}=vehicleProjection(along,cross,frame.rise)
 
   // Keep the near wheels on their tyre track, regardless of image margins, zoom or view direction.
   const baseline=deck?deck[1]+(center-deck[0])*along:b+radius+(center-a)*along

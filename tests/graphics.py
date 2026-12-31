@@ -439,6 +439,64 @@ def check(engine):
             canvas.width=canvas.height=420
             setup(canvas.getContext('2d',{willReadFrequently:true}))
             try {
+                // Longitudinal and transverse endpoints, then wheel hubs where visible, in the 1024 px sheets.
+                // For the rear pallet trucks measure across the tips of the two forks.
+                const edges=[
+                    [[91,194,376,312,348,340,468,265],[645,310,878,402,638,309,728,240],
+                     [215,671,405,747,188,690,215,672],[511,525,710,618,517,515,639,452,558,625,779,719],
+                     [15,849,147,924,151,929,238,878,252,1022,356,1087],[578,876,798,986,578,871,691,820],
+                     [46,1299,227,1402,344,1390,432,1342],[565,1252,792,1379,798,1385,933,1317]],
+                    [[59,161,272,290,301,284,413,224],[541,150,747,290,553,148,632,100],
+                     [45,514,207,629,65,508,145,463],[669,567,815,661,817,661,968,599,599,626,770,717],
+                     [243,982,377,1073,377,1072,468,1024,63,943,142,979],[578,856,769,980,594,854,703,805],
+                     [74,1271,195,1356,291,1366,435,1301],[567,1209,770,1352,531,1198,655,1128]]
+                ]
+
+                function centre(pixels,channel){
+                    let x=0,y=0,mass=0
+                    for(let i=0;i<pixels.length;i+=4) {
+                        const weight=pixels[i+channel]*pixels[i+3]
+                        x+=weight*(i/4%420)
+                        y+=weight*Math.floor(i/4/420)
+                        mass+=weight
+                    }
+                    return [x/mass,y/mass]
+                }
+
+                // Send coloured registration marks through the actual drawing and cache, including the wheels.
+                const sheet=document.createElement('canvas'),source=sheet.getContext('2d')
+                sheet.naturalWidth=sheet.width=1024
+                sheet.naturalHeight=sheet.height=1536
+                for(const away of [false,true]) {
+                    const key=away?'transportwagen-hinten':'transportwagen-vorne',image=assets[key]
+                    assets[key]=sheet
+                    try {
+                        for(const stage of cartStages) {
+                            const edge=edges[+away][stage.art]
+                            for(let k=0;k<edge.length;k+=4) {
+                                const [x,y,u,v]=edge.slice(k,k+4)
+                                source.clearRect(0,0,1024,1536)
+                                source.fillStyle='red'
+                                source.fillRect(x-5,y-5,10,10)
+                                source.fillStyle='blue'
+                                source.fillRect(u-5,v-5,10,10)
+                                layers.clear()
+                                for(const face of [-1,1]) {
+                                    ctx.resetTransform()
+                                    ctx.clearRect(0,0,420,420)
+                                    ctx.setTransform(3.8,0,0,3.8,210,270)
+                                    cartPainting(stage,face,away)
+                                    const pixels=ctx.getImageData(0,0,420,420).data
+                                    const [a,b]=centre(pixels,0),[c,d]=centre(pixels,2)
+                                    const angle=Math.atan((d-b)/(c-a))*180/Math.PI
+                                    const target=30*face*(away?-1:1)*(k===4?-1:1)
+                                    if(!Number.isFinite(angle)||Math.abs(angle-target)>=1) throw Error('Cart edge '+[stage.name,away,face,k,angle,target])
+                                }
+                            }
+                        }
+                    } finally {assets[key]=image;layers.clear();ctx.resetTransform()}
+                }
+
                 // Both the animated bench handover and ordinary supply trips use one pallet on loaded forks.
                 const pallet=receivingPalletAtCentre,s=startShift(null,0,112350)
                 arrangeWorkshop(s,0)
