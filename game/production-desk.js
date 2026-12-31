@@ -170,6 +170,7 @@ function registerProductionDesk() {
     inspectStock(track,e.clientX>=edge||!count?count:Math.floor((e.clientX-left)/(edge-left)*count))
   }
   windows.addEventListener('pointermove',point)
+  windows.addEventListener('inspectmove',point)
   windows.addEventListener('pointerdown',point)
   windows.addEventListener('focusin',e=>{
     if(e.target.matches('.stock-track')) inspectStock(e.target,+e.target.getAttribute('aria-valuenow'))

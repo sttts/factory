@@ -611,7 +611,8 @@ function drawLanePreview(s) {
   ctx.restore()
 }
 document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showLane(e.target)})
-document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') showLane(e.target)},true)
+document.addEventListener('inspectover',e=>showLane(e.target))
+document.addEventListener('inspectout',()=>showLane(null))
 document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&(lanePreview||document.getElementById('route-tip'))) showLane(e.relatedTarget)})
 document.addEventListener('focusin',e=>showLane(e.target))
 document.addEventListener('focusout',e=>{if(lanePreview||document.getElementById('route-tip')) showLane(e.relatedTarget)})

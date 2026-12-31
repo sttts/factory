@@ -33,7 +33,13 @@ def check_build_help(browser, touch):
             tile.tap(trial=True)
             box = tile.bounding_box()
             point = dict(pointerType='touch', clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
-            tile.dispatch_event('pointerdown', point)
+            # A short screen scrolls the catalogue. Start on the header and slide in to inspect.
+            origin = page.locator('#gameMenu') if page.viewport_size['height'] <= 640 else tile
+            start = origin.bounding_box()
+            origin.dispatch_event('pointerdown', dict(pointerType='touch', isPrimary=True,
+                                                     clientX=start['x']+start['width']/2, clientY=start['y']+start['height']/2))
+            if origin is not tile:
+                origin.dispatch_event('pointermove', point)
         else:
             tile.hover()
         preview = page.locator(f'#buttonHelp figure[data-part={kind}]')
@@ -47,9 +53,11 @@ def check_build_help(browser, touch):
               (r.right<=tile.left || r.left>=tile.right || r.bottom<=tile.top || r.top>=tile.bottom) &&
               caption.top>=photo.top+el.clientTop && caption.bottom<=photo.bottom-el.clientTop
         }"""), (kind, page.viewport_size)
+        shown = preview.evaluate(artwork)
         if touch:
-            tile.dispatch_event('pointerup', point)
-        return tile, preview, preview.evaluate(artwork)
+            origin.dispatch_event('pointerup', point)
+            assert preview.is_hidden()
+        return tile, preview, shown
 
     press(page.locator('#planToggle'), touch=touch)
     for kind in ['crane', 'dock', 'buffer', 'path', 'conveyor', 'store', 'spares']:

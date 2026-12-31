@@ -503,11 +503,24 @@ def play(engine):
         if engine.name == 'chromium':
             touch = page.context.new_cdp_session(page)
             x, y = point()
+            # The map always owns a pan, even when the finger rests on a machine first.
+            camera = js('[camera.u,camera.v]')
             touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            page.wait_for_timeout(600)
+            assert page.locator('#tip').is_hidden()
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            assert not page.locator('#win-press1').count()
+
+            # Starting on a regular key lets us inspect the same machine without moving the map.
+            key = page.locator('header [data-panel=bank]').bounding_box()
+            start = {'x': key['x'] + key['width']/2, 'y': key['y'] + key['height']/2}
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [start]})
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
             page.locator('#tip .floor-bin').first.wait_for()
             assert page.locator('#tip .floor-bin').count() == 2
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
             assert page.locator('#tip .floor-card').is_visible()
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            assert page.locator('#tip').is_hidden() and js('[camera.u,camera.v]') == camera
             assert not page.locator('#win-press1').count()
             touch.detach()
             page.touchscreen.tap(x, y)

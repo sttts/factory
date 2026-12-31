@@ -238,8 +238,6 @@ function installDeskMenus() {
     if(next&&next!==deskTrigger) showDeskMenu(next)
   })
   const dismissOutside=e=>{
-    // A long touch can synthesize a mouse press on the main face after the menu has opened.
-    if(e.type==='mousedown'&&held&&e.target.closest('.desk-split')?.contains(deskTrigger)) return
     if(deskTrigger&&!deskMenu.contains(e.target)&&!deskTrigger.contains(e.target)) closeDeskMenu()
   }
   document.addEventListener('mousedown',dismissOutside,true)

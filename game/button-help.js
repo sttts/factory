@@ -166,7 +166,7 @@ function buttonHelp(btn) {
   if(btn.dataset.category) return actionHelp('tool',btn.dataset.category)
   if(btn.dataset.prerequisite) return actionHelp('panel',btn.dataset.prerequisite)
   if(panel||tool) return actionHelp('panel',panel||tool)
-  if(btn===playButton||btn===playMenuButton) return tr('Gedrückt halten oder ▼ wählen, um Tempo und Hintergrundbetrieb einzustellen.')
+  if(btn===playButton||btn===playMenuButton) return tr('Mit ▼ Tempo und Hintergrundbetrieb einstellen.')
   if(speed) return actionHelp('speed',speed)
   if(command==='inspection') {
     if(['fan','duct','stack','treatment'].includes(arg)) return constructionHelp(arg)
@@ -280,7 +280,7 @@ function fillHelpBubble(current) {
     const rows=current.deal.materials
     if(rows.length===1) supplyDiagram(state,current.deal,helpBubble)
     else {
-      const id=hint.mode==='mouse'?supplyColumn(document.elementFromPoint(hint.x,hint.y)):null
+      const id=hint.mode!=='focus'?supplyColumn(document.elementFromPoint(hint.x,hint.y)):null
       materialOverview(state,rows,helpBubble,id,hint.materialOrder??=new Map())
     }
     return true
@@ -344,20 +344,15 @@ function showButtonHelp() {
     hint.button=current
   }
 
-  // Use the same hold delay and movement threshold as other touch shortcuts.
+  // The meter has its own anchored explanation.
   if(current.matches('.meter-station')) {
     const win=current.closest('.window')
     if(win.dataset.kind==='production') return
-    if(mode==='touch') held=true
     inspectMeter(win,win.meterGraph.nodes[current.dataset.index])
     if(win.classList.contains('meter-above')) current.scrollIntoView({block:'nearest',behavior:'instant'})
     return
   }
-  const arrow=mode==='touch'&&current.closest('.desk-split')?.querySelector('[data-department]')
-  if(arrow&&!arrow.disabled) {
-    held=true
-    return showDeskMenu(arrow)
-  }
+
   // Preview the same illustrated help as a click. A click keeps it open after leaving the key.
   if(mode==='mouse'&&current.matches('#planner [data-hint=recall]')&&buildExamples[building]) {
     if(coach.tip?.recalled&&coach.tip.key==='plan:'+building) return
@@ -366,7 +361,6 @@ function showButtonHelp() {
     return
   }
   if(!fillHelpBubble(current)) return dismissButtonHelp()
-  if(mode==='touch') held=true
   if(!helpBubble.isConnected) (current.closest('dialog')||document.body).append(helpBubble)
   current.setAttribute('aria-describedby',helpBubble.id)
 
@@ -376,8 +370,10 @@ function showButtonHelp() {
   hint.timer=setTimeout(showButtonHelp,300)
 }
 function queueButtonHelp(event,mode,delay) {
-  const button=event.target.closest(helpTarget)
+  const button=event.target?.closest(helpTarget)
   if(hint?.mode===mode) {
+    hint.x=event.clientX
+    hint.y=event.clientY
     if(hint.button===button) return
     if(!hint.button.isConnected&&button?.dataset.action&&button.dataset.action===hint.button.dataset.action) {
       hint.button=button
@@ -387,29 +383,30 @@ function queueButtonHelp(event,mode,delay) {
   }
   dismissButtonHelp()
   if(!button) return
-  hint={button,mode,x:event.clientX,y:event.clientY,timer:setTimeout(showButtonHelp,delay)}
+  hint={button,mode,x:event.clientX,y:event.clientY}
+  if(delay) hint.timer=setTimeout(showButtonHelp,delay)
+  else showButtonHelp()
 }
 
-// A free row can be explored immediately. A scrollable one requires a hold before scrubbing.
-function slideDealHelp(e) {
-  const list=e.currentTarget
-  if(!list.icons||hint?.mode!=='touch'||!hint.button.deal||e.touches.length!==1) return
-  const {clientX:x,clientY:y}=e.touches[0]
-  if(!held&&(!$('#earlierDeals').hidden||Math.abs(x-hint.x)<8)) return
-  if(e.cancelable) e.preventDefault()
-  const box=list.getBoundingClientRect(),mid=box.top+box.height/2
-  const button=document.elementFromPoint(x,mid)?.closest('#deals button')
-  if(!button||y<box.top-22) return dismissButtonHelp()
-  if(held&&hint.button===button) return
-  dismissButtonHelp()
-  hint={button,mode:'touch',x,y:mid}
-  showButtonHelp()
+// Decide once, before a long press or a change of target can take over a drag.
+function hasTouchDrag(e) {
+  if(titleAt(e)||e.target.closest('#world,#moveHandle,.height-grip,.lab-viewport,[data-queue=move],'+
+    '.stock-track,.closing-track,.flow-chart,input,select,textarea,#soundButton,#volumeButton,#audio')) return true
+
+  // A list that fits has no scrolling gesture. Its contents can be inspected like a row of buttons.
+  for(let el=e.target;el;el=el.parentElement) {
+    const x=el.scrollWidth>el.clientWidth,y=el.scrollHeight>el.clientHeight
+    if(!x&&!y) continue
+    const style=getComputedStyle(el)
+    if(x&&/auto|scroll/.test(style.overflowX)||y&&/auto|scroll/.test(style.overflowY)) return true
+  }
+  return false
 }
 
 function installButtonHelp() {
   // Mobile WebKit can synthesize a mouse hover over tools revealed by a tap.
   let touchUntil=0
-  $('#deals').addEventListener('touchmove',slideDealHelp,{passive:false})
+  let touch
   document.addEventListener('pointerover',e=>{
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
     if(e.target.closest('.meter-station')) return
@@ -425,33 +422,74 @@ function installButtonHelp() {
     if(hint?.mode==='focus') dismissButtonHelp()
   })
 
-  // Long presses explain a button without triggering a purchase on release.
+  // Touch capture leaves e.target on the original control. Read the actual location for previews only.
+  function inspectTouch(clientX,clientY) {
+    held=true
+    if(touch.native) return
+    const target=document.elementFromPoint(clientX,clientY)
+    const previous=touch.target
+    touch.target=target
+
+    // Only notify preview handlers. A regular pointermove would also drive the drag handles below.
+    const options={bubbles:true,clientX,clientY}
+    if(previous!==target) {
+      previous?.dispatchEvent(new MouseEvent('inspectout',{...options,relatedTarget:target}))
+      target?.dispatchEvent(new MouseEvent('inspectover',{...options,relatedTarget:previous}))
+    }
+    target?.dispatchEvent(new MouseEvent('inspectmove',options))
+    queueButtonHelp({target,clientX,clientY},'touch',0)
+  }
+  function finishTouch() {
+    if(!touch) return
+    clearTimeout(touch.timer)
+    touch.target?.dispatchEvent(new MouseEvent('inspectout',{bubbles:true}))
+    touch=null
+    dismissButtonHelp()
+  }
   document.addEventListener('pointerdown',e=>{
+    const second=touch&&touch.id!==e.pointerId&&!e.isPrimary
+    finishTouch()
     held=false
     dismissButtonHelp()
-    if(e.pointerType==='touch'&&!e.target.closest('#playButton,#soundButton,#volumeButton,#audio')) queueButtonHelp(e,'touch',500)
+    if(e.pointerType!=='touch'||second) return
+    const {pointerId:id,clientX:x,clientY:y}=e
+    touch={id,x,y,start:e.timeStamp,native:hasTouchDrag(e)}
+    if(!touch.native) touch.timer=setTimeout(()=>inspectTouch(x,y),500)
   },true)
+
+  // Keep the browser's own scrolling and two-finger gestures intact.
+  document.addEventListener('touchmove',e=>{
+    if(touch&&!touch.native&&e.touches.length===1&&e.cancelable) e.preventDefault()
+  },{passive:false,capture:true})
   document.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch') {
+      if(!touch||touch.id!==e.pointerId) return
+      if(!held&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<=10) return
+      clearTimeout(touch.timer)
+      return inspectTouch(e.clientX,e.clientY)
+    }
+
     // Scrolling to the diamond can put another station under a stationary mouse.
     if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&performance.now()>=touchUntil)
       return queueButtonHelp(e,'mouse',300)
     if(!hint) return
-    if(hint.mode==='focus'&&e.pointerType!=='touch'&&!e.buttons) return queueButtonHelp(e,'mouse',300)
-    if(hint.mode==='touch'&&e.pointerType!=='touch') {
+    if(hint.mode==='focus'&&!e.buttons) return queueButtonHelp(e,'mouse',300)
+    if(hint.mode==='touch') {
       if(held&&Math.hypot(e.movementX,e.movementY)>0) queueButtonHelp(e,'mouse',300)
       return
     }
     if(hint.mode==='mouse') {
       hint.x=e.clientX
       hint.y=e.clientY
-    } else if(hint.mode==='touch'&&Math.hypot(e.clientX-hint.x,e.clientY-hint.y)>10) {
-      if(!hint.button.deal||!$('#deals').icons||!held&&!$('#earlierDeals').hidden) dismissButtonHelp()
     }
   },true)
   document.addEventListener('pointerup',e=>{
-    if(e.pointerType==='touch') touchUntil=performance.now()+500
-    if(hint?.mode!=='touch') return
-    if(!held||hint.tile) dismissButtonHelp()
+    if(e.pointerType!=='touch') return
+    touchUntil=performance.now()+500
+    if(!touch||touch.id!==e.pointerId) return
+    if(e.timeStamp-touch.start>=500||Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) held=true
+    if(!held) showLane(e.target)
+    finishTouch()
   },true)
   document.addEventListener('click',e=>{
     if(held&&e.detail) {
@@ -461,13 +499,14 @@ function installButtonHelp() {
     } else dismissButtonHelp()
   },true)
   document.addEventListener('contextmenu',e=>{
-    if(hint?.mode==='touch'||held&&e.target.closest('.desk-split')) e.preventDefault()
+    if(touch&&!touch.native) e.preventDefault()
   },true)
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&helpBubble.isConnected&&hint?.button.matches('.hover-summary')) e.stopPropagation()
     dismissButtonHelp()
   },true)
-  document.addEventListener('pointercancel',dismissButtonHelp,true)
+  document.addEventListener('pointercancel',finishTouch,true)
+  window.addEventListener('blur',finishTouch)
 
   // A queued scroll can arrive after pointerover. Keep the timer while the
   // same control is under the mouse, and reposition a visible card with it.

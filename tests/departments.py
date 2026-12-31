@@ -122,7 +122,7 @@ def check(engine):
         press('Escape')
         assert not errors, errors[:2]
 
-        # Releasing a physical long press must leave the menu open without also opening the window.
+        # A hold previews a split key. The arrow still opens the menu and the face opens the window.
         if engine.name == 'chromium':
             page.set_viewport_size({'width': 390, 'height': 844})
             session = page.context.new_cdp_session(page)
@@ -132,9 +132,12 @@ def check(engine):
                 pos = main.bounding_box()
                 point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
                 session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [point]})
-                menu.wait_for()
+                page.locator('#buttonHelp').wait_for()
+                assert menu.is_hidden()
                 session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
                 page.wait_for_timeout(350)
+                assert menu.is_hidden() and page.locator('#buttonHelp').is_hidden()
+                page.locator(f'header [data-department={key}]').tap()
                 assert menu.is_visible() and menu.get_attribute('aria-labelledby') == 'desk-' + key
                 assert page.locator('#win-' + key).is_hidden() and page.locator('#buttonHelp').is_hidden()
                 menu.locator(f'[data-destination={item}]').tap()
