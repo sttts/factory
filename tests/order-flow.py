@@ -525,6 +525,10 @@ def check(engine):
         js("""state.partLoads=[];state.network.parts.stamp=0;state.network.parts.join=12;updateUI(true)""")
         assert '12 / 12' in frames.inner_text() and 'Eigenfertigung' not in frames.inner_text()
         assert 'done' in (frames.get_attribute('class') or '').split()
+        js("""state.presses.forEach(p=>p.made=5);state.network.parts.join=7;
+              state.partLoads=[{to:0,type:'join',qty:7}];updateUI(true)""")
+        assert '7 / 7' in frames.inner_text()
+        assert 'done' in (frames.get_attribute('class') or '').split()
 
         assert not errors, errors[:2]
         print(engine.name, 'decorated tin workflow OK')

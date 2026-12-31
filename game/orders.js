@@ -253,7 +253,7 @@ function quoteInputs(s,id,qty,stock,to) {
     const made=supplyShop(type,uncovered)
     const left=uncovered-made
     const substitutes=kits+local
-    components.push({type,left,made,incoming,used,unloading,substitutes,cover:substitutes+supplied})
+    components.push({type,required:qty,left,made,incoming,used,unloading,substitutes,cover:substitutes+supplied})
     if(!needed) continue
     const price=purchasePrice(s,id,type)
     const unit=materialRate(type)

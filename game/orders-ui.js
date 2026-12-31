@@ -441,12 +441,12 @@ function proposalChecks(s,id,e,budget=proposalBudget(s,id,e)) {
   const material=rawSlots[id]?'Ein Satz je Stück':products[id].material
   const delivery=arriving?' · '+tr('Unterwegs')+' '+dealClock(arriving.left):''
   add(!plan.buy,material,supplied+' / '+order.qty+delivery,plan.buy?'Einkauf':'','supplyFor:'+id)
-  for(const {type,left,made,incoming,unloading,cover} of plan.inputs.components) {
-    const detail=[cover+' / '+order.qty,
+  for(const {type,required,left,made,incoming,unloading,cover} of plan.inputs.components) {
+    const detail=[cover+' / '+required,
       made&&made+' '+tr('Eigenfertigung'),incoming&&incoming+' '+tr('Unterwegs'),
       unloading&&unloading+' '+tr('Wird entladen'),left&&left+' '+tr(s.network.buyParts?'Zukauf':'Fehlt')]
       .filter(Boolean).join(' · ')
-    add(cover>=order.qty,recipeInputName(id,type),detail,'Vorfertigung','proposalParts:'+id)
+    add(cover>=required,recipeInputName(id,type),detail,'Vorfertigung','proposalParts:'+id)
   }
   add(staff===posts.length,'Personal',staff+' / '+posts.length,staff<posts.length?'Einstellen':'','panel:hire')
   if(products[id].exhaust) {
