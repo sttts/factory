@@ -500,6 +500,32 @@ def check(engine):
         assert 'Scharniere und Griffe' in chain.inner_text()
         assert chain.locator('[data-plan=stamp]').is_visible()
         check_commissioning(page)
+
+        # Scheduled workshop output only counts as ready once the parts have been produced.
+        js("""()=>{
+            const s=state=startShift(state.identity,1,112350)
+            arrangeWorkshop(s,0)
+            s.purchase=null
+            s.autoBuy=s.autoOrder=false
+            s.stock[1]=100
+            s.job.qty=12
+            tick(s,step/secondsPerDay,false)
+            const stamp=s.objects.find(o=>o.type==='stamp'),join=s.objects.find(o=>o.type==='join')
+            stamp.stopped=true
+            s.network.parts.stamp=12
+            s.partLoads=[{to:-cell(join.x,join.y),type:'stamp',qty:12}]
+            panels.replaceChildren()
+            prepareId=1
+            openPanel('prepare',s.job)
+            updateUI(true)
+        }""")
+        frames=page.locator('#win-prepare .proposal-step').filter(has_text='Schweißrahmen')
+        assert '0 / 12' in frames.inner_text() and '12 Eigenfertigung' in frames.inner_text()
+        assert 'done' not in (frames.get_attribute('class') or '').split()
+        js("""state.partLoads=[];state.network.parts.stamp=0;state.network.parts.join=12;updateUI(true)""")
+        assert '12 / 12' in frames.inner_text() and 'Eigenfertigung' not in frames.inner_text()
+        assert 'done' in (frames.get_attribute('class') or '').split()
+
         assert not errors, errors[:2]
         print(engine.name, 'decorated tin workflow OK')
 
