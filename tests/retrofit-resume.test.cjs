@@ -178,17 +178,13 @@ for(const oil of [true,false]) test('the edging saw keeps its guide across a war
       for(const product of [24,9]) selectOrder(s,{...marketLot(s,product),qty:12})
       resume()
     }
-    if(!${oil}) sign()
-
     // The operator can oil the idle saw while the cart is still delivering the last bundles.
     until(()=>saw().made===72)
     const atStop=saw().health
     until(()=>employee(s,0).pastime==='care')
     if(saw().health!==atStop) throw Error('Oiled before care')
-    if(${oil}) {
-      until(()=>employee(s,0).pastime==='wipe')
-      sign()
-    }
+    if(${oil}) until(()=>employee(s,0).pastime==='wipe')
+    sign()
     until(()=>s.job?.product===24)
     if(s.runout?.product!==9||s.deliveries) throw Error('Expected the timber still at dispatch')
     if(bench().health!==100) throw Error('Bench wore before the changeover')

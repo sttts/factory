@@ -230,6 +230,7 @@ def play(browser, width, options):
     """, 'follow-up')
     text = picture.inner_text()
     assert all(label in text for label in ('Laufende Aufträge', '✓ Bedarf gedeckt', 'Folgeauftrag', 'Fehlt · 120')), text
+    # The successor also needs three sheets for its own prefabrication.
     assert js("""()=>{
         if(!orderMaterials(state,72)) return false
         for(let i=0;i<3600&&state.purchase;i++) tick(state,step/secondsPerDay,true)
@@ -237,7 +238,8 @@ def play(browser, width, options):
         panels.replaceChildren()
         updateUI(true)
         openPanel('guide')
-        return state.purchasesLearned===1 && purchaseWindow(state,stockForecast(state,1)).missing===48
+        const stock=stockForecast(state,1),reorder=purchaseWindow(state,stock)
+        return state.purchasesLearned===1 && reorder.planned===123 && stock.qty===155 && reorder.missing===52
     }""")
     check_lesson('paidStreak')
     assert not guide.locator('[data-action="followGoal:vendors"]').count()

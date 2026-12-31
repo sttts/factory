@@ -83,12 +83,12 @@ test('the idle workshop rechecks the new quote after a due or overdue invoice is
       const before=quote(t)
       tick(t,step/secondsPerDay,true)
       return [before.issue,t.accounts.length,t.ledger.filter(b=>b.reason==='Kunde').length,
-        t.job?.source,t.job?.price===t.contracts[1].price,t.purchase?.qty,t.purchase?.cost,t.money]
+        t.job?.source,t.job?.price===t.contracts[1].price,t.job?.qty,t.purchase?.qty,t.purchase?.cost,t.money]
     })
   `)
 
-  // One receipt of 195 M, 25 M overhead and the new 139 M steel quote.
-  for(const row of rows) assert.deepEqual([...row],['Vorfinanzierung fehlt',0,1,'hilde',true,84,139,140.63])
+  // One receipt of 195 M, 25 M overhead and 144 M for 84 sheets plus three for prefabrication.
+  for(const row of rows) assert.deepEqual([...row],['Vorfinanzierung fehlt',0,1,'hilde',true,84,87,144,135.63])
 })
 
 test('a protected operating reserve still allows a partial first load if the purchase can start',()=>{
@@ -163,5 +163,5 @@ test('a sold-out supplier delivers after the receipt and Hilde’s signed lot re
     const bill=t.settlements.rows.find(r=>r.lotId===lot)
     ;[...signed,...bought,bill.qty,bill.proceeds,bill.margin>0]
   `)
-  assert.deepEqual([...results],['hilde',5,true,100,84,139,395,true,324,84,42000,true])
+  assert.deepEqual([...results],['hilde',5,true,100,87,144,395,true,319,84,42000,true])
 })

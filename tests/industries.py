@@ -18,7 +18,7 @@ shops = {
 }
 
 
-def order_inputs(page, product):
+def order_inputs(page, product, workshop=0):
     """Buy the actual shortfall for the signed spot order through the supplier menu."""
     js = page.evaluate
     js('panels.replaceChildren();updateUI(true)')
@@ -32,7 +32,8 @@ def order_inputs(page, product):
     lot = page.locator('#purchaseLots button.primary-action')
     assert lot.is_visible(), js('[state.product, state.money, supplyAdvice(state,state.product).plan]')
     lot.click()
-    assert js('[state.purchase.product,state.purchase.qty]') == [product, 24]
+    assert js('id=>shopDemand(state).get(id)?.stockProduction||0', product) == workshop
+    assert js('[state.purchase.product,state.purchase.qty]') == [product, 24 + workshop]
     page.keyboard.press('Escape')
 
 
@@ -137,7 +138,7 @@ def resume_sawmill(page, errors):
     check_mill()
     sell(9)
     resume()
-    order_inputs(page, 9)
+    order_inputs(page, 9, workshop=4)
     deliver(9)
     capture('timber')
     final = stocktake()

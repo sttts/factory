@@ -686,7 +686,7 @@ function purchaseWindow(s,stock,loads=incomingSupplies(s,stock.id),reservations=
   const open=s.job?.product===id&&!s.job.internal&&!hasFollowUp(s,0)
   const offer=!s.autoBuy&&!missing&&open&&needed>0&&
     (savedProposal(s,id)||(s.autoOrder&&!supervision(s,0,'sales')&&automaticOrder(s,id)))
-  const pending=missing?0:pendingPurchase(s,id)
+  const pending=pendingPurchase(s,id)
   const preview=!!offer&&needed+offer.qty>qty+paid
   const covered=s.autoBuy&&!missing&&open&&!supervision(s,0,'buying')
   const timing=replenishmentWindow(s,stock,loads,missing,preview)

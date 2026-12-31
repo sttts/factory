@@ -43,7 +43,11 @@ def check(browser, width, height, touch):
     assert not page.locator('dialog[open]').count()
     assert all(t in plan.inner_text() for t in ('Werkzeugkästen', 'Stahlblech', 'Schweißrahmen', '95 M'))
     assert plan.locator('.proposal-next [data-action="finishPlan:1"]').count() == 1
-    assert plan.locator('progress').evaluate('el=>el.value') == 5
+    frames = plan.locator('.proposal-step').filter(has_text='Schweißrahmen')
+    qty = js('offerQuote(state,1).order.qty')
+    assert f'0 / {qty}' in frames.inner_text() and f'{qty} Zukauf' in frames.inner_text()
+    assert 'pending' in (frames.get_attribute('class') or '').split()
+    assert plan.locator('progress').evaluate('el=>el.value') == 4
     assert plan.locator('button').evaluate_all('bs=>bs.every(b=>buttonHelp(b))')
 
     # Profit includes stock already purchased. The cash needed also includes the new machine.
@@ -90,7 +94,7 @@ def check(browser, width, height, touch):
     choose(page.locator('#counter'))
     orders = page.locator('#win-order')
     assert 'Vorhaben' in orders.inner_text()
-    assert orders.locator('.proposals progress').evaluate('el=>el.value') == 5
+    assert orders.locator('.proposals progress').evaluate('el=>el.value') == 4
     action(orders, 'prepare:1')
 
     # Follow the proposed job even while the running order produces a different item.
@@ -124,9 +128,9 @@ def check(browser, width, height, touch):
         for(let i=0;i<days*secondsPerDay/step&&state.remodel;i++) tick(state,step/secondsPerDay)
         updateUI(true)
     }""")
-    assert plan.locator('progress').evaluate('el=>el.value') == 6
+    assert plan.locator('progress').evaluate('el=>el.value') == 5
     action(plan, 'returnProduct')
-    assert orders.locator('.proposals progress').evaluate('el=>el.value') == 6
+    assert orders.locator('.proposals progress').evaluate('el=>el.value') == 5
 
     # A different month must require an explicit review before any order can be placed.
     js("state.month++;refreshMarket(state);updateUI(true)")

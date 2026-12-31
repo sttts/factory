@@ -62,7 +62,10 @@ function markManualSupply(s,id) {
   if(free<0) {
     const main=s.job?.product===id&&activeStations(s).every(p=>p.made<s.job.qty)
     lot=main?s.job:s.lines.find(l=>l.product===id&&l.remaining>0)
-  } else {
+  }
+
+  // A workshop making stock can have a raw-material gap while the assembly line awaits its next order.
+  if(!lot) {
     lot=s.orderQueue[0]||savedProposal(s,id)
     if(!lot) {
       if(!s.autoOrder||supervision(s,0,'sales')||s.product!==id||s.autoSupply===id||

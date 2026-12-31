@@ -134,19 +134,19 @@ test('buying in person leaves a visible next step if the previous delivery used 
     arrangeWorkshop(s,0)
     s.autoBuy=false
     for(let i=0;i<20000&&(!s.deliveries||s.time-s.lastShipment<=5);i++) tick(s,step/secondsPerDay)
-    const {pending,waiting}=purchaseSummary(s)
+    const {pending,waiting,stock}=purchaseSummary(s)
     const call=businessAdvice(s).find(t=>t.pending)
-    const before=[pending>0,waiting,call.pending===pending,!s.job&&!s.purchase]
+    const before=[stock.stockProduction,pending,waiting,call.pending===pending,!s.job&&!s.purchase]
     const poor=structuredClone(s)
     poor.contracts[1].price=.1
     if(purchaseSummary(poor).pending) throw Error('Unprofitable restock')
     if(!orderMaterials(s,pending,1)) throw Error('Owner could not place the suggested order')
     const copy=deserialize(serialize(s))
     if(copy.purchasesLearned) throw Error('A pending shipment counted as a delivery')
-    for(let i=0;i<3000&&(!copy.job||copy.purchase);i++) tick(copy,step/secondsPerDay)
+    for(let i=0;i<3000&&(!copy.job||!copy.purchasesLearned);i++) tick(copy,step/secondsPerDay)
     ;[...before,copy.job?.product,copy.purchasesLearned,!!copy.autoBuy]
   `)
-  assert.deepEqual([...results],[true,true,true,true,1,1,false])
+  assert.deepEqual([...results],[1,49,true,true,true,1,1,false])
 })
 
 test('the shortcut follows Hilde’s actual introduction and outlives the short history',()=>{
