@@ -114,7 +114,7 @@ function lineSheet(s,win,linked) {
   const ranked=report.ranked.filter(r=>r.lines.has(win.scope))
   if(!win.days) for(const root of ranked) {
     const n=meterRoot(s,g,root)
-    if(n&&!n.liveCause) n.liveCause=root
+    if(n&&(!n.liveCause||n.loss?.scene.id===root.id||root.id===win.problemId)) n.liveCause=root
   }
   const measured=history.measure(win.days||MONTH),monthly=measured.monthly!==undefined
   const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+(win.days||MONTH)+' '+tr('Tage')

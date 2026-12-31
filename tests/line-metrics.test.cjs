@@ -754,3 +754,35 @@ test('the purchased component at the ramp keeps its own cause whether or not ste
   `)
   for(const result of results) assert.deepEqual([...result],['unload','Schweißrahmen','supplyParts:1',true])
 })
+
+test('the component on the way binds to its handover in both periods, even beside a shop with its own inputs',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    const shop=s.objects.find(o=>o.type==='join')||installBuilding(s,footprint('join',7,2,0))
+    shop.status='Läuft'
+    roster(s,mapOf(s))
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=24
+    s.feeder.qty=8
+    s.network.parts.join=6
+    s.partLoads=[{to:0,type:'join',qty:6,worker:5,carrying:6}]
+    const first=activeStations(s)[0]
+    first.state=processBlock(s,first,true,1,0).status
+    for(let i=1;i<=5;i++) {
+      s.time=i/secondsPerDay
+      observeProblems(s,true)
+    }
+    const root=productionDiagnosis(s).ranked.find(r=>r.part==='join')
+    ;[0,90].map(days=>{
+      const g=measuredLine(s,null,days)
+      const n=meterRoot(s,g,root)
+      return [n===g.pace,n.name,n.action,n.transit.now,n.impact,g.nodes.find(n=>n.machine===shop).impact]
+    })
+  `)
+  assert.deepEqual(Array.from(results,r=>[...r]),[
+    [true,'Schweißrahmen','panel:cartReport',6,1,0],
+    [true,'Schweißrahmen','panel:cartReport',6,5,0]
+  ])
+})

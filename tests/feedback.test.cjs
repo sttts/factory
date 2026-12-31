@@ -33,7 +33,7 @@ test('packing remembers a local bottleneck for two months and still reports it a
     ;[record.floor.ref,record.floor.role,record.voice,JSON.stringify(loaded.floor)===JSON.stringify(record.floor),
       advice.action[1],!expired.floor]
   `)
-  assert.deepEqual([...results],['cart','waiting','past',true,'deskCause:0/cart/quarter/busy/1',true])
+  assert.deepEqual([...results],['part:join:supply','waiting','past',true,'deskCause:0/part:join:supply/quarter/delivery/1',true])
 })
 
 test('calendar memory ages while the factory is in the background, even for an open conversation',()=>{

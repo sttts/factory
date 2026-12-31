@@ -661,11 +661,11 @@ function lineDiagram(s,line,days) {
       supply.push(stage(recipeInputName(p,type),[],k+'buy:'+type,null,inventory('buy:'+type,partCapacity,global),
         {shared:true,focus:'part:'+type,action:'supplyParts:'+p,purchased:true,part:type,slot:type}))
     }
-    if(shops.length||alt) {
+    if(shops.length||alt||load&&load.type===type) {
       const dest=line?.points?.[0]||feederPoint(s)
       const route=partTravel(s,p,dest,type)
       const deliveries=stage(recipeInputName(p,type),[...shops,...supply.filter(n=>n.part===type&&!n.purchased)],k+'in:'+type,route?MONTH/route:null,
-        inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:parts',transit:inventory(k+'moving:'+type,cartCapacity)})
+        inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:cartReport',transit:inventory(k+'moving:'+type,cartCapacity)})
       inputs.push(deliveries)
     }
   }
@@ -972,7 +972,7 @@ function meterCause(s,g,{id,stage,places,cause,product,lines}) {
     if(route!==undefined) {
       const parts=g.nodes.filter(n=>n.focus==='part:'+type)
       const supply=parts.find(n=>n.purchased)
-      const handover=parts.find(n=>n.transit)
+      const handover=parts.find(n=>n.slot===type&&n.machine===s.cart)
       return route==='supply'?supply:handover||supply
     }
     if(places[0][0].startsWith('stock:')) return candidates.find(n=>n.purchased)
