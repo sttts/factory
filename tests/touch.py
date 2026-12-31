@@ -12,12 +12,15 @@ root = Path(__file__).resolve().parents[1]
 def check_tile_anchor(page, key, *, compact):
     tile = page.locator(f'#business [data-deal="{key}"][aria-describedby="buttonHelp"]')
     tile.wait_for()
-    box = tile.bounding_box()
+    # Read the live tile and its rebuilt preview in the same frame.
+    box, preview, help_box = tile.evaluate('''button=>[button,document.querySelector('#dealPreview'),
+        document.querySelector('#buttonHelp')].map(el=>el?.getBoundingClientRect().toJSON())''')
     center = box['x'] + box['width'] / 2
     bottom = box['y']
+    assert bool(preview) == compact
     assert page.locator('#dealPreview').count() == int(compact)
-    for selector in (['#dealPreview', '#buttonHelp'] if compact else ['#buttonHelp']):
-        rect = page.locator(selector).bounding_box()
+    for selector, rect in ([('#dealPreview', preview)] if compact else []) + [('#buttonHelp', help_box)]:
+        assert rect and rect['width'] > 0 and rect['height'] > 0, (key, selector, rect)
         left = min(max(5, center - rect['width'] / 2), page.viewport_size['width'] - rect['width'] - 5)
         assert abs(rect['x'] - left) <= 1, (key, selector, box, rect)
         assert 0 < bottom - rect['y'] - rect['height'] <= 9, (key, selector, rect)
