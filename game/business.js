@@ -60,8 +60,24 @@ function sidePickupPlan(s,cargo) {
   return {start:s.time,load}
 }
 
+// Forecast packed lots in the order their pallets enter the shared dispatch queue.
+function sidePickupPlans(s) {
+  const plans=new Map(),previous=new Map()
+  for(const cargo of s.freight||[]) {
+    const plan=sidePickupPlan(s,cargo)
+    if(cargo.hauled!==undefined) {
+      const older=previous.get(cargo.line),earlier=plans.get(older)
+      if(plan.load!=null&&earlier?.load!=null)
+        plan.load=Math.max(plan.load,sideGateAfter(s,cargo,older,earlier.load))
+      previous.set(cargo.line,cargo)
+    }
+    plans.set(cargo,plan)
+  }
+  return plans
+}
+
 // For a parallel line, the completion sample belongs to that line and product alone.
-function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
+function sideLoadPlan(s,line,pace,supply,measuredOnly,pickups) {
   const unknown=issue=>({issue,start:null,load:null,freeAt:null})
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
   // A nominal pace can bridge a material shortage, never a staffing or equipment fault.
@@ -86,7 +102,7 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   const release=boxedGoods(line)?finish:null
   if(delivery.issue) return {...unknown(delivery.issue),freeAt:release}
   const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
-  const load=Math.max(sideGateReady(s,line,line.id),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
+  const load=Math.max(sideGateReady(s,line,line.id,pickups),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
   return {start,finish,load,freeAt:release??load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 

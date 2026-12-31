@@ -168,7 +168,7 @@ function sideGateAfter(s,lot,previous,load) {
 }
 
 // Packaging can overlap the earlier trips, but the last pickup still needs a free gate.
-function sideGateReady(s,lot,line) {
+function sideGateReady(s,lot,line,pickups) {
   const shared=boxedGoods(lot)
   const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckLimit(s)):0
   let gate=shared?truckWait(s)+truckPeriod(s)*(trips-1):0
@@ -177,7 +177,7 @@ function sideGateReady(s,lot,line) {
     gate=Math.max(gate,pickupWait(s,cargo)+(shared?truckPeriod(s):0))
 
     // The remaining bench pallets of an earlier lot on this line join the truck first.
-    const load=shared&&cargo.line===line?sidePickupPlan(s,cargo).load:null
+    const load=shared&&cargo.line===line?pickups.get(cargo)?.load:null
     if(load!=null) gate=Math.max(gate,motionSeconds(sideGateAfter(s,lot,cargo,load)-s.time))
   }
   return s.time+gate/secondsPerDay

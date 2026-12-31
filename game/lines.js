@@ -676,9 +676,9 @@ function sideFreightBlock(s,l,product) {
   return pending.at(overlap&&!l.remaining?-2:-1)
 }
 
-function lineStartReadiness(s,l,product) {
+function lineStartReadiness(s,l,product,pickups) {
   const cargo=l&&sideFreightBlock(s,l,product)
-  const shipping=cargo&&sidePickupPlan(s,cargo)
+  const shipping=cargo&&(pickups??sidePickupPlans(s)).get(cargo)
   return {ready:Math.max(lineReadyAt(s,l,product),shipping?.load??s.time),held:!!cargo,issue:shipping?.issue}
 }
 
@@ -760,12 +760,12 @@ function routeSetup(s,o,key,machine,tooling) {
   const last=tooling[key]??machine.tooling??(machine===s.presses[0]?s.foundingProduct??0:undefined)
   return o.legacyFinish||last===undefined||last===o.product?0:productionRecipe(o.product).setup
 }
-function lineChoices(s,o,tails={},issues={},tooling={}) {
+function lineChoices(s,o,tails={},issues={},tooling={},pickups) {
   const options=[]
   for(const l of [null,...s.lines]) {
     const id=l?.id||0
     if(!compatibleRoute(s,o,l)) continue
-    const readiness=lineStartReadiness(s,l,o.product)
+    const readiness=lineStartReadiness(s,l,o.product,pickups)
     const issue=issues[id]||routeIssue(s,l,o.product)||readiness.issue||''
     const busy=l?l.remaining:s.job&&!(mainCleared(s)&&allowsOverlap(s,o))
     const pace=routePace(s,l,o.product)

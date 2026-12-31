@@ -523,7 +523,7 @@ function scheduleLot(s,o,slot) {
   // A compatible successor claims the machines at last pickup. Others wait for the signed shipment.
   const serial=slot.previous&&!allowsOverlap(s,o,slot.previous)
   const tails=serial?{...slot.tails,0:slot.load}:slot.tails
-  const routes=!active&&(s.lines.length||slot.timelySupply)?lineChoices(s,o,tails,slot.issues,slot.tooling):[]
+  const routes=!active&&(s.lines.length||slot.timelySupply)?lineChoices(s,o,tails,slot.issues,slot.tooling,slot.pickups):[]
   const choice=fixed==null?routes[0]:routes.find(q=>q.id===fixed)||routes[0]
   const side=choice?.l,track=side?.id||0
   const priorSide=side&&slot.sideLoads[track]
@@ -699,7 +699,7 @@ function scheduleLot(s,o,slot) {
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
   const sharedGate=sharedSideTruck&&priorSide.load!=null?sideGateAfter(s,o,priorSide.order,priorSide.load):0
-  const gate=side?Math.max(sideGateReady(s,o,track),sharedGate):
+  const gate=side?Math.max(sideGateReady(s,o,track,slot.pickups),sharedGate):
     finalPallet?s.time+truckWait(s)/secondsPerDay:s.time
   // The shared lorry may have left with another load just before this lot clears packing.
   const gateWait=repeat&&boxedGoods(o)?truckPeriod(s)/secondsPerDay:0
@@ -744,7 +744,7 @@ function scheduleLot(s,o,slot) {
 function orderSlot(s) {
   const service=serviceDuration(deviceActive(s,'spares'))
   const runout=s.runout&&runoutPlan(s)
-  return {next:s.time,runout,load:runout?.load,tails:{},sideLoads:{},issues:runout?{0:runout.issue}:{},
+  return {next:s.time,runout,load:runout?.load,tails:{},sideLoads:{},pickups:sidePickupPlans(s),issues:runout?{0:runout.issue}:{},
     room:storage(s).free,parts:{},stock:{},health:{},tooling:{},refillAt:{},assets:new Set(),sites:new Set(),service}
 }
 
@@ -763,15 +763,14 @@ function scheduleOrders(s,queue=s.orderQueue,swaps,{timelySupply=false,override,
     const inputs=quoteInputs(s,id,Math.max(0,lineRawNeed(line)),slot.parts,track)
     const pace=routePace(s,line,id)
     const supply=reserveInputs(s,slot.stock,id,inputs,pace,track)
-    const plan=sideLoadPlan(s,line,pace,supply,!safePickup)
+    const plan=sideLoadPlan(s,line,pace,supply,!safePickup,slot.pickups)
     slot.tails[track]=plan.freeAt
     slot.issues[track]=plan.freeAt==null?plan.issue:''
     slot.sideLoads[track]={load:plan.load,order:line}
     slot.tooling[productionRecipe(id).family+'-'+track]=id
     if(timelySupply) plans.set(line,{...plan,track,buy:supply.buy,incoming:supply.incoming,inputs})
   }
-  if(timelySupply) for(const cargo of s.freight||[]) {
-    const plan=sidePickupPlan(s,cargo)
+  if(timelySupply) for(const [cargo,plan] of slot.pickups) {
     plans.set(cargo,{...plan,track:cargo.line})
   }
 

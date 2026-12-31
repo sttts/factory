@@ -167,7 +167,19 @@ test('packed side lots remain in dispatch while each side line starts its signed
       // Both lots keep their own product, signed quantity and physical progress.
       const reloaded=deserialize(serialize(s))
       const entries=orderEntries(reloaded).filter(e=>e.line===id).map(e=>[e.order.product,e.order.qty,e.stage])
-      return [plan.start,entries,reloaded.freight[0].truckReady]
+      const next=reloaded.lines[0]
+      reloaded.freight.push({line:id,lotId:next.lotId,source:next.source,product:next.product,qty:next.qty,
+        customer:next.customer,price:next.rate,due:next.due,since:next.since,started:next.started,
+        estimate:next.estimate,elapsed:0,hauled:0,truckReady:0})
+      next.remaining=0
+      delete next.lotId
+      delete next.truckReady
+
+      // Changing the successor from production to dispatch must preserve the order after reload.
+      const packed=deserialize(serialize(reloaded)),forecast=orderOutlook(packed)
+      const [oldCargo,nextCargo]=packed.freight
+      if(forecast.get(nextCargo).load<forecast.get(oldCargo).load+after) throw Error('packed freight jumped the queue')
+      return [plan.start,entries,oldCargo.truckReady]
     })
   `)
   assert.deepEqual(structuredClone(result),[
