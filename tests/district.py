@@ -265,7 +265,10 @@ def play(engine):
             }
             updateUI(true)
         }""")
+        tool('plan')
         for port, ends in [('in', [[8, -5], [10, -5], [8, -2]]), ('out', [[8, -2]])]:
+            if not js('floorPlan.catalogue'):
+                page.locator('#catalogue [data-edit=palette]').click()
             category('cargo')
             page.locator('#catalogue [data-plan=buffer]').click()
             page.locator('#rackPortMenu [data-port='+port+']').click()
