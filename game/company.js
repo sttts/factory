@@ -730,7 +730,7 @@ function installBuilding(s,o,point) {
   s.assetValue+=o.cost
   if(o.type==='dock') o.mode='Eingang'
   if(o.type==='well') s.water.well=true
-  if(o.type==='buffer'&&!o.station) o.station=rackDestination(s,o)?.id
+  if(o.type==='buffer'&&!o.station&&!o.connections) o.station=rackDestination(s,o)?.id
   const placed={...o,age:s.month,health:100}
   if(placed.type==='conveyor') connectConveyor(s,placed)
   if(registeredTool(placed)) commissionAsset(s,placed)

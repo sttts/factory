@@ -382,6 +382,21 @@ function frameFollowedWorker(s,force) {
 
 // A build tool, a different window or a restored session can all dismiss an inspection without a close click.
 let flowFrame
+function rackFlow(s,rack) {
+  const {queue}=queueMap(s).links.get(rack),port=rack.port||(queue?.output?'out':'in')
+  const picks=rackOptions(s,rack,port),keys=selectedRackKeys(s,rack,port,picks)
+  const base={id:'obj:'+s.objects.indexOf(rack),point:equipmentPoint(rack),machine:rack,pose:rack,level:'selected'}
+  const nodes=[base],links=[]
+  for(const p of picks) if(keys.includes(p.key)&&(!rack.good||p.q.good===rack.good)) {
+    const via=p.path.map(([x,y])=>[x+.5,y+.5,.12])
+    const pose=p.machine&&constructionPose(s,p.machine)
+    const node={point:pose?equipmentPoint(pose):via.at(-1),pose,level:port==='in'?'input':'output',machine:p.machine}
+    nodes.push(node)
+    links.push(port==='in'?{from:base,to:node,via}:{from:node,to:base,via:via.reverse()})
+  }
+  return {nodes,links,queues:new Set()}
+}
+
 function frameMachine(s,force=false) {
   if(s===state&&following?.workerSerial!=null&&frameFollowedWorker(s,force)) return
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
@@ -390,8 +405,9 @@ function frameMachine(s,force=false) {
   const analysis=win?.dataset.kind==='constraints'
   const overview=!!review||win===decisionDesk||analysis
   const cart=win?.dataset.kind==='cart'
-  const target=floorPlan||building?undefined:cart?null:overview?s:air?exhaustTarget(s,win.exhaustSource):inspectedMachine(s,win)
-  if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&
+  const rack=win?.dataset.kind==='object'&&win.objectTarget?.type==='buffer'&&!win.saleTarget&&!win.classList.contains('stowed')&&s.objects.includes(win.objectTarget)&&win.objectTarget
+  const target=floorPlan||building?undefined:cart?null:overview?s:air?exhaustTarget(s,win.exhaustSource):rack||inspectedMachine(s,win)
+  if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&(!rack||flowFrame.revision===s.revision)&&
     flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&(flowFrame.analysis||Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value))) {
     Object.assign(camera,flowFrame.before)
@@ -406,6 +422,7 @@ function frameMachine(s,force=false) {
   }
   if(!target) return
   const graph=()=>{
+    if(rack) return rackFlow(s,rack)
     if(air) return ductFlow(s,target)
     const g=machineFlow(s,overview?s.cart:target,overview)
     if(target!==s.cart) return g

@@ -312,7 +312,8 @@ function rackSprite(s,o,objectId) {
   const n=rackLoad(s,o)
   at(x,y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
-    rackContents(s,queue||queues[o.station],n,queue?gold:red)
+    const goods=rackGoods(s,o.good||queue?.good||queues[o.station]?.good)
+    rackContents(goods,n,queue?gold:red)
   })
   if(focusIDs.has(objectId)||document.getElementById('win-production')) at(x+.52,y+.52,1.58,()=>{
     rect(-24,-9,48,18,queue?'#124052':'#a83225','#fff1bb',1.5,4)
@@ -322,8 +323,7 @@ function rackSprite(s,o,objectId) {
     ctx.fillText(queue||n?n+' / '+rackSize:tr('Frei'),0,4,43)
   })
 }
-function rackContents(s,queue,n,band) {
-  const id=queue?.id,shop=queue?.machine
+function rackContents(goods,n,band) {
   rackUprights(1,1.53,false,band)
   for(let i=0;i<3;i++) {
     const z=.06+i*.47
@@ -331,17 +331,11 @@ function rackContents(s,queue,n,band) {
     for(let j=0;j<4&&i*4+j<n;j++) {
       at(.28+j%2*.41,.27+Math.floor(j/2)*.41,z+.09,()=>{
         ctx.scale(.44,.44)
-        if(id==='feed') materialLot(s.product)
-        else if(id==='lift') printedCarton(dispatchLot(s)?.product??s.product,1)
-        else if(id?.startsWith('part-')) partBundle(id.slice(5),1)
-        else if(shop) {
-          const part=departments[shop.type][5]
-          if(part) partBundle(part,1)
-          else materialLot(shopMaterials[shop.type][0])
-        } else {
-          const line=id?.startsWith('line-')&&s.lines.find(l=>l.id===+id.slice(5))
-          blankPair(line?line.product:id==='pack'&&s.runout?s.runout.product:s.product,0,0,0,14)
-        }
+        if(goods?.art==='material') {
+          if(typeof goods.artId==='number') materialLot(goods.artId)
+          else partBundle(goods.artId,1)
+        } else if(goods?.art==='carton') printedCarton(goods.artId,1)
+        else if(goods) blankPair(goods.artId,0,0,0,14)
       })
     }
   }
@@ -396,17 +390,80 @@ function rackPortLabel(s,q,port) {
   const peers=q.machine&&s.objects.filter(o=>o.type===q.machine.type)
   return tr(output?'Ausgabe':'Eingang')+' · '+name+(peers?.length>1?' #'+(peers.indexOf(q.machine)+1):'')
 }
-function rackPorts(options) {
-  return [...options.filter(q=>!q.output),...options.filter(q=>q.output)]
+function rackGoods(s,good) {
+  if(!good) return
+  if(good.startsWith('raw-')) {
+    const id=+good.slice(4)
+    return {name:products[id].material,art:'material',artId:id}
+  }
+  if(good.startsWith('part-')) {
+    const type=good.slice(5)
+    return {name:departments[type][3],art:'material',artId:type}
+  }
+  const lot=good==='lift'?dispatchLot(s):good==='pack'?s.runout:s.lines.find(l=>'line-'+l.id===good)
+  const id=lot?.product??s.product
+  return {name:stages[good]?.stock||products[id].name,art:good==='lift'?'carton':'goods',artId:id}
 }
-function bufferChoices(s,o) {
-  const {options,queue}=queueMap(s).links.get(o)
-  const n=rackLoad(s,o)
-  return row('Belegung',n+' / '+rackSize)+meter(n/rackSize*100)+
-    (queue?row('Anschluss',rackPortLabel(s,queue,o.port))+row('Gesamtbestand an der Station',queueStock(s,queue.id)+' / '+queue.limit):
-      paragraph('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.'))+
-    (rackLoad(s,o,true)?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):group(...rackPorts(options).map(q=>
-      button((q===queue?'✓ ':'')+rackPortLabel(s,q,o.port),'rack:'+q.id,q===queue))))+link('Materialfluss','production')
+function rackHistory(s,rack) {
+  const b=observedStock(s,shiftKey(s,rack),null)
+  if(b) {
+    b.visits=[]
+    b.directions=[]
+    const start=s.floorLog.at-b.samples.length+1
+    for(const [at,n,good,type,asset] of rack.movements||[]) {
+      const i=at-start
+      if(i<0||i>=b.samples.length) continue
+      const machine=asset&&s.objects.concat(s.presses).find(o=>o.assetId===asset)
+      const peers=machine&&s.objects.filter(o=>o.type===machine.type)
+      const who=machine?.name||buildables[type]?.[0]||''
+      const number=peers?.length>1?' #'+(peers.indexOf(machine)+1):''
+      const label=tr(n>0?'Eingelagert':'Abgeholt')+' · '+Math.abs(n)+' × '+tr(rackGoods(s,good).name)+(who?' · '+tr(who)+number:'')
+      b.visits[i]=b.visits[i]?b.visits[i]+' / '+label:label
+      const direction=n>0?'in':'out'
+      b.directions[i]=b.directions[i]&&b.directions[i]!==direction?'both':direction
+    }
+  }
+  return stockChart(b,tr('Gemeinsamer Puffer'),rackLoad(s,rack),rackSize,null)+
+    '<div class="rack-legend"><span>'+tr('Eingelagert')+'</span><span>'+tr('Abgeholt')+'</span></div>'
+}
+function bufferChoices(s,rack) {
+  const {queue,assigned}=queueMap(s).links.get(rack)
+  const port=rack.port||(queue?.output?'out':'in'),locked=!!rackLoad(s,rack,true)
+  const picks=rackOptions(s,rack,port),keys=selectedRackKeys(s,rack,port,picks)
+  const good=rack.good||assigned[0]?.good,goods=rackGoods(s,good)
+  const switcher=['in','out'].map(id=>'<button data-action="rackPort:'+id+'" aria-pressed="'+(id===port)+'"'+
+    (locked||id!==port&&!rackOptions(s,rack,id).length?' disabled':'')+'>'+tr(id==='in'?'Eingang':'Ausgang')+'</button>').join('')
+  // Start with the machine. Only a station that handles several goods needs a second choice.
+  const stations=new Map()
+  for(const p of picks) {
+    const id=p.machine||p.key
+    if(!stations.has(id)) stations.set(id,[])
+    stations.get(id).push(p)
+  }
+  const options=[...stations.values()].map(ports=>{
+    const pick=ports.find(p=>keys.includes(p.key)&&(!good||p.q.good===good))||ports.find(p=>p.q.good===good)||ports[0]
+    const {q,key,name,machine,number,path}=pick
+    const incompatible=!!good&&q.good!==good,checked=keys.includes(key)&&!incompatible
+    const type=machine?.type||(machine||q.id==='feed'?'press':q.id==='pack'?'bench':null)
+    const icon=type&&buildables[type]?'<canvas data-sample="'+type+'"></canvas>':''
+    const title=tr(name)+(number?' #'+number:'')
+    const steps=path.length===1?tr('1 Schritt'):tr('{0} Schritte').replace('{0}',path.length)
+    const items=ports.map(p=>tr(rackGoods(s,p.q.good).name))
+    const distance='<small>'+steps+'</small>'
+    if(!good&&ports.length>1) return '<details data-fold="rack-'+key+'"><summary class="rack-choice"><i aria-hidden="true">▸</i>'+icon+
+      '<span>'+title+'</span>'+distance+'</summary>'+ports.map((p,i)=>button(items[i],'rackPick:'+p.key)).join('')+'</details>'
+    const reason=incompatible?'<small>'+tr(port==='in'?'Benötigt {0}':'Gibt {0} aus').replace('{0}',items.join(' / '))+'</small>':''
+    return '<button class="rack-choice" data-action="rackPick:'+key+'" role="checkbox" aria-checked="'+checked+'"'+(locked&&checked||incompatible?' disabled':'')+'>'+
+      '<i aria-hidden="true">'+(checked?'✓':'')+'</i>'+icon+'<span>'+title+reason+'</span>'+distance+'</button>'
+  }).join('')
+  const material=goods?'<img src="'+floorStockArt(goods)+'" alt=""><b>'+tr(goods.name)+'</b>':'<b>'+tr('Maschine wählen')+'</b>'
+  const stale=keys.some(key=>!picks.some(p=>p.key===key&&(!good||p.q.good===good)))
+  return '<section class="rack-sheet"><div class="rack-goods">'+material+'</div>'+
+    '<div class="rack-ports"><b>'+tr('Anschluss')+'</b>'+switcher+'</div><strong>'+tr(port==='in'?'Versorgt':'Nimmt Ware an von')+'</strong>'+
+    '<div class="rack-picks">'+options+'</div>'+
+    (!picks.length?paragraph('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.'):
+    locked?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):'')+
+    (stale&&!locked?button('Anschluss lösen','rackClear'):'')+rackHistory(s,rack)+link(titles.production,'production')+'</section>'
 }
 
 function flowAdvice(s,id) {

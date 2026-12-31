@@ -761,7 +761,13 @@ function tick(s, dt = step, observe=true) {
   advanceAccidentCare(s)
   if(closing&&s.time>boundary) advanceOwnedWorks(s,s.time-boundary)
   if(s.visit) advanceVisits(s,seconds)
+  const previousRacks=rackSnapshot(s)
   advanceStaff(s,dt)
+  if(previousRacks) {
+    recordRackChanges(s,previousRacks,rackSnapshot(s))
+    shareRackInputs(s)
+  }
+  const suppliedRacks=previousRacks&&rackSnapshot(s)
   if(s.departments) runDepartments(s,dt)
   if (s.time>=(s.nextCheck||0)) {
     handleMarket(s)
@@ -793,6 +799,7 @@ function tick(s, dt = step, observe=true) {
   }
   ship(s,dt)
   sampleProduction(s,dt)
+  if(suppliedRacks) recordRackChanges(s,suppliedRacks,rackSnapshot(s))
   observeProblems(s,observe)
   observeIntervention(s,observe)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)

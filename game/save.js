@@ -801,10 +801,28 @@ function validateState(s,fail) {
   if(s.productionMode!==undefined&&(!Object.hasOwn(productionModes,s.productionMode)||s.productionMode==='jit'&&!hasTech(s,jitTech))) fail()
   for(const id of [s.paceStation,s.constraint]) if(id&&!stageKeys.includes(id)) fail()
   for(const rack of s.objects) if(rack.type==='buffer'&&rack.port!==undefined&&!['in','out'].includes(rack.port)) fail()
-  for(const rack of s.objects) if(rack.type==='buffer'&&rack.station!=null&&
-      !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
-      !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))&&
-      !(/^in-[1-9]\d*$/.test(rack.station)&&+rack.station.slice(3)<=s.assetSerial)) fail()
+  const rackNumber=n=>Number.isSafeInteger(n)&&n>=0
+  const validRackKey=id=>{
+    if(typeof id!=='string') return false
+    const [queue,serial]=id.split('@')
+    if(id!==queue&&(!/^[1-9]\d*$/.test(serial)||Number(serial)>s.assetSerial||id!==queue+'@'+serial||!queue.startsWith('part-'))) return false
+    const intake=/^slot-\d+-(blank|[a-z]+)$/.exec(queue)
+    return stageKeys.includes(queue)||/^line-\d+$/.test(queue)||
+      intake&&(intake[1]==='blank'||Object.hasOwn(departments,intake[1]))||
+      queue.startsWith('part-')&&Object.hasOwn(departments,queue.slice(5))||
+      /^in-[1-9]\d*$/.test(queue)&&+queue.slice(3)<=s.assetSerial
+  }
+  const validRackGood=id=>typeof id==='string'&&(/^raw-\d+$/.test(id)?!!products[+id.slice(4)]:validRackKey(id)&&!id.includes('@'))
+  for(const rack of s.objects) if(rack.type==='buffer') {
+    if(rack.station!=null&&!validRackKey(rack.station)) fail()
+    if(rack.good!=null&&!validRackGood(rack.good)) fail()
+    if(rack.movements!==undefined&&(!Array.isArray(rack.movements)||rack.movements.length>20000||
+      rack.movements.some(e=>!Array.isArray(e)||e.length!==5||!rackNumber(e[0])||!Number.isSafeInteger(e[1])||
+        !validRackGood(e[2])||typeof e[3]!=='string'||!/^[a-z0-9-]{0,40}$/.test(e[3])||!rackNumber(e[4])))) fail()
+    if(rack.connections!==undefined&&(!Array.isArray(rack.connections)||rack.connections.length>810||
+      rack.connections.some(id=>!validRackKey(id))||new Set(rack.connections).size!==rack.connections.length||
+      rack.station!==rack.connections[0]?.split('@')[0])) fail()
+  }
   if(s.reorderProduct!=null&&!product(s.reorderProduct)) fail()
   if(s.researchGoal!==undefined&&!technique(s.researchGoal)) fail()
   if(s.research) {

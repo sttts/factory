@@ -838,6 +838,7 @@ function setLineProduct(s,l,product) {
   if(l.product===product) return
   releaseInputs(s,l.id)
   l.product=product
+  delete mapOf(s).queues
   l.phase=0
   delete l.setup
 

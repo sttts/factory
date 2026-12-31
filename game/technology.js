@@ -366,7 +366,7 @@ function departmentStatus(s,o,w,servicing=false) {
   if(w?.agent?.activity==='moveParts') return 'Teile unterwegs'
   if(!atWork(w,'work')) return 'Bedienung unterwegs'
   if(s.incident||s.strike||s.fumes>90) return 'Stillstand'
-  if((s.network.parts[o.type]||0)>=partsTarget(s,o.type)) return useJit(s)?'Wartet auf Abruf':'Fach voll'
+  if((s.network.parts[o.type]||0)>=partsTarget(s,o.type)||!outputRoom(s,o)) return useJit(s)?'Wartet auf Abruf':'Fach voll'
   if(input) {
     const to=-cell(o.x,o.y),bin=inputLoad(s,to,input)
     if(!readyQty(bin)) return bin||freeParts(s,input)?partWait(s,to,input):'Fehlt · '+departments[input][3]

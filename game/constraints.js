@@ -515,6 +515,7 @@ function logFloorWork(s,at) {
     const product=stage==='pack'||stage==='lift'?dispatchLot(s).product:s.product
     observe(stage,product,stage==='cart'?cartStock(s):queueStock(s,stage))
   }
+  for(const rack of s.objects) if(rack.type==='buffer') observe(shiftKey(s,rack),null,rackLoad(s,rack))
   s.floorLog={at,machines,staff,rates,buffers,count:Math.min(problemWindow,(prior?.count||0)+1)}
 }
 
@@ -536,7 +537,7 @@ function validateFloorLog(s) {
     !Object.hasOwn(v,'n')&&Array.isArray(v.points)&&v.points.length<=reviewSeconds&&
     (v.current===undefined||Number.isInteger(v.current)&&v.current>=0&&v.current<=v.points.length)&&
     v.points.every(n=>Number.isSafeInteger(n)&&n>=0)
-  const buffer=(v,key)=>v&&(v.product===null?/^(part-|input:)/.test(key):Number.isInteger(v.product)&&!!products[v.product])&&
+  const buffer=(v,key)=>v&&(v.product===null?/^(part-|input:|buffer:)/.test(key):Number.isInteger(v.product)&&!!products[v.product])&&
     Array.isArray(v.samples)&&v.samples.length>0&&v.samples.length<=reviewSeconds&&v.samples.every(n=>Number.isSafeInteger(n)&&n>=0)
 
   // At most two ports per machine plus the four production gates. Older saves have only gate histories.

@@ -272,8 +272,12 @@ function partBatch(s,route,slot,preview=false) {
   const {to,wanted}=route
   const product=to<0?route.material:route.lines[0].product
   const bin=inputLoad(s,to,slot)
-  const need=slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted
-  if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>(route.refill??refillAt))) return
+  const intake=to<0?'in-'+route.asset:!to&&slot==='blank'?'feed':'slot-'+to+'-'+slot
+  const q=queueMap(s).queues[intake]
+  const space=q?.racks.length?bufferLimit(s,intake)-Number(!!q.machine?.cuts):Infinity
+  const need=Math.min(space,slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted)
+  const refill=q?.racks.length&&intake!=='feed'?Math.max(0,space-cartStage(s).units):route.refill??refillAt
+  if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refill)) return
   const {kit,kits,stock:available}=pickupStock(s,product,slot,to)
   const type=kits?null:slot
   if(available<=0||bin&&bin.type!==type) return
@@ -789,10 +793,10 @@ function validateLoads(s,fail,legacy=false) {
 
       // A disconnected rack may drain its committed goods after loading the game.
       const id=shopInputQueue(o)
-      const racks=id?s.objects.filter(r=>r.type==='buffer'&&r.station===id).length:0
+      const racks=id?s.objects.filter(r=>r.type==='buffer'&&(r.station===id||r.connections?.includes(id))).length:0
       if(b.qty+Number(!!o.cuts)>shopInputBase+racks*rackSize) fail()
       product=shopMaterials[o.type]?.[0]
-    } else if(b.qty>cartLimit(s).units+refillAt||product==null||
+    } else if(b.qty>cartLimit(s).units+refillAt+rackSize*s.objects.filter(r=>r.type==='buffer'&&r.connections?.includes('slot-'+b.to+'-'+slot)).length||product==null||
       slot!=='blank'&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
     if(b.type==='blank') {
       if(b.product!==product||!b.to&&(b.slot!==undefined||b.carrying!==b.qty)||

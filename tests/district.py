@@ -213,7 +213,11 @@ def play(engine):
         assert js("state.money===foundingCash-45&&state.objects[0].station==='pack'&&bufferLimit(state,'pack')===20")
         page.keyboard.press('Escape')
         at(9.5,7.5)
-        click('rack:lift')
+        choice = page.locator('#win-object [data-action="rackPick:pack"]')
+        assert choice.get_attribute('aria-checked') == 'true'
+        assert choice.evaluate("el=>getComputedStyle(el).boxShadow==='none' && el.querySelectorAll('small').length===1")
+        click('rackPick:pack')
+        click('rackPick:lift')
         assert js("bufferLimit(state,'pack')===8&&bufferLimit(state,'lift')===36")
         shot('rack')
         click('panel:production')
@@ -224,6 +228,24 @@ def play(engine):
         assert drum.input_value() == 'pack' and js("state.productionMode==='rope'")
         run(days=15)
         shot('jit')
+        # A filled side-line input must draw the same material before and after reload.
+        assert js("""(()=>{
+            const s=startShift(null,0,112350)
+            s.money=5000; s.stock[0]=100
+            buildDoor(s,6)
+            const press=installBuilding(s,footprint('press',8,8,0))
+            const bench=installBuilding(s,footprint('bench',9,5,0))
+            if(!commission(s,press,bench,0)) return false
+            assignLines(s,mapOf(s))
+            const rack=installBuilding(s,{...footprint('buffer',10,7,0),connections:[],port:'in'})
+            changeRack(s,rack,'in','slot-1-blank')
+            s.partLoads=[{to:1,type:'blank',product:0,qty:28}]
+            return [s,deserialize(serialize(s))].every(state=>{
+                const shelf=state.objects.at(-1)
+                rackSprite(state,shelf,'rack-test')
+                return rackLoad(state,shelf)===12&&shelf.good==='raw-0'
+            })
+        })()""")
         assert not errors, errors[:2]
         print(engine.name, 'district OK')
 

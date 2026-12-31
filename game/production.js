@@ -215,8 +215,8 @@ function shopInputStock(s,o,reserved=false) {
   return (reserved?load?.qty||0:readyQty(load))+Number(!!o.cuts)
 }
 function shopInputLimit(s,o) {
-  const id=shopInputQueue(o)
-  return (id&&queueMap(s).queues[id]?.limit)||shopInputBase
+  const id=o&&shopInputQueue(o)
+  return id&&queueMap(s).queues[id]?bufferLimit(s,id):shopInputBase
 }
 
 // Recompute local connections only when the floor plan changes.
@@ -255,32 +255,119 @@ function queueMap(s) {
   queues.pack.access=[cell(...queues.pack.at)]
   queues.cart.at=cartStops(s)[0]
   queues.cart.access=cartStops(s).map(pos=>cell(...pos))
+
+  // Assembly inputs are distinct physical goods even when the same machine receives them.
+  const assemblyBase=cartStage(s).units+refillAt
+  queues.feed.machine=activeStations(s)[0]
+  Object.assign(queues.feed,{to:0,slot:'blank',good:'raw-'+s.product})
+  for(const l of [{id:0,product:s.product},...s.lines]) {
+    const machine=l.id?lineMachine(s,l.id):queues.feed.machine
+    if(!machine) continue
+    const access=l.id&&l.points?.[0]?[cell(...l.points[0])]:queues.feed.access
+    for(const slot of transportInputs(l.product)) {
+      if(!l.id&&slot==='blank') continue
+      const id='slot-'+l.id+'-'+slot,good=slot==='blank'?'raw-'+l.product:'part-'+slot
+      queues[id]={id,machine,access,to:l.id,slot,good,name:machine.name||buildables[machine.type]?.[0]||stages.feed.name,
+        base:assemblyBase,limit:assemblyBase,racks:[]}
+    }
+  }
+  for(const q of Object.values(queues)) {
+    if(q.id.startsWith('in-')) {
+      const o=q.machine,slot=departments[o.type][5]||'blank'
+      Object.assign(q,{to:-cell(o.x,o.y),slot,good:slot==='blank'?'raw-'+shopMaterials[o.type][0]:'part-'+slot})
+    }
+    q.good??=q.id
+  }
   const targets=Object.values(queues).filter(q=>q.access.length),links=new Map()
+  const grouped=new Set()
   for(const rack of s.objects) if(rack.type==='buffer') {
     const options=nearbyQueues(m,rack,targets)
-    const queue=rack.station?options.find(q=>q.id===rack.station):options.find(q=>rackMatchesPort(rack,q))
-    links.set(rack,{options,queue})
-    if(!queue) continue
-    queue.racks.push(rack)
-    queue.limit+=rackSize
+    const keys=rack.connections||[rack.station||options.find(q=>rackMatchesPort(rack,q))?.id]
+    const assigned=[...new Set(keys.map(key=>queues[key?.split('@')[0]]).filter(q=>q&&(!rack.good||q.good===rack.good)))]
+    const connected=assigned.filter(q=>options.includes(q)&&keys.some(key=>rackKeyReachable(s,m,rack,q,key)))
+    for(const q of assigned) {
+      q.racks.push(rack)
+      if(connected.includes(q)) q.limit+=rackSize
+      if(assigned.length>1) grouped.add(q.id)
+    }
+    links.set(rack,{options,queue:connected[0],assigned,connected})
   }
-
-  // Blocked racks can drain existing overflow, but never provide space for new stock.
-  for(const [rack,link] of links) {
-    if(link.queue||!rack.station) continue
-    const q=queues[rack.station]
-    if(q) q.racks.push(rack)
-  }
-  return m.queues={queues,links,targets}
+  return m.queues={queues,links,targets,grouped}
 }
 
-function bufferLimit(s,id) { return queueMap(s).queues[id].limit }
+function rackKeyReachable(s,m,rack,q,key) {
+  if(!key||key.split('@')[0]!==q.id) return false
+  if(!key.includes('@')) return true
+  const o=s.objects.find(o=>o.assetId===Number(key.split('@')[1])&&'part-'+o.type===q.id)
+  return o&&nearbyQueues(m,rack,[{access:workSpots(m,o,new Set()).map(p=>cell(...p))}]).length>0
+}
+
+// Place each queue's overflow once, first in dedicated racks, then in shared racks.
+function rackShares(s,reserved) {
+  const {links}=queueMap(s),loads=new Map(),placed=new Map(),stockByMachine=new Map()
+  const ordered=[...links].sort((a,b)=>a[1].assigned.length-b[1].assigned.length)
+  for(const [rack,{assigned}] of ordered) {
+    const amounts=new Map()
+    let free=rackSize
+    for(const q of assigned) {
+      const used=placed.get(q)||0
+      let available=queueStock(s,q.id,reserved)
+      const producers=q.output&&rack.connections?s.objects.filter(o=>'part-'+o.type===q.id):null
+      if(producers) available=producers.reduce((sum,o)=>sum+(o.output||0),0)
+      let n=Math.max(0,Math.min(free,available-q.base-used))
+      if(producers) {
+        let placedHere=0
+        for(const o of producers) if(rack.connections.includes(q.id+'@'+o.assetId)) {
+          const prior=stockByMachine.get(o)||0
+          const add=Math.min(n-placedHere,Math.max(0,(o.output||0)-prior))
+          stockByMachine.set(o,prior+add)
+          placedHere+=add
+        }
+        n=placedHere
+      }
+      amounts.set(q,n)
+      placed.set(q,used+n)
+      free-=n
+    }
+    loads.set(rack,amounts)
+  }
+  return loads
+}
+// A second producer cannot fill a shelf assigned exclusively to its neighbour.
+function outputRoom(s,o) {
+  const id='part-'+o.type
+  const {queues,links}=queueMap(s),q=queues[id]
+  if(!q.racks.some(r=>r.connections)) return true
+  const loads=rackShares(s,false)
+  let usable=q.base
+  for(const rack of q.racks) {
+    const link=links.get(rack),open=link.connected.includes(q)&&
+      (!rack.connections||rack.connections.includes(id+'@'+o.assetId)&&rackKeyReachable(s,mapOf(s),rack,q,id+'@'+o.assetId))
+    usable+=open?rackSize:loads.get(rack).get(q)||0
+  }
+  return (s.network.parts[o.type]||0)<usable
+}
+function bufferLimit(s,id) {
+  const {queues,links,grouped}=queueMap(s),q=queues[id]
+  if(!grouped.has(id)) return q.limit
+  const loads=rackShares(s,true)
+  let limit=q.base
+  for(const rack of q.racks) if(links.get(rack).connected.includes(q)) {
+    limit+=rackSize
+    for(const [other,n] of loads.get(rack)) if(other!==q) limit-=n
+  }
+  return limit
+}
 function queueStock(s,id,reserved=false) {
   switch(id) {
-    case 'feed':return s.feeder?.qty||0
+    case 'feed':return (s.feeder?.qty||0)+(reserved?(inputLoad(s,0,'blank')?.carrying||0)+(s.feeder?.incoming||0):0)
     case 'cart':return finishingLine(s)?cartStock(s):Math.max(...activeStations(s).map(p=>p.buffer))
     case 'pack':return s.waiting
     case 'lift':return s.atLift+s.toLift+sidePalletAtStand(s)+(s.sideDispatch?.stage==='carry'?s.sideDispatch.n:0)
+  }
+  if(id.startsWith('slot-')) {
+    const q=queueMap(s).queues[id],load=inputLoad(s,q.to,q.slot)
+    return reserved?load?.qty||0:readyQty(load)
   }
   if(id.startsWith('part-')) return s.network.parts[id.slice(5)]||0
   if(id.startsWith('in-')) {
@@ -291,8 +378,9 @@ function queueStock(s,id,reserved=false) {
   return line?line.packed+(line.transit||0):0
 }
 function rackLoad(s,rack,reserved=false) {
-  const {links,queues}=queueMap(s)
-  const q=links.get(rack)?.queue||queues[rack.station]
+  const {links,grouped}=queueMap(s)
+  const link=links.get(rack),q=link?.assigned[0]
+  if(q?.output&&rack.connections||link?.assigned.some(item=>grouped.has(item.id))) return [...rackShares(s,reserved).get(rack).values()].reduce((a,b)=>a+b,0)
   const index=q?.racks.indexOf(rack)??-1
   if(index<0) return 0
   const overflow=queueStock(s,q.id,reserved)-q.base-index*rackSize
@@ -302,9 +390,139 @@ function assignRack(s,rack,id) {
   const link=queueMap(s).links.get(rack)
   const q=link?.options.find(q=>q.id===id)
   if(!q||rackLoad(s,rack,true)) return
+  delete rack.connections
+  delete rack.good
   rack.station=id
   rack.port=rackUsesOutput(q,rack.port)?'out':'in'
   s.revision++
+}
+
+// A pick identifies the physical endpoint. Several endpoints may draw on the same recorded queue.
+function rackOptions(s,rack,port) {
+  const {options}=queueMap(s).links.get(rack),picks=[]
+  const add=(q,key,machine,access)=>{
+    const path=[]
+    if(!nearbyQueues(mapOf(s),rack,[{access}],path).length) return
+    const peers=machine&&s.objects.filter(o=>o.type===machine.type)
+    let name=machine?.name||buildables[machine?.type]?.[0]||q.stationName||q.name
+    if(!machine&&rackUsesOutput(q,port)&&q.outputName) name=q.outputName
+    picks.push({q,key,machine,name,number:peers?.length>1?peers.indexOf(machine)+1:0,path})
+  }
+  for(const q of options) {
+    if(!rackMatchesPort({port},q)) continue
+    if(q.output) {
+      for(const o of s.objects) if('part-'+o.type===q.id&&o.assetId)
+        add(q,q.id+'@'+o.assetId,o,workSpots(mapOf(s),o,new Set()).map(p=>cell(...p)))
+    } else add(q,q.id,q.machine,q.access)
+  }
+  return picks
+}
+function selectedRackKeys(s,rack,port,picks) {
+  if(rack.connections) return rack.connections
+  const queue=queueMap(s).links.get(rack)?.queue
+  if(!queue||!rackMatchesPort({port},queue)) return []
+  return picks.filter(p=>p.q===queue).map(p=>p.key)
+}
+function changeRack(s,rack,port,key) {
+  if(!['in','out'].includes(port)||!s.objects.includes(rack)||rack.type!=='buffer') return
+  const picks=rackOptions(s,rack,port)
+  const keys=port===(rack.port||(queueMap(s).links.get(rack).queue?.output?'out':'in'))?
+    [...selectedRackKeys(s,rack,port,picks)]:[]
+  if(rackLoad(s,rack,true)&&(!key||keys.includes(key)||!keys.length)) return
+  if(key) {
+    const pick=picks.find(p=>p.key===key)
+    if(!pick) return
+    const index=keys.indexOf(key)
+    if(index>=0) keys.splice(index,1)
+    else {
+      const first=queueMap(s).queues[keys[0]?.split('@')[0]]
+      if(keys.length&&(rack.good||first?.good)!==pick.q.good) return
+      keys.push(key)
+    }
+  }
+  rack.connections=keys
+  rack.port=port
+  rack.station=keys[0]?.split('@')[0]
+  rack.good=keys.length?(rack.good||queueMap(s).queues[rack.station]?.good):undefined
+  s.revision++
+}
+
+// Reassign one delivered unit from shared overflow to a connected, empty working bin.
+// Reservations and bought stock keep their original ledger until the actual consuming stroke.
+function shareRackInputs(s) {
+  const {grouped,links}=queueMap(s)
+  if(!grouped.size) return
+  for(const [rack,{connected}] of links) {
+    if(connected.length<2) continue
+    for(const dst of connected) {
+      if(!dst.slot||queueStock(s,dst.id)||dst.to===0&&!s.job||
+        dst.to>0&&!s.lines.some(l=>l.id===dst.to&&l.remaining)) continue
+      const amounts=rackShares(s,false).get(rack)
+      const bin=inputLoad(s,dst.to,dst.slot)
+      const src=connected.find(q=>{
+        if(q===dst||!amounts.get(q)) return false
+        const batch=q.id==='feed'?s.feeder:inputLoad(s,q.to,q.slot)
+        if(q.id!=='feed'&&!readyQty(batch)) return false
+        const type=q.id==='feed'?'blank':batch.type
+        if(bin&&(bin.type!==type||bin.product!==batch.product)) return false
+
+        // A bought substitute remains its actual product until an eligible assembly line consumes it.
+        if(type===null) {
+          const recipe=dst.to?s.lines.find(l=>l.id===dst.to)?.product:s.product
+          return recipe!=null&&componentFor(recipe,dst.slot)===batch.product
+        }
+        return type===dst.slot
+      })
+      if(!src) continue
+      const from=src.id==='feed'?null:inputLoad(s,src.to,src.slot)
+      const type=from?from.type:'blank',product=from?from.product:s.product
+      const sourceKey=inputMeterKey(s,src.to,src.slot),destKey=inputMeterKey(s,dst.to,dst.slot)
+      flowTake(s,sourceKey,src.id==='feed'?s.feeder.qty:readyQty(from),1,(n,clock)=>flowPut(s,destKey,n,clock))
+      if(src.id==='feed') s.feeder.qty--
+      else if(!--from.qty) s.partLoads.splice(s.partLoads.indexOf(from),1)
+      if(dst.id==='feed') s.feeder.qty++
+      else if(bin) bin.qty++
+      else (s.partLoads??=[]).push({to:dst.to,type,product,qty:1,...(dst.slot!==type?{slot:dst.slot}:{})})
+      noteRackMovement(s,rack,-1,dst.good,dst.machine)
+    }
+  }
+}
+
+// Keep movements on the rack across changes of commodity or attached machine.
+function noteRackMovement(s,rack,n,good,machine) {
+  const at=problemSecond(s.time),events=rack.movements??=[]
+  const name=machine?.type||''
+  const actor=machine?.assetId||0
+  while(events.length&&events[0][0]<at-reviewSeconds) events.shift()
+  const matching=events.findLast(e=>e[0]===at&&Math.sign(e[1])===Math.sign(n)&&e[2]===good&&e[3]===name&&e[4]===actor)
+  if(matching) matching[1]+=n
+  else events.push([at,n,good,name,actor])
+}
+function rackSnapshot(s) {
+  if(!s.objects.some(o=>o.type==='buffer')) return
+  const amounts=rackShares(s,false),outputs=new Map()
+  for(const o of s.objects) if(departments[o.type]) outputs.set(o,o.output||0)
+  return {amounts,outputs}
+}
+function recordRackChanges(s,before,after) {
+  if(!before||!after) return
+  for(const [rack,amounts] of after.amounts) for(const [q,n] of amounts) {
+    const old=before.amounts.get(rack)
+    if(!old) continue
+    const entry=[...old].find(([prior])=>prior.id===q.id)
+    if(!entry) continue
+    let delta=n-entry[1]
+    if(!delta) continue
+    if(q.output) for(const [o,qty] of after.outputs) {
+      if('part-'+o.type!==q.id) continue
+      const diff=qty-(before.outputs.get(o)??qty)
+      if(!diff||Math.sign(diff)!==Math.sign(delta)) continue
+      const change=Math.sign(delta)*Math.min(Math.abs(diff),Math.abs(delta))
+      noteRackMovement(s,rack,change,q.good,o)
+      delta-=change
+    }
+    if(delta) noteRackMovement(s,rack,delta,q.good,delta<0?q.machine:undefined)
+  }
 }
 
 // A train or a works truck unloads directly. A supplier's lorry needs the receiving clerk.

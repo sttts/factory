@@ -43,6 +43,7 @@ function beginConstruction(type,equipment) {
   if(type==='buffer') {
     rackTarget=paceSetter(state)
     floorPlan.rackPort='in'
+    floorPlan.chooseRackMachine=false
   }
 }
 
@@ -59,7 +60,8 @@ function proposal() {
   if(building==='buffer'&&!plan.issue) {
     const rack=plan.cells[0]
     rack.port=floorPlan.rackPort||undefined
-    rack.station=rackDestination(worksite(),rack,rackTarget)?.id
+    if(floorPlan.chooseRackMachine) rack.connections=[]
+    else rack.station=rackDestination(worksite(),rack,rackTarget)?.id
   }
   return plan
 }

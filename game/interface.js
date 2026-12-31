@@ -939,6 +939,11 @@ function act(win,action) {
       roster(s,mapOf(s))
       break
     case 'dock': selected.mode=arg; break
+    case 'rackClear': if(selected?.type==='buffer'&&!rackLoad(s,selected,true)) {
+      selected.connections=[]; delete selected.station; delete selected.good; s.revision++
+    } break
+    case 'rackPort': if(selected&&arg!==selected.port) changeRack(s,selected,arg); break
+    case 'rackPick': if(selected) changeRack(s,selected,selected.port||(queueMap(s).links.get(selected)?.queue?.output?'out':'in'),arg); break
     case 'rack': assignRack(s,selected,arg); break
     case 'productionMode':
       if(Object.hasOwn(productionModes,arg)&&(arg!=='jit'||hasTech(s,jitTech))&&arg!==(s.productionMode||'push')) {

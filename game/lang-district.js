@@ -529,3 +529,15 @@ je Fahrt|per trip|par trajet|per corsa|por viaje|1便あたり|每趟
 auf Lager|in stock|en stock|in scorta|en stock|在庫|库存
 Lieferungen angekommen|deliveries received|livraisons reçues|consegne ricevute|entregas recibidas|便到着|次送达
 `)
+
+registerLocale(`
+Versorgt|Supplies|Alimente|Rifornisce|Abastece a|供給先|供货对象
+Nimmt Ware an von|Receives goods from|Reçoit les pièces de|Riceve merce da|Recibe mercancía de|受入元|收货来源
+1 Schritt|1 step|1 pas|1 passo|1 paso|1 歩|1 步
+Anschluss lösen|Disconnect|Déconnecter|Scollega|Desconectar|接続を解除|断开连接
+Benötigt {0}|Needs {0}|Nécessite {0}|Richiede {0}|Necesita {0}|必要品：{0}|需要{0}
+Gibt {0} aus|Outputs {0}|Produit {0}|Produce {0}|Entrega {0}|生産品：{0}|产出{0}
+Abgeholt|Picked up|Enlevé|Ritirato|Recogido|引取済み|已取货
+Gemeinsamer Puffer|Shared buffer|Stock tampon partagé|Scorta condivisa|Reserva compartida|共用バッファ|共享缓冲区
+{0} Schritte|{0} steps|{0} pas|{0} passi|{0} pasos|{0} 歩|{0} 步
+`)

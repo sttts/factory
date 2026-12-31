@@ -482,7 +482,8 @@ function stockChart(b,title,now,capacity,goal,controls='') {
   const samples=b?.samples||[]
   const bars=samples.concat(now).map((n,i)=>{
     const activity=b?.visits?.[i]
-    const visit=activity?' data-visit="'+tr(activity)+'"':''
+    const dir=b?.directions?.[i]
+    const visit=activity?(dir?' data-rack-move="'+dir+'"':'')+' data-visit="'+tr(activity)+'"':''
     const level=n==null?'unknown':n===0?'empty':n<limit?'low':''
     return '<i class="'+level+'" data-qty="'+(n??'')+'"'+visit+' style="height:'+100*(n||0)/scale+'%"></i>'
   }).join('')

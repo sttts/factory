@@ -315,3 +315,33 @@
   .window .content .motor-panel>button>span:nth-last-child(2) { font-size:13px }
   .motor-terms .row,.motor-compare,.window .content .motor-sizes button { font-size:13px }
 }
+
+/* The rack uses the same stock history and game artwork as a cart or machine. */
+.rack-goods,.rack-ports,.rack-legend {display:flex;align-items:center;gap:7px}
+.rack-goods img {width:44px;height:40px;object-fit:contain}
+.rack-ports {margin:8px 0}
+.rack-ports b {margin-right:auto}
+.rack-picks:not(:empty) {margin:4px 0 8px;border:1px solid #b69b74;border-radius:6px;overflow:hidden;background:#fff9e9}
+.rack-picks>*+* {border-top:1px solid #d5bc8d}
+.window .content .rack-picks .rack-choice {display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:2px 8px;min-height:34px;text-align:left;justify-content:start;list-style:none;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--ink);font:600 14px/1.15 "Trebuchet MS",system-ui,sans-serif}
+.window .content .rack-picks .rack-choice:not(:first-child) {border-top:1px solid #d5bc8d}
+.window .content .rack-picks .rack-choice[aria-checked=true] {background:#d5eeea}
+.rack-picks .rack-choice:focus-visible {outline-offset:-3px}
+.rack-picks .rack-choice i {flex:none;width:15px;height:15px;font:700 13px/15px system-ui;text-align:center}
+.rack-picks button.rack-choice i {border:1px solid #8c806a;border-radius:3px}
+.rack-picks .rack-choice[aria-checked=true] i {background:#15576a;border-color:#15576a;color:#fff}
+.rack-picks .rack-choice span {flex:1}
+.rack-picks .rack-choice small {display:block;font-size:12px;font-weight:400;color:#655338}
+.rack-picks canvas {width:29px;height:27px;object-fit:contain;flex:none}
+.rack-picks summary::-webkit-details-marker {display:none}
+.rack-picks details[open] summary i {transform:rotate(90deg)}
+@media (pointer:coarse) {
+  .window .content .rack-picks .rack-choice {min-height:44px}
+}
+.rack-legend {font-size:12px;gap:12px;margin:0 0 7px}
+.rack-legend span::before {content:'';display:inline-block;width:14px;height:4px;background:#194e72;vertical-align:middle;margin-right:3px}
+.rack-legend span+span::before {background:#823e84}
+.rack-sheet .stock-bars i[data-rack-move] {position:relative}
+.rack-sheet .stock-bars i[data-rack-move]::before {content:'';position:absolute;inset:auto 0 -6px;height:4px;background:#194e72}
+.rack-sheet .stock-bars i[data-rack-move=out]::before {background:#823e84}
+.rack-sheet .stock-bars i[data-rack-move=both]::before {background:linear-gradient(to bottom,#194e72 50%,#823e84 50%)}

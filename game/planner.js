@@ -500,7 +500,7 @@ function installPlanner() {
     const port=e.target.closest('button')?.dataset.port
     if(!floorPlan?.rackPick||!port) return
     beginConstruction('buffer')
-    if(building==='buffer') floorPlan.rackPort=port
+    if(building==='buffer') { floorPlan.rackPort=port; floorPlan.chooseRackMachine=true }
     updateUI(true)
   }
   palette.onclick=e=>{

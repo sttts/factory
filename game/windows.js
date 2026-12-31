@@ -1168,7 +1168,7 @@ function objectPanel(s,o,d) {
   if(!o||!s.objects.includes(o)) return 'Objekt verkauft.'
   const line=d?.line
   const sale=tr('{0} verkaufen').replace('{0}',tr(buildables[o.type][0]))
-  const details=d?.part?departmentSheet(s,o,d):line?(o.type==='bench'?'':deliveryRows(s,line.id)):
+  const details=o.type==='buffer'?'':d?.part?departmentSheet(s,o,d):line?(o.type==='bench'?'':deliveryRows(s,line.id)):
     row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
   return (!d&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
@@ -1177,7 +1177,7 @@ function objectPanel(s,o,d) {
     (isFinisher(o.type)?finishMachinePanel(s,o):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
     (o.type==='seat'?link('Werkskantine','canteen'):'')+
-    lineInfo(s,o)+equipmentDetails(s,o)+(d?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
+    lineInfo(s,o)+equipmentDetails(s,o)+(d||o.type==='buffer'?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
     '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel||!!o.fitting):'',
       button(sale+' · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||o.type==='buffer'&&rackLoad(s,o)>0))
 }
@@ -1485,11 +1485,12 @@ function arrangeDesk() {
     pair.some(w=>w.matches('.cartReport'))&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))||
     pair.some(w=>w.matches('.cartReport,.cart'))&&pair.some(w=>w.matches('.staffing,.worker'))||
     pair.some(w=>w.matches('.cart'))&&pair.some(w=>!w.matches('.cart')&&inspectedMachine(state,w)))
-  const source=carts?wins[1]:outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
-    pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w)))
+  const rackDesk=!usingMap&&pair.some(w=>w.dataset.kind==='production')&&pair.find(w=>w.objectTarget?.type==='buffer')
+  const source=rackDesk||(carts?wins[1]:outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):
+    pair.find(w=>w.matches('.garage,.fleet')||inWorkerTalk(w))))
   const detail=source&&(source===current?wins[1]:current)
   const talking=inWorkerTalk(source)
-  const paired=carts||!!outputGuide||desks||(talking?
+  const paired=!!rackDesk||carts||!!outputGuide||desks||(talking?
     (detail?.id==='win-worker'&&detail.fromTalk&&source.talkSerial===personSerial)||
       (detail?.matches('.staffScope')&&source.talkSerial===detail.draft?.serial):
     detail?.matches(source.matches('.garage')?'.vehicle,.vehicleShop':'.routeEdit'))
@@ -1693,7 +1694,8 @@ function refreshPanelContent(win) {
   }
   else if(win.review?.flow) paintReviewPath(state,content)
   if(search&&content.querySelector('.catalog-search input')) updateSearch(content.querySelector('.catalog-search input'),search)
-  if(content.querySelector('[data-plan] canvas')) drawBuildSamples(content,state)
+  if(win.dataset.kind==='object') win.querySelector('.title span').textContent=tr(win.objectTarget?.type==='buffer'?'Zwischenlager':titles.object)
+  if(content.querySelector('[data-plan] canvas,.rack-picks canvas')) drawBuildSamples(content,state)
   if(win.catalog) for(const canvas of content.querySelectorAll('canvas[data-press]')) {
     stationPortrait(canvas,state,state.presses[+canvas.dataset.press])
   }

@@ -310,3 +310,126 @@ test('the press output and the parts cart input use the same rack capacity',()=>
   `)
   assert.deepEqual([...results],['cart','cart','out',18,45])
 })
+
+test('two different machines share twelve actual rack slots and consume the same delivered sheets',()=>{
+  const values=model(`
+    let s=startShift(null,1,112350)
+    s.money=1000
+    const rack=installBuilding(s,{...footprint('buffer',2,2,0),connections:[],port:'in'})
+    const shop=s.objects[0],id=shopInputQueue(shop),to=-cell(shop.x,shop.y)
+    changeRack(s,rack,'in',id)
+    changeRack(s,rack,'in','in-4')
+    const incompatible=rack.connections.length
+    changeRack(s,rack,'in','feed')
+    s.stock[1]=100
+    s.feeder.qty=0
+    s.partLoads=[{to,type:'blank',product:1,qty:28}]
+    const full=[rackLoad(s,rack),bufferLimit(s,'feed'),bufferLimit(s,id)]
+    const before=freeStock(s,0,1)
+    shareRackInputs(s)
+    const drain=[s.feeder.qty,shopInputStock(s,shop),rackLoad(s,rack),freeStock(s,0,1)===before]
+    const note=rack.movements[0]
+    changeRack(s,rack,'out')
+    const copy=deserialize(serialize(s)),stored=copy.objects.at(-1)
+    ;[incompatible,...full,...drain,note[1],note[4],stored.connections.length,stored.port,rackLoad(copy,stored)]
+  `)
+  assert.deepEqual([...values],[1,12,24,28,1,27,11,true,-1,1,2,'in',11])
+})
+
+test('in-flight loads reserve shared capacity and only selected output machines can refill it',()=>{
+  const values=model(`
+    const s=startShift(null,1,112350)
+    s.money=2000
+    const a=s.objects[0],b=installBuilding(s,footprint('stamp',3,3,0))
+    const rack=installBuilding(s,{...footprint('buffer',1,2,0),connections:[],port:'in'})
+    changeRack(s,rack,'in',shopInputQueue(a))
+    changeRack(s,rack,'in',shopInputQueue(b))
+    const to=-cell(a.x,a.y)
+    s.partLoads=[{to,type:'blank',product:1,qty:26,carrying:10,worker:4}]
+    const inbound=[rackLoad(s,rack),rackLoad(s,rack,true),shopInputLimit(s,b)]
+    s.partLoads=[]
+    changeRack(s,rack,'out')
+    changeRack(s,rack,'out','part-stamp@'+a.assetId)
+    s.network.parts.stamp=a.output=36
+    const first=[outputRoom(s,a),outputRoom(s,b)]
+    changeRack(s,rack,'out','part-stamp@'+b.assetId)
+    b.output=12;s.network.parts.stamp=48
+    ;[...inbound,...first,outputRoom(s,b),bufferLimit(s,'part-stamp'),rackLoad(s,rack)]
+  `)
+  assert.deepEqual([...values],[0,10,18,true,false,false,48,12])
+})
+
+const sharedLineRack=`
+    const s=startShift(null,0,112350)
+    s.skills.push(2)
+    s.autoBuy=s.autoOrder=false
+    s.money=5000
+    s.stock[0]=120
+    buildDoor(s,6)
+    for(const x of [8,12]) {
+      const press=installBuilding(s,footprint('press',x,8,0))
+      const bench=installBuilding(s,footprint('bench',x+1,5,0))
+      if(!commission(s,press,bench,0)) throw Error('missing line')
+    }
+    assignLines(s,mapOf(s))
+    const [first,second]=s.lines
+    const rack=installBuilding(s,{...footprint('buffer',11,7,0),connections:[],port:'in'})
+    changeRack(s,rack,'in','slot-1-blank')
+    changeRack(s,rack,'in','slot-2-blank')
+`
+
+test('switching a connected line to a different raw material releases only its connection',()=>{
+  const results=model(sharedLineRack+`
+    startSideOrder(s,second,{...marketLot(s,0),qty:48})
+    s.partLoads=[{to:second.id,type:'blank',product:0,qty:28}]
+    startSideOrder(s,first,{...marketLot(s,2),qty:24})
+    tick(s,step/secondsPerDay,false)
+    const snapshot=state=>[queueMap(state).queues['slot-1-blank'].good,bufferLimit(state,'slot-1-blank'),
+      rackLoad(state,state.objects.at(-1)),inputLoad(state,first.id,'blank')?.product??null]
+    ;[snapshot(s),snapshot(deserialize(serialize(s)))]
+  `)
+  assert.deepEqual(structuredClone(results),[['raw-2',16,12,null],['raw-2',16,12,null]])
+})
+
+test('a shared welding rack sends bought substitutes only to machines that accept them',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    s.skills.push(22)
+    s.autoBuy=s.autoOrder=false
+    s.money=10000
+    buildDoor(s,6)
+    const press=installBuilding(s,footprint(parallelTool(s,22),8,8,0))
+    const bench=installBuilding(s,footprint('bench',9,5,0))
+    if(!commission(s,press,bench,22)) throw Error('missing line')
+    const shop=installBuilding(s,footprint('auto',11,8,0))
+    const rack=installBuilding(s,{...footprint('buffer',8,7,0),connections:[],port:'in'})
+    assignLines(s,mapOf(s))
+    const [line]=s.lines
+    startSideOrder(s,line,{...marketLot(s,22),qty:48})
+    changeRack(s,rack,'in','slot-1-weld')
+    changeRack(s,rack,'in',shopInputQueue(shop))
+    const kit=componentFor(22,'weld')
+    s.components={[kit]:28}
+    s.partLoads=[{to:line.id,type:null,slot:'weld',product:kit,qty:28}]
+    tick(s,step/secondsPerDay,false)
+    const copy=deserialize(serialize(s))
+    ;[rack.connections.length,copy.partLoads.length,copy.partLoads[0].to,copy.partLoads[0].qty]
+  `)
+  assert.deepEqual([...results],[2,1,1,28])
+})
+
+test('upgraded carts fill one shared rack above the assembly buffer and keep their old stock after automation',()=>{
+  const results=model(sharedLineRack+`
+    grantTechnology(s,76)
+    const route={to:second.id,wanted:60,lines:[second]}
+    s.partLoads=[{to:second.id,type:'blank',product:0,qty:16}]
+    const batch=partBatch(s,route,'blank',true)
+    const initial=[batch.limit,batch.need,rackLoad(s,rack)]
+    batch.load.qty+=batch.limit
+    const full=[rackLoad(s,rack),bufferLimit(s,'slot-1-blank')]
+    grantTechnology(s,77)
+    const copy=deserialize(serialize(s))
+    ;[...initial,...full,copy.partLoads[0].qty,cartStage(copy).units,!!partBatch(copy,route,'blank',true)]
+  `)
+  assert.deepEqual([...results],[24,40,0,12,28,40,12,false])
+})
