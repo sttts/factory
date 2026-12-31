@@ -118,10 +118,9 @@ test('use the last legal loading day, show uncertainty and refuse unknown promis
     const before=serialize(s)
     const plan=orderPlan(s,o)
     const first=deliveryRace(s,o,plan)
-    const cargo={id:19,product:s.product,remaining:0}
     const unchanged=serialize(s)===before
     s.freight=[{line:8,elapsed:5},{line:19,elapsed:0}]
-    const side=sideLoadPlan(s,cargo)
+    const side=sidePickupPlan(s,s.freight[1])
     ;[...deadlines.map(d=>d.gap),...deadlines.map((d,i)=>(d.gap<0)===settlement(s,o,loads[i]).late),
       risk.risk,unknown.risk,unknown.gap,skip===undefined,first.load===Math.floor(plan.load),unchanged,side.load===s.time+13/secondsPerDay]
   `)

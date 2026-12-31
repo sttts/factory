@@ -218,10 +218,15 @@ test('automatic sales reserve the next lot on the same line in time for a shared
     if(line().lotId!==first||s.stock[1]<60||followUps().length!==1)
       throw Error('refill did not arrive before the first pickup')
     until(()=>line().lotId===next.lotId)
-    const shipped=s.settlements.rows.find(r=>r.lotId===first)
-    if(!shipped||shipped.shipped<=at||line().since!==next.since||line().estimate.cost!==next.estimate.cost||
-      followUps().length||s.ledger.filter(r=>r.reason==='Stahlblech × 60').length!==1)
-      throw Error('signed job or shared supplies were duplicated')
+    if(!s.freight.some(o=>o.lotId===first)||line().since!==next.since||
+      line().estimate.cost!==next.estimate.cost||followUps().length)
+      throw Error('The saved successor did not start while the first lot was in dispatch')
+    const started=s.time
+    until(()=>s.settlements.rows.some(r=>r.lotId===first))
+    const shipped=s.settlements.rows.filter(r=>r.lotId===first)
+    if(shipped.length!==1||shipped[0].shipped<=Math.max(at,started)||
+      s.ledger.filter(r=>r.reason==='Stahlblech × 60').length!==1)
+      throw Error('The first shipment or the shared purchase was duplicated')
   `)
 })
 
@@ -251,7 +256,8 @@ test('a manually reserved lot on line 1 leaves the main line free to reserve its
 test('automatic quotes allow the stock, packing and pickup time for both side lots',()=>{
   model(workshop+`
     const saved=serialize(s)
-    for(const [qty,nextQty,due,extended] of [[4,36,2,5],[18,60,4,10],[24,24,2,6],[24,36,3,7],[4,24,3,4],[24,24,4,6]]) {
+    // The last two pairs can meet the earlier deadline because packing frees the line before dispatch.
+    for(const [qty,nextQty,due,extended] of [[4,36,2,5],[18,60,4,10],[24,24,2,6],[24,36,3,7],[4,24,2,3],[24,24,3,4]]) {
       s=deserialize(saved)
       start(qty)
       s.stock[1]=qty+nextQty
@@ -436,11 +442,12 @@ test('paper left on a line covers its next books after local rolls or kits repla
       if(reload) s=deserialize(serialize(s))
       row.push(inputLoad(s,1,'blank').qty,inputLoad(s,1,'pulp').qty,missing(),forecast(),purchaseBudget(s).committed)
       until(()=>s.deliveries===2)
-      results.push([...row,s.stock[26],s.money])
+      results.push([...row,s.stock[26],s.month,s.money])
     }
     results
   `)
-  for(const row of results) assert.deepEqual([...row],[0,0,12,3,0,0,2.4,0,7988.22])
+  // Both lots ship before the third payroll and energy charge.
+  for(const row of results) assert.deepEqual([...row],[0,0,12,3,0,0,2.4,0,2,8018.72])
 })
 
 test('only unused paper rolls over, and the next books can claim it only once',()=>{

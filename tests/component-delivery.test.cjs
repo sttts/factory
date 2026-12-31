@@ -86,8 +86,9 @@ test('a measured one-piece repeat waits for its frame before loading, even after
     s.network.buyParts=true
     until(()=>!line().remaining,true)
     selectOrder(s,{...marketLot(s,1),qty:1,routeLine:line().id})
-    const lotId=s.orderQueue[0].lotId
-    const forecast=()=>orderOutlook(s).get(s.orderQueue.find(o=>o.lotId===lotId))
+    const lotId=line().lotId
+    if(!lotId||!s.freight.some(o=>o.line===line().id)) throw Error('The active repeat should overlap the first shipment')
+    const forecast=()=>orderOutlook(s).get(line())
     until(()=>s.purchase,true)
     const due=s.purchase.arrives
     const first=forecast()
