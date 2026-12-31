@@ -626,7 +626,7 @@ function lineGoal(s,w) {
   const [x,y]=i===2&&!carrying&&parkedSpot(s,l)||l.points[carrying?3:i]
 
   // An empty cart can wait away from the pickup sweep until there is work at the station.
-  if(i===2&&!carrying&&!sideDemand(s,l,i)&&!safeWaitingSpot(x,y,true)) {
+  if(i===2&&!carrying&&!sideDemand(s,l,i)&&!safeWaitingSpot(x,y,mapOf(s))) {
     const [u,v]=reliefPosition(mapOf(s),x,y,w.slot,true)
     return {x:u,y:v,task:'Auf Fahrauftrag warten',action:'idle',face:1}
   }

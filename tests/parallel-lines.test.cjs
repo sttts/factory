@@ -31,9 +31,14 @@ test('each founder can review, move and undo a complete line before paying in an
 
 test('two extra crews pack and ship the founding product after reload without stopping upstream shops',()=>{
   const results=model(`
-    Object.keys(startingIndustries).map(Number).map(id=>{
+    const cases=Object.keys(startingIndustries).map(id=>[Number(id)])
+
+    // Both autonomous routing upgrades must keep the only exit from the machine row clear.
+    cases.push([1,78],[1,79])
+    cases.map(([id,stage])=>{
       let s=automatedShift(null,id,1)
       arrangeWorkshop(s,0)
+      if(stage) grantTechnology(s,stage)
       s.money=2000
       s.autoOrder=false
       s.network.buyParts=false
@@ -67,7 +72,8 @@ test('two extra crews pack and ship the founding product after reload without st
       return saved.lines.map(l=>lineMachine(saved,l.id).type).join('+')
     })
   `)
-  assert.deepEqual([...results],['press+press','finish-metal+finish-metal','finish-wood+finish-wood','finish-textile+finish-textile'])
+  assert.deepEqual([...results],['press+press','finish-metal+finish-metal','finish-wood+finish-wood','finish-textile+finish-textile',
+    'finish-metal+finish-metal','finish-metal+finish-metal'])
 })
 
 test('a folded toolbox survives reload and riveting never consumes a second sheet',()=>{

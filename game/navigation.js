@@ -1121,10 +1121,20 @@ const reliefPosts={
 }
 
 // Keep standby staff out of both the straight aisle and the turning sweep at the pallet.
-function safeWaitingSpot(x,y,cart=false) {
+function safeWaitingSpot(x,y,cartMap) {
   if(inLiftLane([x,y])) return false
+
+  // A parked cart must leave a path around it, including at the mouth of a narrow aisle.
+  if(cartMap?.traffic) {
+    const {costs}=cartMap,i=cell(x,y),open=[1,64,-1,-64].filter(d=>costs[i+d])
+    if(open.length>1) {
+      const connected=new Set([open[0]])
+      for(const d of connected) for(const e of open) if(Math.abs(d)!==Math.abs(e)&&costs[i+d+e]) connected.add(e)
+      if(connected.size!==open.length) return false
+    }
+  }
   if(x<9||y<8||y>12) return true
-  const body=walkerBody({cargo:cart?'trolley':null},x,y)
+  const body=walkerBody({cargo:cartMap?'trolley':null},x,y)
   return !pickupSweep.some(p=>liftOverlap(p,body,.08))&&!liftOverlap({x:forkStop,y:handoverLane,angle:0,loaded:true},body,.08)
 }
 function reliefPosition(m,x,y,index,cart=false) {
@@ -1132,7 +1142,7 @@ function reliefPosition(m,x,y,index,cart=false) {
   m.areas??=new Map()
   if(!m.areas.has(key)) {
     const dist=([a,b])=>Math.abs(a-x)+Math.abs(b-y)
-    const safe=([a,b])=>safeWaitingSpot(a,b,cart)
+    const safe=([a,b])=>safeWaitingSpot(a,b,cart&&m)
     const near=m.spots.filter(([a,b])=>a!==5&&b!==10&&a>=-5&&b>=1&&dist([a,b])<=6&&safe([a,b]))
     if(!near.length) for(const p of m.spots) if(safe(p)) near.push(p)
     m.areas.set(key,near.sort((a,b)=>dist(a)-dist(b)))
