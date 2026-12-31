@@ -134,6 +134,43 @@ test('follow-up warnings keep their lot through the side gate, invoice, payment 
   assert.deepEqual(structuredClone(rows),[[side],[side],[side],[main,side]])
 })
 
+test('packed side lots remain in dispatch while each side line starts its signed successor',()=>{
+  const result=model(shift+`
+    hireLineCrew(s)
+    const initial=serialize(s)
+    ;[1,2].map(id=>{
+      s=deserialize(initial)
+      if(id===2) {
+        retireLine(s,1)
+        equip(11)
+      }
+      const line=s.lines[0]
+      s.stock[2]=65
+      s.autoBuy=true
+      startSideOrder(s,line,{...offer(24),name:'Previous '+id})
+      const {lotId,source,started,since,actual,charges,estimate}=line
+      s.freight=[{lotId,source,started,since,actual,charges,estimate,line:id,product:0,
+        customer:line.customer,price:line.rate,due:3,qty:24,hauled:0,truckReady:12,elapsed:0}]
+      Object.assign(line,{remaining:0,done:24})
+      delete line.lotId
+      delete line.truckReady
+      selectOrder(s,{...offer(12,2),name:'Successor '+id,routeLine:id,release:1})
+      const later=s.orderQueue[0]
+      s.month=1
+      s.time=MONTH
+      const start=orderOutlook(s).get(later).start
+      dispatchQueue(s)
+      if(line.lotId!==later.lotId||line.product!==2) throw Error('dispatch held side line '+id)
+
+      // Both lots keep their own product, signed quantity and physical progress.
+      const reloaded=deserialize(serialize(s))
+      const entries=orderEntries(reloaded).filter(e=>e.line===id).map(e=>[e.order.product,e.order.qty,e.stage])
+      return [start,entries,reloaded.freight[0].truckReady]
+    })
+  `)
+  assert.deepEqual(structuredClone(result),Array(2).fill([30,[[2,12,'active'],[0,24,'pickup']],12]))
+})
+
 test('only failed automatic sales require attention and checking the quote never signs it',()=>{
   const rows=model(shift+`
     hireLineCrew(s)
@@ -176,12 +213,12 @@ test('a preview keeps the original keys, mixed pickup and a paid replenishment r
     const signed=JSON.stringify(first)
     const missing=[...trial.values()].reduce((sum,p)=>sum+(p.buy||0),0)
     const result=[
-      base.get(first).track===1&&base.get(first).start===base.get(l).load,
+      base.get(first).track===1&&base.get(first).start===base.get(l).freeAt&&base.get(first).start<base.get(l).load,
       base.get(first).choices.map(q=>q.id).join(',')==='1,0',
       base.get(second).choices.find(q=>q.id===1).start===base.get(first).freeAt,
       base.get(second).start===base.get(first).freeAt,
       trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).freeAt&&trial.get(first).start<trial.get(s.job).load,
-      trial.get(second).track===1&&trial.get(second).start===trial.get(l).load,
+      trial.get(second).track===1&&trial.get(second).start===trial.get(l).freeAt&&trial.get(second).start<trial.get(l).load,
       trial.get(s.job).load===base.get(s.job).load&&trial.get(l).load===base.get(l).load,
       shown.every(({entry,plan,track})=>trial.get(entry.order)===plan&&track===plan.track),
       missing===46&&serialize(s)===snapshot
@@ -377,9 +414,9 @@ test('the last pallet waits for a new truck and an old mixed backlog needs sever
     s.freight=[cargo]
     const p=read()
     const first=p.get(s.job)
-    const pickup=p.get(l).load
+    const pickup=p.get(cargo).load
     cargo.hauled=72
-    const last=read().get(l).load
+    const last=read().get(cargo).load
     ;[first.load>5/secondsPerDay,first.freeAt===s.time,pickup===15/secondsPerDay,last===5/secondsPerDay]
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))

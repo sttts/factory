@@ -55,7 +55,7 @@ function orderEntries(s) {
 function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
   const unknown=issue=>({issue,start:null,load:null,freeAt:null})
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
-  const cargo=line.line!=null?line:s.freight?.find(load=>load.line===line.id)
+  const cargo=line.line!=null?line:null
   if(cargo) {
     const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
     const delivery=sideDispatchTiming(s,cargo,outstanding,{safe:!measuredOnly,live:true})
@@ -83,10 +83,11 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
     finish+=lineSupplyDays(s,line,pace,raw,line.product)+sidePackingTail(s,line,line.product,line.remaining>line.packed)
   }
   const delivery=sideDispatchTiming(s,line,boxedGoods(line)?line.qty-(line.truckReady??hauled(line)):0,{safe:!measuredOnly,live:true})
-  if(delivery.issue) return unknown(delivery.issue)
+  const release=boxedGoods(line)?finish:null
+  if(delivery.issue) return {...unknown(delivery.issue),freeAt:release}
   const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
   const load=Math.max(sideGateReady(s,line),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
-  return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
+  return {start,finish,load,freeAt:release??load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 
 // Settlement grants the entire promised month, including its last day.
@@ -218,7 +219,7 @@ function lineBlankPhase(l) {
 // Keep the last signed lot through pickup and payment. Never infer work from an unused machine.
 function lastSideOrder(s,line) {
   if(line.remaining) return line
-  const cargo=s.freight?.find(o=>o.line===line.id)
+  const cargo=s.freight?.findLast(o=>o.line===line.id)
   if(cargo||!line.done) return cargo
   return s.accounts.findLast(o=>o.line===line.id&&o.since>=line.started)||
     s.settlements.rows.find(o=>o.line===line.id&&o.shipped>=line.started)||line

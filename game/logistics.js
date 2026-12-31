@@ -62,7 +62,8 @@ function dispatchPalletLot(s) {
 }
 
 function sidePackingLot(s,line) {
-  return line.remaining?line:s.freight?.find(lot=>lot.line===line.id)
+  const freight=s.freight?.find(lot=>lot.line===line.id&&(sideTableStock(s,lot)||!line.remaining))
+  return freight||(line.remaining?line:undefined)
 }
 function sideTableStock(s,o) {
   const load=s.sideDispatch
@@ -105,7 +106,7 @@ function dispatchBlock(s) {
   if(!employee(s,6)&&(s.packed>s.atLift||sideDispatchLots(s).some(o=>sideTableStock(s,o)))) return 'hand'
 }
 
-// Until the final handover, packed orders still occupy their route, even with no pieces left to make.
+// Packed orders still need a final handover even after their production resources are free.
 function awaitingDispatch(s,lot) {
   return lot&&boxedGoods(lot)&&(lot===dispatchLot(s)?
     packedOnLine(s,lot)>=lot.qty&&loadedMain(s)<lot.qty:lot.hauled!==undefined)

@@ -664,11 +664,22 @@ function lineReadyAt(s,l,id=s.product) {
     const tools=forecastLine(s,id).tools
     return Math.max(s.time,...tools.map(p=>hardwareReady(s,p)+(p.service||0)/serviceRate(s,p)))
   }
-  const truck=s.freight?.find(load=>load.line===l.id)
-  const delivery=truck&&truck.truckReady!==undefined?sideDispatchTiming(s,truck,truck.qty-truck.truckReady,{live:true}):null
   return Math.max(s.time,l.buildUntil||0,l.next||0,s.time+(l.service||0)/serviceRate(s,l),
-    hardwareReady(s,lineMachine(s,l.id)),hardwareReady(s,lineBench(s,l.id)),
-    truck?s.time+Math.max(pickupWait(s,truck)/secondsPerDay,delivery?.days||0):0)
+    hardwareReady(s,lineMachine(s,l.id)),hardwareReady(s,lineBench(s,l.id)))
+}
+
+// Keep at most one earlier packed order in dispatch when a compatible boxed lot starts.
+function sideFreightBlock(s,l,product) {
+  const pending=s.freight?.filter(o=>o.line===l.id)
+  if(!pending?.length) return
+  const overlap=boxedGoods({product})&&pending.every(o=>o.hauled!==undefined)
+  return pending.at(overlap&&!l.remaining?-2:-1)
+}
+
+function lineStartReadiness(s,l,product) {
+  const cargo=l&&sideFreightBlock(s,l,product)
+  const shipping=cargo&&sideLoadPlan(s,cargo)
+  return {ready:Math.max(lineReadyAt(s,l,product),shipping?.load??s.time),held:!!cargo,issue:shipping?.issue}
 }
 
 function lineRefillTrip(s,l,product=l.product,[operator,,driver]=nextLineCrew(s,l,product)) {
@@ -754,19 +765,19 @@ function lineChoices(s,o,tails={},issues={},tooling={}) {
   for(const l of [null,...s.lines]) {
     const id=l?.id||0
     if(!compatibleRoute(s,o,l)) continue
-    const ready=lineReadyAt(s,l,o.product)
-    const issue=issues[id]||routeIssue(s,l,o.product)
+    const readiness=lineStartReadiness(s,l,o.product)
+    const issue=issues[id]||routeIssue(s,l,o.product)||readiness.issue||''
     const busy=l?l.remaining:s.job&&!(mainCleared(s)&&allowsOverlap(s,o))
     const pace=routePace(s,l,o.product)
     const remaining=l?l.remaining:s.job?s.job.qty-s.delivered:0
     const occupied=busy&&tails[id]==null?remaining*MONTH/routePace(s,l,l?.product??s.product).rate+pace.load:0
-    const start=Math.max(ready,tails[id]??(s.time+occupied),(o.release||0)*MONTH)
+    const start=Math.max(readiness.ready,tails[id]??(s.time+occupied),(o.release||0)*MONTH)
     const key=productionRecipe(o.product).family+(l?'-'+id:'')
     const machine=l?lineMachine(s,id):forecastLine(s,o.product).tools[0]
     const setup=routeSetup(s,o,key,machine,tooling)/secondsPerDay
     const walks=l?lineSupplyDays(s,l,pace,o.qty,o.product):0
     const load=start+setup+o.qty*MONTH/pace.rate+walks+pace.load
-    const free=!busy&&start<=s.time&&!issue&&!l?.service&&!l?.setup&&!s.freight?.some(c=>c.line===id)
+    const free=!busy&&!readiness.held&&start<=s.time&&!issue&&!l?.service&&!l?.setup
     options.push({id,l,pace,issue,start,load,free})
   }
 
@@ -909,8 +920,7 @@ function operateLines(s,dt) {
     }
     if(!l.points?.every(Boolean)) {l.state='Zugang fehlt';continue}
     if(!l.remaining) {
-      if(s.freight?.some(load=>load.line===l.id)) {l.state='Wartet auf Abholung';continue}
-      if(s.time<l.next) {l.state='Wartet auf Abholung';continue}
+      if(s.time<l.next||sideFreightBlock(s,l,l.nextProduct??l.product)) {l.state='Wartet auf Abholung';continue}
     }
     if(!l.remaining&&l.nextProduct!==undefined) {
       setLineProduct(s,l,l.nextProduct)

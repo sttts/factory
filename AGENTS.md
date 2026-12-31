@@ -15,6 +15,7 @@
 - Before implementing any expansion of the game, explain the player need, what the existing mechanics cannot cover and how the proposal fits the game. Obtain Stefan's explicit approval for the proposed scope.
 - Build features from a few basic actions players can combine and reuse throughout the game. If an action is missing a capability, extend it at the source so every use benefits.
 - Avoid new special cases and actively remove existing ones in the area you change. Route equivalent actions through the same rules for availability, cost and outcome. Keep an exception only when a specific gameplay constraint requires it.
+- Support every production line in each production change, including the founding line and all additional lines. Reuse shared rules and verify equivalent scenarios on the main line and on multiple additional lines. Any intentional difference requires a gameplay justification and Stefan's explicit approval.
 - Start with the decision the player needs to make. Find the existing mechanic and the window where players already make that decision. Improve them in place. Do not introduce a new mechanic or an alternative dialog for the same task.
 - Keep one place to make each decision. Goals and advice may explain the trade-off and open the standard window at the relevant item. Leave the choice and confirmation there. Players must be able to repeat the action after the goal is gone.
 - Teach players how to do a task manually before introducing automation. Let them decide when to switch it on.
