@@ -847,7 +847,10 @@ function assignVehicles(s,m) {
   if(count===1||s.design) return
   const old=new Map((s.cart.robots||[]).map(r=>[r.serial,r]))
   const robots=[]
+
+  // Legacy saves may repeat a number. The same first employee owns the route and its fleet.
   for(const w of m.handlers) {
+    if(workerBySerial(s,w.serial)!==w) continue
     for(let i=1;i<count;i++) {
       const serial=robotKey(w.serial,i)
       const r=old.get(serial)||{serial,operatorId:w.serial,post:-1,job:'Transport'}

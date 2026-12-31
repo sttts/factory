@@ -336,6 +336,12 @@ function validTransportPath(s,key) {
   const shop=/^shop:([1-9]\d*)$/.exec(key)
   return !!shop&&Number.isSafeInteger(+shop[1])&&+shop[1]<=s.assetSerial
 }
+
+// A pending transfer drains the entire fleet before any cart accepts another pickup.
+function canDispatchCart(s,w) {
+  const owner=w?.operatorId==null?w:workerBySerial(s,w.operatorId)
+  return owner?.pendingScope===undefined
+}
 function fleetBusy(s,w) {
   return onLineTrip(s,w)||s.cart.robots?.some(r=>r.operatorId===w.serial&&onLineTrip(s,r))
 }
@@ -509,6 +515,7 @@ function planLineVisits(s,m) {
   }
   for(const w of m.carriers||m.roster) {
     if(onLineTrip(s,w)) continue
+    if(!canDispatchCart(s,w)) continue
     const choices=tasks.get(w.serial)||[]
     const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
 
@@ -980,7 +987,8 @@ function operateLines(s,dt) {
         haulReceipt(s,w,l,accepted,accepted===qty)
         l.packed+=accepted
         moveLoad(l,w,-accepted)
-      } else if(l.parked?.length) recoverLoad(l,w)
+      } else if(!canDispatchCart(s,w)) continue
+      else if(l.parked?.length) recoverLoad(l,w)
       else if(sideDemand(s,l,2)) {
         const batch=outputPickup(s,l).take
         passUnits(s,l,'pickup',batch,l.qty-l.remaining+l.packed+(l.transit||0))

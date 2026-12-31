@@ -209,3 +209,42 @@ test('upgrading a loaded robot keeps it in the packing forecast and completes th
   `)
   assert.deepEqual([...results],[6,6,true,6,true,false,'input:blank',0])
 })
+
+test('a repeated legacy number retains both employees but owns only one identifiable fleet',()=>{
+  const counts=model(`
+    let s=startShift(null,0,112350)
+    s.workers.push({...workerBySerial(s,2),name:'Zweite Transportkraft',post:-1})
+    s=deserialize(serialize(s))
+    grantTechnology(s,77)
+    roster(s,mapOf(s))
+    const copy=deserialize(serialize(s))
+    const vehicles=copy.cart.robots
+    ;[copy.workers.filter(w=>w.serial===2).length,vehicles.length,new Set(vehicles.map(r=>r.serial)).size]
+  `)
+  assert.deepEqual([...counts],[2,2,2])
+})
+
+test('no vehicle starts another pickup on the old route while the handler changes to supply only',()=>{
+  const ok=model(`
+    let s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.talks=s.autoOrder=false
+    s.money=10000
+    grantTechnology(s,77)
+    const driver=()=>workerBySerial(s,2)
+    for(let i=0;i<1800;i++){
+      tick(s,.1,false)
+      if(!onLineTrip(s,driver())&&s.cart.transit) break
+    }
+    const loaded=s.cart.robots.find(r=>driverLoad(s,r)).serial
+    assignScope(s,driver(),{lines:[0],paths:{0:['input:blank']}})
+    s=deserialize(serialize(s))
+    if(!driver().pendingScope) throw Error('missing deferred assignment')
+    for(let i=0;i<800&&driver().pendingScope;i++) {
+      tick(s,.1,false)
+      if(s.cart.load||s.cart.transit!==driverLoad(s,carrierBySerial(s,loaded))) throw Error('new pickup')
+    }
+    !driver().pendingScope&&driver().assignment.paths[0][0]==='input:blank'&&!s.cart.transit
+  `)
+  assert.equal(ok,true)
+})

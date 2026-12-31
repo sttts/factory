@@ -478,7 +478,7 @@ function planParts(s,m) {
       const owner=b?.carrying&&active.get(b.worker)
       if(owner&&partTrip(s,owner)!==b) continue
       const mainBlank=to===0&&slot==='blank'
-      const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||mainBlankHandler(s,w))&&
+      const team=m.handlers.filter(w=>canDispatchCart(s,w)&&(!mainBlank||b?.carrying||mainBlankHandler(s,w))&&
         lines.some(l=>coversPartRoute(s,w,to,l,slot,route.asset)))
 
       // Retain the reason at the machine while the driver handles reachable trips.
@@ -680,6 +680,7 @@ function partsRun(s,w,m) {
   // Hand a batch across the last tile instead of driving through the machine operator.
   const alongside=([x,y])=>!a.dx&&!a.dy&&Math.abs(a.x-x)+Math.abs(a.y-y)===1
   const moving=inputLoad(s,to,slot)
+  if(moving?.worker!==w.serial&&!canDispatchCart(s,w)) return
   if(call.blocked) return blocked(call.blocked)
   if(moving?.carrying) {
     if(moving.worker!=null&&(moving.worker!==w.serial||partTrip(s,w)!==moving)) return

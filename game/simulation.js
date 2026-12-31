@@ -428,10 +428,16 @@ function transport(s, dt) {
     const [x,y]=cartTarget(s,w)
     if(a.x!==x||a.y!==y) continue
     if(driverLoad(s,w)) unloadCart(s,w,dt)
-    else pickCart(s,w)
+    else if(canDispatchCart(s,w)) pickCart(s,w)
+    else delete w.pickup
   }
-  if (!s.job||s.strike||s.incident||s.posts[2]===null||employee(s,2)?.agent) return
+  const driver=employee(s,2)
+  if (!s.job||s.strike||s.incident||s.posts[2]===null||driver?.agent) return
   if (!c.next) {
+    if(!c.load&&!canDispatchCart(s,driver)) {
+      c.pickup=0
+      return
+    }
     const target = cartTarget(s)
     if (c.x === target[0] && c.y === target[1]) {
       if (c.load) {
