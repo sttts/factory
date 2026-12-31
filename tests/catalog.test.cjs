@@ -177,8 +177,8 @@ test('one company can fund research, manufacture and sell all 62 products from t
       selectOrder(s,best)
     }
 
-    // The final technology appears in 2025 and takes another twelve months to research.
-    while(!s.lost&&s.month<930&&sold.size<products.length) {
+    // A company can finish selling every product while the final transport project is still in the lab.
+    while(!s.lost&&s.month<930&&(sold.size<products.length||s.network.upgrades.length<processTechIds.length)) {
       const deliveries=s.deliveries
       tick(s)
       if(s.deliveries>deliveries&&s.lastBill?.income>0) sold.add(s.product)
@@ -192,7 +192,7 @@ test('one company can fund research, manufacture and sell all 62 products from t
 
     audit(sold.size===products.length,{firstBlock,missing:products.flatMap((p,id)=>sold.has(id)?[]:[p.name])})
 
-    // Retain the sales deadline, then wait only for the agreed payment dates.
+    // Keep the same deadline for sales and research, then wait only for the agreed payment dates.
     s.autoOrder=false
     const deadline=Math.max(s.month,...unpaid.map(item=>item.due))
     while(!s.lost&&s.month<deadline) tick(s)
