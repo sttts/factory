@@ -62,14 +62,15 @@ function sidePickupPlan(s,cargo) {
 
 // Forecast packed lots in the order their pallets enter the shared dispatch queue.
 function sidePickupPlans(s) {
-  const plans=new Map(),previous=new Map()
+  const plans=new Map()
+  let previous,aboard=lastTruckUnits(s,waitingMainCargo(s))
   for(const cargo of s.freight||[]) {
     const plan=sidePickupPlan(s,cargo)
     if(cargo.hauled!==undefined) {
-      const older=previous.get(cargo.line),earlier=plans.get(older)
-      if(plan.load!=null&&earlier?.load!=null)
-        plan.load=Math.max(plan.load,sideGateAfter(s,cargo,older,earlier.load))
-      previous.set(cargo.line,cargo)
+      if(plan.load!=null&&previous?.load!=null)
+        plan.load=Math.max(plan.load,sideGateAfter(s,cargo,aboard,previous.load))
+      plan.aboard=aboard=lastTruckUnits(s,aboard+cargo.qty-hauled(cargo))
+      previous=plan
     }
     plans.set(cargo,plan)
   }
@@ -102,7 +103,7 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly,pickups) {
   const release=boxedGoods(line)?finish:null
   if(delivery.issue) return {...unknown(delivery.issue),freeAt:release}
   const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
-  const load=Math.max(sideGateReady(s,line,line.id,pickups),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
+  const load=Math.max(sideGateReady(s,line,pickups),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
   return {start,finish,load,freeAt:release??load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 

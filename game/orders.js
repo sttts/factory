@@ -698,8 +698,9 @@ function scheduleLot(s,o,slot) {
   const duration=finish-start
   const dispatchTime=o.internal||o.legacyFinish?0:(exit?.remaining??handoverSeconds[route.delivery]??0)/secondsPerDay
   const finalPallet=active&&!s.runout&&s.lift.load&&s.delivered+s.lift.load>=o.qty
-  const sharedGate=sharedSideTruck&&priorSide.load!=null?sideGateAfter(s,o,priorSide.order,priorSide.load):0
-  const gate=side?Math.max(sideGateReady(s,o,track,slot.pickups),sharedGate):
+  const sharedGate=sharedSideTruck&&priorSide.load!=null?
+    sideGateAfter(s,o,lastTruckUnits(s,priorSide.order.qty-hauled(priorSide.order)),priorSide.load):0
+  const gate=side?Math.max(sideGateReady(s,o,slot.pickups),sharedGate):
     finalPallet?s.time+truckWait(s)/secondsPerDay:s.time
   // The shared lorry may have left with another load just before this lot clears packing.
   const gateWait=repeat&&boxedGoods(o)?truckPeriod(s)/secondsPerDay:0

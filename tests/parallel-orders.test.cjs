@@ -188,6 +188,28 @@ test('packed side lots remain in dispatch while each side line starts its signed
   ])
 })
 
+test('packed lots from different side lines share the forecast truck capacity',()=>{
+  const stages=model(shift+`
+    const b=equip(11)
+    buildDoor(s,6)
+    for(const [line,qty] of [[l,24],[b,24],[l,12]]) {
+      startSideOrder(s,line,offer(qty))
+      const {lotId,source,started,since,actual,charges,estimate}=line
+      ;(s.freight??=[]).push({lotId,source,started,since,actual,charges,estimate,line:line.id,product:0,
+        customer:line.customer,price:line.rate,due:3,qty,hauled:0,truckReady:0,elapsed:0})
+      Object.assign(line,{remaining:0,done:qty})
+      delete line.lotId
+      delete line.truckReady
+    }
+    s=deserialize(serialize(s))
+    const road=truckPeriod(s)/secondsPerDay
+    const plans=orderOutlook(s)
+    const [older,middle,last]=s.freight.map(o=>plans.get(o).load)
+    ;[older>s.time,middle>=older,last>=middle+road]
+  `)
+  assert.deepEqual([...stages],[true,true,true])
+})
+
 test('only failed automatic sales require attention and checking the quote never signs it',()=>{
   const rows=model(shift+`
     hireLineCrew(s)

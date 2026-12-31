@@ -145,11 +145,14 @@ function liftTravelDays(s,model=liftModel(s)) {
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
 function dispatchLot(s) { return s.runout||s.job }
 function loadedMain(s) { return s.runout?.delivered??s.delivered }
+function waitingMainCargo(s) {
+  const lot=dispatchLot(s)
+  return boxedGoods(lot)?loadedMain(s)-hauled(lot):0
+}
 
 // The two gates have independent queues. Count only the trips ahead of this lot at its own gate.
 function pickupWait(s,cargo) {
-  const lot=dispatchLot(s)
-  let side=0,units=boxedGoods(lot)?loadedMain(s)-hauled(lot):0
+  let side=0,units=waitingMainCargo(s)
   for(const lot of s.freight) {
     if(lot.hauled===undefined) side+=Math.max(0,dedicatedPickupSeconds-lot.elapsed)
     else units+=lot.qty-lot.hauled
@@ -159,16 +162,18 @@ function pickupWait(s,cargo) {
   return truckWait(s)+truckPeriod(s)*Math.floor((units-1)/truckLimit(s))
 }
 
-// The final trip of the preceding lot may have room for part or all of the next one.
-function sideGateAfter(s,lot,previous,load) {
-  const capacity=truckLimit(s),older=previous.qty-hauled(previous),next=lot.qty-hauled(lot)
-  const aboard=older>0?1+(older-1)%capacity:0
-  const turns=Math.max(0,Math.ceil((aboard+next)/capacity)-1)
+function lastTruckUnits(s,units) {
+  return units>0?1+(units-1)%truckLimit(s):0
+}
+
+// The final trip of preceding freight may have room for part or all of the next lot.
+function sideGateAfter(s,lot,aboard,load) {
+  const turns=Math.max(0,Math.ceil((aboard+lot.qty-hauled(lot))/truckLimit(s))-1)
   return load+truckPeriod(s)*turns/secondsPerDay
 }
 
 // Packaging can overlap the earlier trips, but the last pickup still needs a free gate.
-function sideGateReady(s,lot,line,pickups) {
+function sideGateReady(s,lot,pickups) {
   const shared=boxedGoods(lot)
   const trips=shared?Math.ceil((lot.qty-hauled(lot))/truckLimit(s)):0
   let gate=shared?truckWait(s)+truckPeriod(s)*(trips-1):0
@@ -176,9 +181,9 @@ function sideGateReady(s,lot,line,pickups) {
     if(shared!==(cargo.hauled!==undefined)) continue
     gate=Math.max(gate,pickupWait(s,cargo)+(shared?truckPeriod(s):0))
 
-    // The remaining bench pallets of an earlier lot on this line join the truck first.
-    const load=shared&&cargo.line===line?pickups.get(cargo)?.load:null
-    if(load!=null) gate=Math.max(gate,motionSeconds(sideGateAfter(s,lot,cargo,load)-s.time))
+    // The remaining bench pallets of earlier boxed lots join the shared truck first.
+    const plan=shared&&pickups.get(cargo)
+    if(plan?.load!=null) gate=Math.max(gate,motionSeconds(sideGateAfter(s,lot,plan.aboard,plan.load)-s.time))
   }
   return s.time+gate/secondsPerDay
 }
