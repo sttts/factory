@@ -936,19 +936,14 @@ function rankProblems(s,causes,main) {
   return ranked
 }
 
-// Waiting for an already active handover can cost time without requiring an intervention.
-function actionableFault(root) {
-  return root.level==='fault'&&root.kind!=='service'&&(root.kind!=='resupply'||
-    ['Wartet auf freien Weg','Fahrer fehlt','Lager · unbesetzt'].includes(root.reason))
-}
-
+// Keep routine waits in the observations. Advice and alarms use the filtered report.
 function productionDiagnosis(s) {
   const main=mainCapacity(s)
   const causes=problemCauses(s,main)
-  const ranked=rankProblems(s,new Map([...causes].filter(([,root])=>root.kind!=='service')),main)
-
-  // Existing staff briefings and the production strip only describe current stoppages.
-  let primary=ranked.find(actionableFault)
+  const warns=root=>root.kind!=='service'&&(root.kind!=='resupply'||
+    ['Wartet auf freien Weg','Fahrer fehlt','Lager · unbesetzt'].includes(root.reason))
+  const ranked=rankProblems(s,new Map([...causes].filter(([,root])=>warns(root))),main)
+  let primary=ranked.find(r=>r.level==='fault')
   if(primary?.kind==='overload') primary={...primary,kind:'busy'}
   if(primary?.kind==='traffic') primary={...primary,kind:'road'}
   const line=primary?primary.line:!s.job?s.lines.find(l=>l.remaining):undefined

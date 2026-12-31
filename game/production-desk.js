@@ -560,7 +560,7 @@ function deskPageBody(s,win) {
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
-    const live=current&&(pressureHistory.get(s)||readPressure(s)).ranked.some(r=>actionableFault(r)&&r.lines.has(win.scope))
+    const live=current&&(pressureHistory.get(s)||readPressure(s)).ranked.some(r=>r.level==='fault'&&r.lines.has(win.scope))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current,true,true)+'</div>'
 
     // A direct link from a conversation or a machine identifies one specific observation.

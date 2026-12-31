@@ -627,3 +627,24 @@ test('the 90-day boundary expires the first pack on the same tick before and aft
   `)
   assert.deepEqual(Array.from(results,r=>[...r]),Array(3).fill([[99,100,true],[98,99,false],[98,99,false]]).flat())
 })
+
+test('a normal replenishment remains visible without blocking the operating reserve goal',()=>{
+  const result=run(`
+    const control=(label,action)=>({label,action})
+    Object.assign(globalThis,{button:control,link:control,row:(...value)=>value,meter:()=>[]})
+    const s=startShift(null,1,112350)
+    arrangeWorkshop(s,0)
+    roster(s,mapOf(s))
+    s.purchase=null
+    s.network.buyParts=false
+    s.stock[1]=24
+    s.feeder.qty=8
+    s.network.parts.join=6
+    s.partLoads=[{to:0,type:'join',qty:6,worker:5,carrying:6}]
+    const first=activeStations(s)[0]
+    first.state=processBlock(s,first,true,1,0).status
+    const report=productionDiagnosis(s),live=measuredLine(s,null,0),work=incomeStep(s,{preferWork:true})
+    ;[live.pace.name,live.pace.loss?.scene.cause,report.ranked.length,work.blocked,work.tip]
+  `)
+  assert.deepEqual([...result],['Schweißrahmen','resupply',0,undefined,'Deine Mannschaft arbeitet daran.'])
+})

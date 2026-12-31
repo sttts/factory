@@ -20,6 +20,7 @@ function meterAction(s,n) {
 
 function meterReason(n) {
   if(n.liveCause) return n.liveCause.reason
+  if(n.observedReason) return n.observedReason
   const cause=n.loss?.scene.cause
   if(n.focus==='cart'&&n.duration('blocked')&&!n.hot) return 'Packtisch voll'
   if(n.focus==='cart'&&n.duration('road')) return 'Wartet auf freien Weg'
@@ -119,7 +120,11 @@ function lineSheet(s,win,linked) {
       const n=meterRoot(s,g,root)
       if(n&&(!n.liveCause||n.loss?.scene.id===root.id||root.id===win.problemId)) n.liveCause=root
     }
-    if(!line&&!ranked.some(actionableFault)) g.upgrade=throughputUpgrade(s,monthlyPace(s))
+    for(const root of report.causes.values()) if(root.kind==='resupply'&&!ranked.includes(root)) {
+      const n=meterRoot(s,g,root)
+      if(n?.loss?.scene.id===root.id) n.observedReason=root.reason
+    }
+    if(!line&&!ranked.some(r=>r.level==='fault')) g.upgrade=throughputUpgrade(s,monthlyPace(s))
   }
   const measured=history.measure(win.days||MONTH),monthly=measured.monthly!==undefined
   const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+(win.days||MONTH)+' '+tr('Tage')
