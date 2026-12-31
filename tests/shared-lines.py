@@ -620,9 +620,9 @@ def check_carts(page, photo):
               const [x,y]=staffPoint(s,w)
               focusMap(...iso(x,y,.8),zoom,false)
               const draw=partsCart,seen=[]
-              partsCart=(driver,load,...args)=>{
-                if(driver===a) seen.push([load?.product??null,load?.transit||0,driver.face,args[2]])
-                draw(driver,load,...args)
+              partsCart=(plant,driver,load,...args)=>{
+                if(plant===s&&driver===a) seen.push([load?.product??null,load?.transit||0,driver.face,args[2]])
+                return draw(plant,driver,load,...args)
               }
               try {render(s)} finally {partsCart=draw}
               const hit=hits.find(h=>h.id==='worker:'+s.workers.indexOf(w))

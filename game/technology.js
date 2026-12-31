@@ -29,6 +29,7 @@ const cartStages=[
 for(const [i,t] of cartStages.entries()) {
   t.art=i
   t.sets=t.units/2
+  t.handling=i?1.15:1
   if(i) improvements[t.id]=[t.name,t.year,t.cost,t.months,cartStages[i-1].id??0,t.effect]
 }
 function cartStage(s) {
@@ -508,7 +509,7 @@ function refreshConveyorPace(s,before) {
 // Both fixed benches share a receiving buffer. Each equipped inlet helps half the load.
 function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
   const inlet=o=>o===bench?rate:o.buildUntil>s.time?1:Math.max(1,hardwareRate(s,o,forecast))
-  return .9/((cartStage(s).art?1.15:1)*belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
+  return .9/(cartStage(s).handling*belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
 }
 function liftTripSpeed(s) {
   return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')

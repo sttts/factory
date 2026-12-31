@@ -474,7 +474,7 @@ function passageClear(m,from,to,dest,enter=false) {
       return false
     }
   } else if(t.group&&turn.n>=3&&turn.waiting!=null&&turn.waiting>t.time-.5) return false
-  if(t.taken.has(exit)||exit!==dest&&t.crossing.has(exit)) {
+  if(t.taken.has(exit)||exit!==dest&&(t.crossing.has(exit)||m.busy[exit]&&!t.station.has(exit))) {
     // At opposite mouths one vehicle holds its place, the other leaves the exit clear.
     if(t.taken.has(exit)&&turn.step===step&&!occupied) {
       t.yield.set(exit,{from:exit+step,until:t.time+1})
@@ -510,12 +510,17 @@ function cartTraffic(s,m,plan) {
 
   // A staffed workstation is a handover point, not a pedestrian crossing the exit.
   t.crossing=new Set()
+  t.station=new Set()
   for(const w of m.roster||[]) {
     const a=w.agent
-    if(a&&!atStation(a)) t.crossing.add(cell(a.x+a.dx,a.y+a.dy))
+    if(a) (atStation(a)?t.station:t.crossing).add(cell(a.x+a.dx,a.y+a.dy))
   }
   const predict=plan&&cartStage(s).count>=12
-  if(predict) t.plans=[]
+  if(plan) {
+    t.idle=null
+    t.plans=[]
+    t.forecasts=new Map()
+  }
   function occupy(i,j,dest) {
     t.taken.add(i)
     t.taken.add(j)
@@ -529,18 +534,19 @@ function cartTraffic(s,m,plan) {
   if(!employee(s,2)?.agent) {
     const i=cell(Math.round(c.x),Math.round(c.y)),j=c.next?cell(...c.next):i
     occupy(i,j,cell(...cartTarget(s)))
+    if(plan&&!c.next&&!c.load&&!cartBatch(s)) t.idle=i
     m.busy[i]++
     if(i!==j) m.busy[j]++
   }
-
-  if(predict) t.forecasts=new Map()
 }
 
 // Share a forecast across carts heading to the same stop. Never detour around your own route.
 function cartFlow(m,dest,traffic) {
-  if(!(traffic?.plans?.length>1)) return flow(m,dest)
+  if(traffic?.idle==null&&!(traffic?.plans?.length>1)) return flow(m,dest)
   if(traffic.forecasts.has(dest)) return traffic.forecasts.get(dest)
   const costs=m.costs.slice()
+  // A vehicle waiting for goods occupies its tile until the next pickup.
+  if(traffic.idle!=null&&traffic.idle!==dest) costs[traffic.idle]=200
   for(const plan of traffic.plans) {
     if(plan.dest===dest) continue
     const field=flow(m,plan.dest)
@@ -553,7 +559,7 @@ function cartFlow(m,dest,traffic) {
       j=best
     }
   }
-  return flow({costs,flows:traffic.forecasts},dest)
+  return flow({costs,flows:traffic.forecasts,parked:m.parked},dest)
 }
 
 function nextTile(a,m,handler=false,reserve=false) {

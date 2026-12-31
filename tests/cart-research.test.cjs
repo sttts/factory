@@ -54,7 +54,7 @@ test('one trip reserves 24 sheets, unloads 12, 8 and 4 and records only one jour
     s.time=.5
     meterDay(s).observed=1
     partsRun(s,w,m)
-    const result=[partCargo(s,w),freeStock(s,0,1)]
+    const result=[partCargo(s,w.serial),freeStock(s,0,1)]
     let d=w
     for(const call of calls) {
       const mm=mapOf(s)
@@ -62,7 +62,7 @@ test('one trip reserves 24 sheets, unloads 12, 8 and 4 and records only one jour
       mm.partJobs=new Map([[d.serial,call]])
       d.agent=walkerAt(s,call.route.drop)
       partsRun(s,d,mm)
-      result.push(partCargo(s,d))
+      result.push(partCargo(s,d.serial))
       s=deserialize(serialize(s))
       d=workerBySerial(s,2)
     }
@@ -105,7 +105,7 @@ test('one handler supplies machines and serves the packing benches with three se
     let restored=false,peak=0
     for(let i=0;i<2300&&s.job;i++) {
       tick(s,.1,false)
-      const active=mapOf(s).handlers.filter(r=>partCargo(s,r)||driverLoad(s,r))
+      const active=mapOf(s).handlers.filter(r=>partCargo(s,r.serial)||driverLoad(s,r))
       peak=Math.max(peak,active.length)
       if(!restored&&active.length>=2) {
         s=deserialize(serialize(s))
@@ -156,4 +156,56 @@ test('six vehicles crossing the same narrow aisle at equal speed spend less time
     assert.ok(results[i][0]<results[i-1][0],JSON.stringify(results))
     assert.ok(results[i][2]<results[i-1][2],JSON.stringify(results))
   }
+})
+
+test('a blocked exit holds traffic and swarm routing reconsiders the other doorway after traffic clears',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    grantTechnology(s,79)
+    const m={costs:new Uint8Array(4096),busy:new Uint8Array(4096),flows:new Map(),handlers:[]}
+    for(let x=0;x<=6;x++) for(const y of [0,1,2]) if(!x||x===6||y!==1) m.costs[cell(x,y)]=10
+    const a={...walkerAt(s,[0,0]),cargo:'trolley',targetX:6,targetY:0}
+    m.handlers.push({operatorId:2,agent:a})
+    const path=()=>{
+      cartTraffic(s,m,true)
+      return nextTile(a,m,true,true)?.join(',')||'-'
+    }
+    const result=[path()]
+    m.busy[cell(6,0)]=1
+    m.costs[cell(7,0)]=10
+    a.targetX=7
+    result.push(path())
+    m.busy[cell(6,0)]=0
+    result.push(path())
+    for(let x=2;x<=4;x++) m.handlers.push({operatorId:x,agent:{...walkerAt(s,[x,0]),cargo:'trolley',targetX:0,targetY:0}})
+    result.push(path())
+    m.handlers.splice(1)
+    result.push(path())
+    result
+  `)
+  assert.deepEqual([...results],['1,0','-','1,0','0,1','1,0'])
+})
+
+test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{
+  const results=model(`
+    let s=automatedShift(null,0,112350)
+    arrangeWorkshop(s,0)
+    s.talks=s.autoOrder=false
+    s.money=10000
+    grantTechnology(s,77)
+    for(let i=0;i<1800&&!s.cart.transit;i++) tick(s,.1,false)
+    const id=s.cart.robots.find(c=>driverLoad(s,c)).serial,w=workerBySerial(s,2)
+    const result=[s.cart.transit,packingTimes(s,0,30,()=>0).length-s.waiting]
+    const scope={lines:[0],paths:{0:['input:blank']}}
+    assignScope(s,w,scope)
+    result.push(!!w.pendingScope)
+    grantTechnology(s,78)
+    s=deserialize(serialize(s))
+    const d=workerBySerial(s,2)
+    result.push(driverLoad(s,carrierBySerial(s,id)),!!d.pendingScope)
+    for(let i=0;i<800&&d.pendingScope;i++) tick(s,.1,false)
+    result.push(!!d.pendingScope,d.assignment?.paths?.[0][0],s.cart.transit)
+    result
+  `)
+  assert.deepEqual([...results],[6,6,true,6,true,false,'input:blank',0])
 })

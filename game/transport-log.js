@@ -55,7 +55,7 @@ function haulSupply(s,w,id,to,b) {
   markCartLeg(s,w,'sort')
   w.cartOrigin=supplyStops(s,w,id,to,b)
   const cargo=b.type==='blank'?'blank_'+b.product:b.type??'goods_'+b.product
-  const more=b.stop!=null&&partCargo(s,w)>b.carrying
+  const more=b.stop!=null&&partCargo(s,w.serial)>b.carrying
   countMeter(s,['supply',cartOperator(w),id,w.cartOrigin[2],cargo,b.carrying].join(':')+(more?':stop':''))
 }
 function haulMaterial(cargo) {

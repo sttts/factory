@@ -242,6 +242,9 @@ function sideCartRate(s,l,product=l.product) {
   const load=ruleFor(s,l,'cart')?expectedLoad(s,l):4
   return count*load*MONTH/(trip+.52+load*partTravel(s,product,l.points[0]))
 }
+function carrierBySerial(s,serial) {
+  return serial<0?s.cart.robots?.find(r=>r.serial===serial):workerBySerial(s,serial)
+}
 function driverLoad(s,w) {
   if(!w) return 0
   if(w.lineId) {
@@ -282,7 +285,7 @@ function parkLoads(s,l,roster) {
   for(const key in l.loads) {
     const w=roster?.get(+key)
     if(w&&w.station===2&&w.lineId===id&&shiftTrade(w)==='Transport'&&(id||w.post<0)) continue
-    const driver=w||workerBySerial(s,+key)||s.cart.robots?.find(r=>r.serial===+key),a=driver?.agent
+    const driver=w||carrierBySerial(s,+key),a=driver?.agent
     const spot=a?[a.x,a.y]:id?l.points?.[2]:home
     parkCart(l,key,spot||home,driver)
   }

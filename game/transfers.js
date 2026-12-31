@@ -612,9 +612,9 @@ function parkPartTrip(s,w) {
   }
 }
 
-function partCargo(s,w) {
+function partCargo(s,serial) {
   let total=0
-  for(const b of s.partLoads||[]) if(b.worker===w.serial) total+=b.carrying
+  for(const b of s.partLoads||[]) if(b.worker===serial) total+=b.carrying
   return total
 }
 

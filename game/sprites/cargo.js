@@ -640,7 +640,7 @@ function partsCart(s,a,b,x,y,away,w,handoff) {
         for(let i=0;i<b.transit;i++) blankPair(b.product,0,0,i*.075,13)
       } else if(b.type===null) industryProduct(b.product,0)
       else if(b.type==='blank') materialLot(b.product)
-      else partBundle(b.type,b.carrying)
+      else partBundle(b.type,b.worker==null?b.carrying:partCargo(s,b.worker))
     })
   })
   return deck

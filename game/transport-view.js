@@ -167,7 +167,7 @@ function cartPorts(s,way) {
 // The live load belongs to the driver, even while inspecting a different route.
 function cartCargo(s,w) {
   const parts=w.agent?.partTo!=null
-  return {qty:parts?partCargo(s,w):driverLoad(s,w),limit:parts?cartStage(s).units:cartStage(s).sets}
+  return {qty:parts?partCargo(s,w.serial):driverLoad(s,w),limit:parts?cartStage(s).units:cartStage(s).sets}
 }
 
 function cartNow(s,w,live) {
