@@ -314,10 +314,12 @@ function staffEditor(s,win) {
 }
 function openStaffDraft(s,command,w,source) {
   if(!w) return
+  const current=document.getElementById('win-'+command)?.draft
   const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
-  const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
-    product:scope?.product??s.product,open:false,paths:shiftTrade(w)==='Transport'?structuredClone(staffRoutePaths(s,scope)):null}
-  if(command==='staffTransfer') {
+  const draft=current?.serial===w.serial?current:
+    {serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
+      product:scope?.product??s.product,open:false,paths:shiftTrade(w)==='Transport'?structuredClone(staffRoutePaths(s,scope)):null}
+  if(command==='staffTransfer'&&draft!==current) {
     draft.mode='all'
     draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))
   }

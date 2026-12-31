@@ -353,13 +353,15 @@ function openPanel(id,subject) {
   const driver=id==='cart'?(subject?.driver??state.posts[2]):null
   const sameCart=win&&id==='cart'&&win.cartDriver===driver
   const sameFile=win?.id==='win-worker'&&subject?.fromTalk&&personSerial===state.workers[personIndex]?.serial
+  const sameStaffDraft=subject&&['staffScope','staffTransfer'].includes(id)&&win?.draft===subject
   if(!win) {
     win=createPanel(id)
     win.id=panelId
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    if(!sameFile&&!sameCart&&!productionDesk(win)&&id!=='cartReport'&&previous?.dataset.kind!=='cart') win.querySelector('.content').scrollTop=0
+    if(!sameFile&&!sameCart&&!sameStaffDraft&&!productionDesk(win)&&id!=='cartReport'&&previous?.dataset.kind!=='cart')
+      win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
     if(id==='guide'&&win.classList.contains('map-preview')) {

@@ -472,6 +472,12 @@ def check_transport_analysis(page, click, photo):
         const {x,y,width,height}=el.getBoundingClientRect()
         return el.contains(document.elementFromPoint(x+width/2,y+height/2))
     }""")
+    click('#win-staffScope [data-action="staffMode:lines"]')
+    click('#win-staffScope .staff-lanes input[value="1"]')
+    assert editor.evaluate('w=>[w.draft.mode,w.draft.ids]') == ['lines', [1]]
+    click('#win-cart .title > span')
+    click(f'#win-cart .cart-assignment [data-action="staffScope:{driver}"]')
+    assert editor.evaluate('w=>[w.draft.mode,w.draft.ids]') == ['lines', [1]]
     click('#win-staffScope .title [data-action=close]')
     assert cart.locator('.desk-lines').input_value() == '1'
     assert folds() == [True, True, False]
