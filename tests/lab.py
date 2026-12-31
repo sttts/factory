@@ -598,8 +598,15 @@ def check(engine):
         check_goal(page)
         check_machine_list(page, engine)
         check_installation_preview(page)
-        for touch in (False, True):
-            check_cart_research(page, touch)
+        check_cart_research(page, True)
+
+        # Firefox touch emulation turns mouse presses into click-only events. Use a real mouse context for the canvas.
+        desktop = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 810})
+        desktop.on('pageerror', lambda e: errors.append(str(e)))
+        desktop.goto(game, timeout=30000)
+        found_workshop(desktop)
+        desktop.set_default_timeout(6000)
+        check_cart_research(desktop, False)
         assert not errors, errors[:2]
         print(engine.name, 'all 80 research projects, dependencies, pinning and translated touch navigation OK')
 
