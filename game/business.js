@@ -967,7 +967,7 @@ function componentDeliveries(s,plans) {
   for(const [type,demand] of bins) {
     const {id,rate,phase,lot,needed,substitutes}=demand
     const yard=suppliedParts(s,type),unloading=unloadingPart(s,type),incoming=pendingPart(s,type)
-    const local=canProducePart(s,type)
+    const local=canProducePart(s,type,true)
     if(local&&!incoming&&!unloading) continue
     if(local) demand.missing=0
     const failedVendor=demand.missing&&s.embargo===s.vendor?vendors[s.vendor]:null

@@ -168,9 +168,9 @@ function productionIssue(s,id,blanks,line=forecastLine(s,id)) {
   return ''
 }
 
-function canProducePart(s,type) {
-  return machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&o.health>0&&
-    (o.operator!==undefined||o.buildUntil>s.time)))
+function canProducePart(s,type,forecast=false) {
+  return machineChain(type).every(key=>s.objects.some(o=>o.type===key&&!o.stopped&&!o.fitting&&o.health>0&&
+    (o.operator!=null||o.buildUntil>s.time||forecast&&!o.status)))
 }
 
 // Draw on the nearest staged inputs first. Keep unused cuts for the next order on the same machines.
