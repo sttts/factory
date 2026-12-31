@@ -1483,7 +1483,7 @@ function arrangeDesk() {
   const outputGuide=!usingMap&&pair.some(productionDesk)&&pair.find(w=>w.querySelector('.output-goal'))
   const carts=pair.length===2&&(
     pair.some(w=>w.matches('.cartReport'))&&pair.every(w=>w.matches('.cartReport,.cart,.constraints'))||
-    pair.some(w=>w.matches('.cartReport,.cart'))&&pair.some(w=>w.matches('.staffing,.worker'))||
+    pair.some(w=>w.matches('.cartReport,.cart'))&&pair.some(w=>w.matches('.staffing,.staffScope,.worker'))||
     pair.some(w=>w.matches('.cart'))&&pair.some(w=>!w.matches('.cart')&&inspectedMachine(state,w)))
   const rackDesk=!usingMap&&pair.some(w=>w.dataset.kind==='production')&&pair.find(w=>w.objectTarget?.type==='buffer')
   const source=rackDesk||(carts?wins[1]:outputGuide||(desks?pair.find(w=>w.id==='win-production')||pair.find(w=>w.id==='win-flowTime'):

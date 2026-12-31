@@ -463,19 +463,22 @@ def check_transport_analysis(page, click, photo):
     click('#win-cartReport .haul-driver + .haul-driver')
     assert name in cart.locator('.haul-person').inner_text()
     assert folds() == [True, True, False]
-    click('#win-cart [data-action="staffFor:Transport"]')
-    assert page.locator('#win-staffing').evaluate("w=>w.trade") == 'Transport'
+    driver = cart.evaluate('w=>w.cartDriver')
+    assert cart.locator('.cart-assignment > div > b').inner_text() == 'Einsatz'
+    click(f'#win-cart .cart-assignment [data-action="staffScope:{driver}"]')
+    editor = page.locator('#win-staffScope')
+    assert editor.evaluate('w=>w.draft.serial') == driver and name in editor.locator('.shift-head').inner_text()
     assert cart.locator('.title').evaluate("""el=>{
         const {x,y,width,height}=el.getBoundingClientRect()
         return el.contains(document.elementFromPoint(x+width/2,y+height/2))
     }""")
-    click('#win-staffing .title [data-action=close]')
+    click('#win-staffScope .title [data-action=close]')
     assert cart.locator('.desk-lines').input_value() == '1'
     assert folds() == [True, True, False]
     click('#win-cart [data-fold=cart-time] summary')
     assert cart.locator('.haul-base b').inner_text() == '100 % = 2 Tage'
     assert not cart.locator('.floor-report,.station-tabs,[data-action="floorPeriod:live"]').count()
-    assert cart.locator('[data-action="staffFor:Transport"]').is_visible()
+    assert cart.locator(f'.cart-assignment [data-action="staffScope:{driver}"]').is_visible()
     click('#win-cart [data-action^="stationTalk:"]')
     assert name in page.locator('#win-workerTalk').inner_text()
     click('#win-workerTalk [data-action=close]')

@@ -90,11 +90,6 @@ function haulLine(s,win) {
   return '<div class="haul-select">'+laneBadge(win.scope)+lineChoice(s,win)+'</div>'
 }
 
-function cartActions(w) {
-  return group(button('Personaleinsatz','staffFor:Transport'),button('Personalakte','staffFile:'+w.serial),
-    link('Transportanalyse','cartReport'))
-}
-
 // Identify the assignment by line and physical intake, independently of the time report.
 function cartWay(s,line,path) {
   const key=line.id+':'+path.key
@@ -228,12 +223,16 @@ function cartWindow(s,win) {
   const face='<button data-action="stationTalk:'+w.serial+'" aria-label="'+tr('Gespräch')+'">'+personnelFace(w,s)+'</button>'
   const task=staffAbsence(w)||(live?driverTask(s,actor):tr('Ohne Auftrag'))
   const stage=cartStage(s)
-  const head='<div class="haul-person">'+face+'<b>'+properName(w.name)+'</b><span>'+scopeLabel(w.assignment)+
-    ' · '+stage.count+' × '+tr(stage.name)+'</span><strong>'+task+'</strong>'+cartNow(s,actor,live)+'</div>'
+  const head='<div class="haul-person">'+face+'<b>'+properName(w.name)+'</b><span>'+
+    stage.count+' × '+tr(stage.name)+'</span><strong>'+task+'</strong>'+cartNow(s,actor,live)+'</div>'
+  const lines=shiftLines(s),assigned=lines.filter(l=>coversLine(w,l.id,l.product))
+  const staffing='<div class="cart-assignment"><div><b>'+tr('Einsatz')+'</b><br>'+
+    staffTransportSummary(s,w,lines,assigned,false,true)+'</div>'+
+    button('Personaleinsatz','staffScope:'+w.serial)+'</div>'
   const route=way?cartRoute(s,win,actor,ways,way):paragraph('Ohne Auftrag')
+  const actions=group(button('Personalakte','staffFile:'+w.serial),link('Transportanalyse','cartReport'))
   const doorway=w.post===2&&s.chatting?group(passageAction(s)):''
-  return '<section class="haul-sheet">'+head+route+haulSheet(s,win,w)+cartActions(w)+doorway+
-    (w.post===2?comparisonSummary(s):'')+'</section>'
+  return '<section class="haul-sheet">'+head+staffing+route+haulSheet(s,win,w)+actions+doorway+'</section>'
 }
 
 function haulTime(s,win,report,person) {

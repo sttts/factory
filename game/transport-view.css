@@ -65,6 +65,9 @@
 .haul-person>span:not(.lane-tag) {grid-column:3;grid-row:1;color:#664220}
 .haul-now {grid-column:3;grid-row:2;justify-self:end;display:flex;align-items:center;gap:4px;font-size:12px}
 .haul-now b {white-space:nowrap;color:#075952;font-size:inherit}
+.cart-assignment {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:6px 0 8px;padding:6px 8px;
+  overflow-wrap:anywhere;border:1px solid #ba8f56;border-radius:6px;background:#ffffff42}
+.window .cart-assignment>button {flex:0 1 auto;max-width:50%;white-space:normal}
 .cart-way {box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:4px 6px;background:#ffffff42;border:1px solid #ba8f56;border-radius:6px}
 .cart-way legend {padding:0 4px;color:#664220;font-weight:bold}
 .cart-way .drum-graph {margin-top:5px}

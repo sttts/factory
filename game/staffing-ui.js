@@ -59,22 +59,22 @@ function staffRouteSummary(s,scope,lines,editing,showLine=false) {
   const paths=staffRoutePaths(s,scope)
   return lines.map(l=>(showLine||lines.length>1?lineLabel(l.id)+' · ':'')+staffPathSummary(s,l,paths[l.id],editing)).join('<br>')
 }
+function staffTransportSummary(s,w,lines,assigned,editing=false,showLine=false) {
+  const label=staffRouteSummary(s,w.assignment,assigned,editing,showLine)
+
+  // The current assignment still applies until the load has been handed over.
+  if(editing||w.pendingScope===undefined) return label
+  const next=w.pendingScope
+  const after=w.pendingPlant?staffSite(s,w.pendingPlant):
+    staffRouteSummary(s,next,lines.filter(l=>next?.lines?.includes(l.id)),false,true)
+  return label+'<br>'+tr('Nach der Fahrt')+' · '+after
+}
 function staffingHead(s,w,editing=false,lines=shiftLines(s)) {
   const trade=shiftTrade(w),scope=w.assignment
   const assigned=lines.filter(l=>coversLine(w,l.id,l.product))
   const ids=editing?[]:assigned.map(l=>l.id)
-  let label=scope?.lines?tr('Feste Linien'):scopeLabel(scope)
-  if(trade==='Transport') {
-    label=staffRouteSummary(s,scope,assigned,editing)
-
-    // The badges still belong to the current trip until the load has been handed over.
-    if(!editing&&w.pendingScope!==undefined) {
-      const next=w.pendingScope
-      const after=w.pendingPlant?staffSite(s,w.pendingPlant):
-        staffRouteSummary(s,next,lines.filter(l=>next?.lines?.includes(l.id)),false,true)
-      label+='<br>'+tr('Nach der Fahrt')+' · '+after
-    }
-  }
+  const label=trade==='Transport'?staffTransportSummary(s,w,lines,assigned,editing):
+    scope?.lines?tr('Feste Linien'):scopeLabel(scope)
   return '<div class="shift-head">'+personnelFace(w,s)+'<div><div class="route-name"><b tabindex="0" data-route-tip="">'+properName(w.name)+'</b>'+(ids.length?shiftBadges(s,ids,2,'+'):'')+'</div>'+tr(trade)+' · '+
     staffSite(s,w.plantId)+'<small>'+(editing?tr('Bisher')+' · ':'')+label+'</small></div></div>'
 }

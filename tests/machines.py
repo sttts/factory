@@ -887,7 +887,7 @@ def play(engine):
         assert page.locator('#win-production .control-card').is_visible()
         assert not page.locator('#win-production .refit-result').count()
         js("openPanel('cart')")
-        assert 'Seit dem Umbau' in page.locator('#win-cart .refit-result').inner_text()
+        assert not page.locator('#win-cart .refit-result').count()
 
         # Desktop comparison, compact tab bar and keyboard/touch controls in every language.
         js("panels.replaceChildren();openPanel('press0')")
