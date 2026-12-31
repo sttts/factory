@@ -391,7 +391,8 @@ function queueButtonHelp(event,mode,delay) {
 // Decide once, before a long press or a change of target can take over a drag.
 function hasTouchDrag(e) {
   if(titleAt(e)||e.target.closest('#world,#moveHandle,.height-grip,.lab-viewport,[data-queue=move],'+
-    '.stock-track,.closing-track,.flow-chart,input,select,textarea,#soundButton,#volumeButton,#audio')) return true
+    '.stock-track,.closing-track,.flow-chart,#soundButton,#volumeButton,#audio')) return true
+  if(e.target.matches('input:not([type=checkbox],[type=radio]),select,textarea')) return true
 
   // A list that fits has no scrolling gesture. Its contents can be inspected like a row of buttons.
   for(let el=e.target;el;el=el.parentElement) {
@@ -423,9 +424,10 @@ function installButtonHelp() {
   })
 
   // Touch capture leaves e.target on the original control. Read the actual location for previews only.
-  function inspectTouch(clientX,clientY) {
+  function inspectTouch() {
     held=true
     if(touch.native) return
+    const {clientX,clientY}=touch.point
     const target=document.elementFromPoint(clientX,clientY)
     const previous=touch.target
     touch.target=target
@@ -453,8 +455,8 @@ function installButtonHelp() {
     dismissButtonHelp()
     if(e.pointerType!=='touch'||second) return
     const {pointerId:id,clientX:x,clientY:y}=e
-    touch={id,x,y,start:e.timeStamp,native:hasTouchDrag(e)}
-    if(!touch.native) touch.timer=setTimeout(()=>inspectTouch(x,y),500)
+    touch={id,x,y,start:e.timeStamp,point:e,native:hasTouchDrag(e)}
+    if(!touch.native) touch.timer=setTimeout(inspectTouch,500)
   },true)
 
   // Keep the browser's own scrolling and two-finger gestures intact.
@@ -464,9 +466,10 @@ function installButtonHelp() {
   document.addEventListener('pointermove',e=>{
     if(e.pointerType==='touch') {
       if(!touch||touch.id!==e.pointerId) return
+      touch.point=e
       if(!held&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<=10) return
       clearTimeout(touch.timer)
-      return inspectTouch(e.clientX,e.clientY)
+      return inspectTouch()
     }
 
     // Scrolling to the diamond can put another station under a stationary mouse.

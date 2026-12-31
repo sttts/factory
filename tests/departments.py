@@ -131,13 +131,21 @@ def check(engine):
                 main.tap(trial=True)
                 pos = main.bounding_box()
                 point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
+                # Drift six pixels across the split before the hold timer fires.
+                arrow = page.locator(f'header [data-department={key}]')
+                if key == 'paper':
+                    point['x'] = pos['x'] + pos['width'] - 3
                 session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [point]})
+                if key == 'paper':
+                    point['x'] += 6
+                    session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [point]})
                 page.locator('#buttonHelp').wait_for()
+                assert (arrow if key == 'paper' else main).get_attribute('aria-describedby') == 'buttonHelp'
                 assert menu.is_hidden()
                 session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
                 page.wait_for_timeout(350)
                 assert menu.is_hidden() and page.locator('#buttonHelp').is_hidden()
-                page.locator(f'header [data-department={key}]').tap()
+                arrow.tap()
                 assert menu.is_visible() and menu.get_attribute('aria-labelledby') == 'desk-' + key
                 assert page.locator('#win-' + key).is_hidden() and page.locator('#buttonHelp').is_hidden()
                 menu.locator(f'[data-destination={item}]').tap()

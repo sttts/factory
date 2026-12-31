@@ -703,6 +703,14 @@ def check(engine, width, touch):
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
 
+        def slide(origin, target):
+            for event, control in [('pointerdown', origin), ('pointermove', target)]:
+                box = control.bounding_box()
+                point = dict(pointerType='touch', isPrimary=True,
+                             clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
+                origin.dispatch_event(event, point)
+            return point
+
         def open_orders(side):
             prepare_shared_lines(page, side=side)
             js("""() => {
@@ -956,6 +964,13 @@ def check(engine, width, touch):
         all_routes = page.locator('[data-staff-all="1"]')
         paths = page.locator('[data-staff-path="1"]')
         assert all_routes.is_checked() and not paths.count()
+
+        # A checkbox can start an inspection without toggling or changing the draft.
+        bank = page.locator('header [data-panel=bank]')
+        point = slide(all_routes, bank)
+        assert bank.get_attribute('aria-describedby') == 'buttonHelp'
+        all_routes.dispatch_event('pointercancel', point)
+        assert page.locator('#buttonHelp').is_hidden() and all_routes.is_checked() and not paths.count()
         click('[data-staff-all="1"]')
         assert not all_routes.is_checked()
         assert {box.get_attribute('value') for box in paths.all()} == {'input:blank', 'input:join', 'output'}
@@ -1228,10 +1243,9 @@ def check(engine, width, touch):
             parseFloat(col.style.getPropertyValue('--stock'))>parseFloat(col.style.getPropertyValue('--point'))
         }""")
         if touch:
-            # Holding the two compact rows reveals both full-size clocks at the same positions.
-            pos = supply.bounding_box()
-            point = dict(pointerType='touch', clientX=pos['x']+8, clientY=pos['y']+12)
-            supply.dispatch_event('pointerdown', point)
+            # The strip scrolls, so start outside it to inspect both full-size clocks.
+            origin = page.locator('header [data-panel=bank]')
+            point = slide(origin, supply)
             table = page.locator('#buttonHelp .material-table')
             table.wait_for()
             assert table.locator('[data-order-by]').count() == 2
@@ -1240,7 +1254,7 @@ def check(engine, width, touch):
               return col.style.getPropertyValue('--point')===tile.style.getPropertyValue('--point')&&
                 parseFloat(getComputedStyle(col.querySelector('u'),'::after').width)===13
             }""")
-            supply.dispatch_event('pointerup', point)
+            origin.dispatch_event('pointerup', point)
             supply.tap()
         else:
             supply.locator('[data-material="1"]').click()
