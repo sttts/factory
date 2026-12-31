@@ -368,6 +368,29 @@ def check_motor_art(page):
             const rise=visor(232)-visor(152)
             if(Math.abs(rise-80*dy/dx)>3) throw Error('Cab outside 30 degree road axis '+rise)
 
+            // Both night lights must land on the painted red lenses, even on the mirrored road.
+            for(const [year,series] of Object.entries(truckSeries)) for(const [size,{rear}] of series.fleet.entries()) {
+                const t={type:1,qty:0,offset:0,motor:{size,year:+year}}
+                for(const pose of [{vx:-1},{vy:-1}]) {
+                    const zoom=3*(size===1?.9:1)
+                    function lenses(night) {
+                        ctx.resetTransform()
+                        ctx.clearRect(0,0,600,600)
+                        ctx.setTransform(3,0,0,3,300,300)
+                        local(0,0,()=>worksTruck(t,pose,rear,night))
+                        return [0,2].map(i=>{
+                            const x=300+(pose.vy?-1:1)*zoom*rear.lamps[i],y=300+zoom*rear.lamps[i+1]
+                            return ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data
+                        })
+                    }
+                    const day=lenses(0),night=lenses(1)
+                    for(const [i,[r,g,b]] of day.entries()) {
+                        if(r<100||r-g<35||r-b<35||night[i][0]<240)
+                            throw Error('Tail light misses its lens '+[year,size,i,r,g,b,night[i][0]])
+                    }
+                }
+            }
+
             // Read the full painted vehicle and its margins. WebKit occasionally
             // rounds a handful of edge channels differently on identical empty runs.
             function checkEmpty(pixels,unloaded,detail) {
