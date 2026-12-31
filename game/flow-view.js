@@ -190,17 +190,26 @@ function benchMarker(s,o,hit) {
 }
 
 // Tiny bars share the inspector's scales. The head belongs only to the vacant station.
-function miniReadings(o,smog,heat,vacant) {
+function miniReadings(o,smog,heat,vacant,bins) {
   const bars=machineReadings(o,smog,heat)
-  const h=bars.length*4+3
-  rect(-22,-h/2,44,h,gaugePalette.panel,'#fff1c8',1.25,4)
+  const h=bars.length*4+3,w=bins?59:44
+  rect(-w/2,-h/2,w,h,gaugePalette.panel,'#fff1c8',1.25,4)
   for(const [i,bar] of bars.entries()) {
     const y=i*4-h/2+2
     rect(-19,y,38,2.8,gaugePalette.track,null,0,1)
     if(bar.ratio>0) rect(-19,y,38*Math.min(1,bar.ratio),2.8,bar.color,null,0,1)
     for(let j=1;j<5;j++) line([-19+j*7.6,y,-19+j*7.6,y+2.8],gaugePalette.ticks,.8)
   }
-  if(vacant) local(32,0,vacancyHead)
+
+  // Fill upwards. Outline a blocking empty input so it remains visible at zero.
+  if(bins) for(const [out,{ratio,stop}] of bins.entries()) {
+    const x=out?21.5:-26.5,height=h-4
+    rect(x,-height/2,5,height,'#52636d',null,0,1.3)
+    if(ratio>0) rect(x,height*(.5-ratio),5,height*ratio,stop?'#ff6653':'#53e4cd',null,0,1.3)
+    if(stop&&!out) rect(x+.5,-height/2+.5,4,height-1,'#483829','#ffbf43',1.1,1)
+    else line([x,0,x+5,0],gaugePalette.ticks,.7)
+  }
+  if(vacant) local(w/2+11,0,vacancyHead)
 }
 
 function vacancyHead() {
@@ -225,6 +234,12 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
   const inspect=focusIDs.has(hit.id)||overlay==='Wartung'
   const badge=retrofitBadge(s,o,hit,inspect)
   const target={...hit,bench:null,retrofit:badge?.status}
+  const normal=!building&&!floorPlan&&!briefingFocus&&!flowFrame&&overlay==='Keine'
+  const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
+  const airView=showHeat||showSmog
+  const readings=normal||critical||badge||inspect&&!airView?floorReadings(s,o):null
+  const vacant=readings?.role.vacant
+  const badgeX=vacant?65:47
 
   // Keep the symbol clear of the flywheel and directly under the pointer as the gauges expand.
   const k=markerScale()/camera.scale
@@ -236,10 +251,8 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
     return addMarker('inspect',x,y,height,badge?230:196,10,{...target,badgeX:96},()=>{
       local(badge?-16:0,0,()=>detailedGauges(o,smog,heat))
       if(badge) local(96,0,()=>drawRetrofitBadge(badge))
-    },badge?shift-51*k:shift,bench?64:80)
+    },badge?shift-(96-badgeX)*k:shift,bench?64:80)
   }
-  const showHeat=layerEnabled('Hitze',overlay),showSmog=layerEnabled('Abluft',overlay)
-  const airView=showHeat||showSmog
   const hot=airView?showHeat:heat/sweatLevel>=smog/coughLevel
   const level=Math.max(hot?heat/sweatLevel:0,showSmog||!hot?smog/coughLevel:0)
   if(airView||overlay==='Keine'&&level>=1) {
@@ -254,17 +267,15 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.fillText(label,0,5)
     },shift)
   }
-  const normal=!building&&!floorPlan&&!briefingFocus&&!flowFrame&&overlay==='Keine'
-  if(!normal&&!critical&&!badge&&(!inspect||airView)) return
-  const status=overlay==='Wartung'&&!flowFrame&&stationData(s,o).status
-  const {vacant}=stationRole(s,o)
+  if(!readings) return
+  const status=overlay==='Wartung'&&!flowFrame&&readings.d.status
+  const {bins}=readings
 
   // Reserve room beside the bars for the warning and group nearby faults on the most worn machine.
-  const width=status?134:badge?116:critical?100:vacant?84:48
-  const badgeX=vacant?51:45
+  const width=Math.max(bins?64:48,vacant?104:0,critical?118:0,status?134:0,badge?2*(badgeX+16):0)
   const priority=critical?5-o.health/100:vacant?2:.1
   addMarker(critical?'critical':'station:'+hit.id,x,y,height,width,priority,{...target,vacant,badgeX},count=>{
-    miniReadings(o,smog,heat,vacant)
+    miniReadings(o,smog,heat,vacant,bins)
     if(badge) local(badgeX,0,()=>drawRetrofitBadge(badge))
     if(status) {
       rect(-65,-37,130,23,status==='Läuft'?'#135856':critical?'#a23222':'#193043','#fff3c9',1.45,5)
@@ -278,9 +289,9 @@ function machineGauges(s,o,x,y,height,hit,shift=0) {
       ctx.font='900 13px sans-serif'
       const label=count>1?'×'+count:'!'
       const size=count>1?26:16
-      rect(-24-size,-10,size,17,'#c52d20','#fff3c9',1.5,8)
+      rect(-32-size,-10,size,17,'#c52d20','#fff3c9',1.5,8)
       ctx.fillStyle='white'
-      ctx.fillText(label,-24-size/2,3,23)
+      ctx.fillText(label,-32-size/2,3,23)
     }
   },shift,status?54:26)
 }

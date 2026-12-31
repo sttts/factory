@@ -67,6 +67,46 @@ def play(engine):
         head = page.locator('#win-press1 .machine-head strong')
         buy = offer.locator('button[data-action^="orderRetrofit:"]')
 
+        # Sample the actual compact marker at twice its normal size, independent of map zoom and antialiasing.
+        reset()
+        stock = js("""()=>{
+            const s=state,p=s.presses[0]
+            const canvas=document.createElement('canvas')
+            const c=canvas.getContext('2d',{willReadFrequently:true})
+            c.translate(100,50)
+            c.scale(2,2)
+            const sample=()=>{
+                render(s)
+                const marker=shopMarkers.find(m=>m.hit?.id==='press0')
+                const prior=ctx
+                setup(c)
+                try { marker.paint(1) } finally { setup(prior) }
+                const rgb=(x,y)=>[...c.getImageData(100+2*x,50+2*y,1,1).data].slice(0,3)
+                return [rgb(-24,-4),rgb(24,-4),rgb(24,5)]
+            }
+            p.made=p.buffer=6
+            p.state='Ausgabe voll'
+            s.feeder.qty=20
+            const full=sample()
+            p.service=1
+            const service=sample()
+            p.service=0
+            addBuilding(s,footprint('buffer',3,2,0))
+            const rack=s.objects.find(o=>o.type==='buffer')
+            const feed=sample()
+            assignRack(s,rack,'cart')
+            const exit=sample()
+            p.state='Wartet auf Lager'
+            s.feeder.qty=0
+            return {full,service,feed,exit,empty:sample()}
+        }""")
+        teal, track, red = [83, 228, 205], [82, 99, 109], [255, 102, 83]
+        assert stock['full'] == [teal, red, red], stock
+        assert stock['service'] == [teal, teal, teal], stock
+        assert stock['feed'] == [track, red, red], stock
+        assert stock['exit'] == [teal, track, teal], stock
+        assert stock['empty'] == [[72, 56, 41], track, teal], stock
+
         # Locked technology opens a route and preserves the machine and account on return.
         reset()
         original = js('serialize(state)')
