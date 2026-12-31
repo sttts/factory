@@ -68,6 +68,15 @@ test('two extra crews pack and ship the founding product after reload without st
       if(s.lost||s.totalSales<48||!loadedMain(s)&&!s.lastBill||s.freight?.length||
         s.lines.some(l=>l.product!==id||l.crew.length!==3||l.done<24||!loads.has(l.id))) throw Error('shipping '+id)
       if(s.objects.some(o=>departments[o.type]&&!(o.health<100))) throw Error('idle shop '+id)
+
+      // An idle cart may not park where another cart has to unload, on any of the three lines.
+      if(stage) {
+        const drops=[deliveryPoint(s),...s.lines.map(l=>l.points[3])]
+        for(const point of drops) {
+          const [x,y]=cartStandby(s,point,2)
+          if(drops.some(([u,v])=>x===u&&y===v)) throw Error('occupied handover '+stage+' '+point)
+        }
+      }
       const saved=deserialize(serialize(s))
       return saved.lines.map(l=>lineMachine(saved,l.id).type).join('+')
     })

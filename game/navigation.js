@@ -1128,7 +1128,9 @@ function safeWaitingSpot(x,y,cartMap) {
 
   // A parked cart must leave a path around it, including at the mouth of a narrow aisle.
   if(cartMap?.traffic) {
-    const {costs}=cartMap,i=cell(x,y),open=[1,64,-1,-64].filter(d=>costs[i+d])
+    const {costs}=cartMap,i=cell(x,y)
+    if(cartMap.traffic.drops?.has(i)) return false
+    const open=[1,64,-1,-64].filter(d=>costs[i+d])
     if(open.length>1) {
       const connected=new Set([open[0]])
       for(const d of connected) for(const e of open) if(Math.abs(d)!==Math.abs(e)&&costs[i+d+e]) connected.add(e)
@@ -1141,6 +1143,12 @@ function safeWaitingSpot(x,y,cartMap) {
 }
 function cartStandby(s,stop,index) {
   const m=mapOf(s)
+
+  // A free approach to a packing table belongs to arriving loads on every line.
+  if(m.traffic&&!m.traffic.drops) {
+    const drops=m.traffic.drops=new Set([cell(...deliveryPoint(s))])
+    for(const l of s.lines) if(l.points?.[3]) drops.add(cell(...l.points[3]))
+  }
   return safeWaitingSpot(...stop,m)?stop:reliefPosition(m,...stop,index,true)
 }
 function reliefPosition(m,x,y,index,cart=false) {
