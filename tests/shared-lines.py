@@ -1271,7 +1271,7 @@ def check(engine, width, touch):
         assert frame.locator('.supply-band .supply-travel').count() == 1
 
         check_restock(page, click)
-        # An open draft follows new equipment without losing focus or expanding its fixed selection.
+        # A fixed path stays visible on Karl's card and stays fixed when a new machine arrives.
         js("""()=>{
             setLanguage('de')
             panels.replaceChildren()
@@ -1282,11 +1282,25 @@ def check(engine, width, touch):
             if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('side line')
             for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
             installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
-            openStaffDraft(s,'staffScope',s.workers.find(w=>w.serial===2))
+            openPanel('staffing','Transport')
         }""")
+        karl = page.locator('#win-staffing .content>section:has([data-action="staffScope:2"]) .shift-head')
+        click('[data-action="staffScope:2"]')
         click('[data-action="staffMode:lines"]')
         click('.staffScope .lane-grid input[value="1"]')
         click('[data-staff-all="1"]')
+        for key in ('input:blank', 'input:join', 'output'):
+            click(f'[data-staff-path="1"][value="{key}"]')
+        click('[data-action="applyStaff"]')
+        assert 'Nach der Fahrt · Linie 1 · Nur 1 von 4 Wegen' in karl.inner_text()
+        assert 'Lager → Stanzerei · Stahlblech' in karl.inner_text()
+        js("""()=>{
+            const s=state=deserialize(serialize(state))
+            for(let i=0;i<500&&s.workers[2].pendingScope;i++) tick(s,.1,false)
+            updateUI(true)
+        }""")
+        assert 'Nach der Fahrt' not in karl.inner_text() and 'Nur 1 von 4 Wegen' in karl.inner_text()
+        click('[data-action="staffScope:2"]')
         old_shop = page.locator('[data-staff-path="1"][value^="shop:"]').first
         old_shop.focus()
         assert old_shop.is_checked()
@@ -1296,6 +1310,17 @@ def check(engine, width, touch):
         }""")
         assert old_shop.evaluate('box=>box===document.activeElement&&box.checked')
         assert not page.locator('[data-staff-path="1"][value^="shop:"]').last.is_checked()
+        click('[data-action="cancelStaff"]')
+        assert 'Nur 1 von 5 Wegen' in karl.inner_text() and 'Stanzerei 1' in karl.inner_text()
+        click('[data-action="staffScope:2"]')
+        click('[data-staff-path="1"][value="output"]')
+        click('.staffScope .lane-grid input[value="0"]')
+        click('[data-action="applyStaff"]')
+        assert 'Hauptlinie · Alle Wege' in karl.inner_text() and 'Linie 1 · 2 von 5 Wegen' in karl.inner_text()
+        details = karl.locator('small [data-route-tip]')
+        (details.tap if touch else details.hover)()
+        assert page.locator('#route-tip').text_content().splitlines() == [
+            'Nietbank → Packtisch · Werkzeugkästen', 'Lager → Stanzerei 1 · Stahlblech']
         assert not errors, errors
         print(engine.name, width, 'OK')
 

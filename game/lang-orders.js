@@ -249,6 +249,8 @@ Teile stauen sich. Die Verpackung wartet.|Parts are piling up. Packing is waitin
 Die Fertigung wartet auf freie Wagen.|Production is waiting for a free cart.|La production attend un chariot libre.|La produzione attende un carrello libero.|Producción espera un carro libre.|製造工程は台車が空くのを待っています。|生产线正在等待空推车。
 Lädt ab|Unloading|Décharge|Scarica|Descarga|荷下ろし中|正在卸货
 Feste Linien|Fixed lines|Lignes fixes|Linee fisse|Líneas fijas|固定ライン|固定产线
+Nur 1 von {0} Wegen|Only 1 of {0} routes|1 seul trajet sur {0}|Solo 1 percorso su {0}|Solo 1 de {0} rutas|全{0}経路のうち1経路のみ|{0} 条路线中仅限 1 条
+{0} von {1} Wegen|{0} of {1} routes|{0} trajets sur {1}|{0} percorsi su {1}|{0} de {1} rutas|全{1}経路のうち{0}経路|共 {1} 条路线，已选 {0} 条
 Zum Packtisch|To packing|Vers l’emballage|All’imballaggio|Al embalaje|梱包台へ|前往包装台
 Paar|pairs|paires|paia|pares|組|对
 Transportkräfte|Handlers|Manutentionnaires|Trasportatori|Transportistas|運搬担当|搬运工

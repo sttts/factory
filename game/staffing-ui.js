@@ -37,10 +37,45 @@ function shiftBadges(s,ids,limit=2,more='…') {
   return '<span class="route-tags">'+ids.slice(0,visible).map(id=>tag([id],laneBadge(id))).join('')+
     (rest.length?tag(rest,'<b class="lane-more">'+(more==='+'?'+'+rest.length:more)+'</b>'):'')+'</span>'
 }
-function staffingHead(s,w,editing=false,ids=[]) {
-  const fixed=w.assignment?.lines
-  const label=fixed?tr('Feste Linien'):scopeLabel(w.assignment)
-  return '<div class="shift-head">'+personnelFace(w,s)+'<div><div class="route-name"><b tabindex="0" data-route-tip="">'+properName(w.name)+'</b>'+(ids.length?shiftBadges(s,ids,2,'+'):'')+'</div>'+tr(shiftTrade(w))+' · '+
+function staffPathName(path) {
+  return tr(path.from)+(path.source?' / '+tr(path.source):'')+' → '+tr(path.to)+(path.number?' '+path.number:'')
+}
+
+// Count only paths still present on the line. A fixed list never picks up new machines automatically.
+function staffPathSummary(s,line,chosen,editing) {
+  if(chosen==null) return tr('Alle Wege')
+  const paths=transportPaths(s,line)
+  const selected=paths.filter(p=>chosen.includes(p.key))
+  const count=selected.length
+  const label=count===1?tr('Nur 1 von {0} Wegen').replace('{0}',paths.length):
+    tr('{0} von {1} Wegen').replace('{0}',count).replace('{1}',paths.length)
+  const names=editing?[]:selected.map(p=>staffPathName(p)+(p.material?' · '+tr(p.material):''))
+  const tip=names.length>1?' tabindex="0" data-route-tip="'+names.join('\n')+'" aria-description="'+names.join(', ')+'"':''
+  return '<span class="staff-fixed"'+tip+'>'+label+(count===paths.length?' · '+tr('Fest'):'')+'</span>'+
+    (names.length===1?'<br><span class="staff-path">'+names[0]+'</span>':'')
+}
+function staffRouteSummary(s,scope,lines,editing,showLine=false) {
+  if(!scope?.lines) return scopeLabel(scope)
+  const paths=staffRoutePaths(s,scope)
+  return lines.map(l=>(showLine||lines.length>1?lineLabel(l.id)+' · ':'')+staffPathSummary(s,l,paths[l.id],editing)).join('<br>')
+}
+function staffingHead(s,w,editing=false,lines=shiftLines(s)) {
+  const trade=shiftTrade(w),scope=w.assignment
+  const assigned=lines.filter(l=>coversLine(w,l.id,l.product))
+  const ids=editing?[]:assigned.map(l=>l.id)
+  let label=scope?.lines?tr('Feste Linien'):scopeLabel(scope)
+  if(trade==='Transport') {
+    label=staffRouteSummary(s,scope,assigned,editing)
+
+    // The badges still belong to the current trip until the load has been handed over.
+    if(!editing&&w.pendingScope!==undefined) {
+      const next=w.pendingScope
+      const after=w.pendingPlant?staffSite(s,w.pendingPlant):
+        staffRouteSummary(s,next,lines.filter(l=>next?.lines?.includes(l.id)),false,true)
+      label+='<br>'+tr('Nach der Fahrt')+' · '+after
+    }
+  }
+  return '<div class="shift-head">'+personnelFace(w,s)+'<div><div class="route-name"><b tabindex="0" data-route-tip="">'+properName(w.name)+'</b>'+(ids.length?shiftBadges(s,ids,2,'+'):'')+'</div>'+tr(trade)+' · '+
     staffSite(s,w.plantId)+'<small>'+(editing?tr('Bisher')+' · ':'')+label+'</small></div></div>'
 }
 function driverTask(s,w) {
@@ -159,11 +194,10 @@ function shiftRoster(s,win={}) {
   const lanes=shiftLines(s)
   const page=Math.min(win.staffPage||0,Math.max(0,Math.ceil(workers.length/8)-1))
   const list=workers.slice(page*8,page*8+8).map(w=>{
-    const ids=lanes.filter(l=>coversLine(w,l.id,l.product)).map(l=>l.id)
     const role=reliefRole(s,w)
     const task=trade==='Transport'?driverNow(s,w):w.onDuty===false?staffAbsence(w):w.lineId?lineLabel(w.lineId):staffTask(s,w)||lineLabel(0)
     const here=role?.bench?dutyNote(s,w,'shift'):task+dutyNote(s,w,'shift')
-    return '<section>'+staffingHead(s,w,false,ids)+
+    return '<section>'+staffingHead(s,w,false,lanes)+
       '<div class="shift-now">'+tr('Jetzt')+'<strong>'+here+'</strong></div>'+shiftMeter(s,w)+group(button('Einsatz ändern','staffScope:'+w.serial))+'</section>'
   }).join('')
   const gaps=lanes.filter(l=>!workers.some(w=>w.onDuty!==false&&coversCrewSlot(s,w,l,trade)))
@@ -190,11 +224,11 @@ function placementStatus(s,w,gaps) {
   if(!gaps.length) return '<p class="shift-good">✓ '+tr('Alle Linien besetzt')+'</p>'
   return '<p class="shift-warning">⚠ '+tr(shiftTrade(w))+' · '+tr('Unbesetzt')+' '+gaps.map(laneBadge).join(' ')+'</p>'
 }
-function staffRouteDraft(s,scope) {
-  if(scope?.paths) return structuredClone(scope.paths)
+function staffRoutePaths(s,scope) {
+  if(!scope?.routes) return scope?.paths||{}
   const paths={}
   for(const line of shiftLines(s)) {
-    if(!scope?.routes?.[line.id]) continue
+    if(!scope.routes[line.id]) continue
     const worker={assignment:scope}
     paths[line.id]=transportPaths(s,line).filter(path=>{
       if(path.shop) return false
@@ -211,9 +245,7 @@ function selectRoutes(s,line,draft) {
   const label=(field,key,checked,name,detail)=>'<label class="staff-way'+(field==='all'?' staff-way-all':'')+'">'+
     '<input type="checkbox" data-staff-'+field+'="'+line.id+'" value="'+key+'"'+(checked?' checked':'')+'>'+
     '<span><strong>'+name+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</span></label>'
-  const row=path=>label('path',path.key,chosen.includes(path.key),
-    tr(path.from)+(path.source?' / '+tr(path.source):'')+' → '+tr(path.to)+(path.number?' '+path.number:''),
-    path.material&&tr(path.material))
+  const row=path=>label('path',path.key,chosen.includes(path.key),staffPathName(path),path.material&&tr(path.material))
   let details=''
   if(!all) {
     const paths=transportPaths(s,line)
@@ -284,7 +316,7 @@ function openStaffDraft(s,command,w,source) {
   if(!w) return
   const scope=w.pendingScope!==undefined?w.pendingScope:w.assignment
   const draft={serial:w.serial,mode:scope?.lines?'lines':scope?'product':'all',ids:scope?.lines?.slice()||[],
-    product:scope?.product??s.product,open:false,paths:shiftTrade(w)==='Transport'?staffRouteDraft(s,scope):null}
+    product:scope?.product??s.product,open:false,paths:shiftTrade(w)==='Transport'?structuredClone(staffRoutePaths(s,scope)):null}
   if(command==='staffTransfer') {
     draft.mode='all'
     draft.plant=managementSites(s).find(id=>id!==(w.plantId||0))

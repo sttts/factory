@@ -164,6 +164,9 @@
 .shift-head .mug { width:56px; height:60px; object-fit:cover; margin:0; flex:none }
 .shift-head b { font-size:18px }
 .shift-head small { display:block; color:#075952; margin-top:3px }
+.staff-fixed { color:#8b4a0f }
+.staff-path { color:#20374a; font-weight:500 }
+.shift-head small [data-route-tip] { cursor:help; text-decoration:underline dotted #8b4a0f; text-underline-offset:3px; user-select:none }
 .staffing .content>section { background:#fffbee; padding:8px; border:1px solid #97714c; border-radius:6px; margin-block:7px }
 .staffing .content small { font-size:12px }
 .shift-meter { display:flex; height:9px; border:1px solid var(--ink); margin:4px 0 8px; border-radius:3px; overflow:hidden }
