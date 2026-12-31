@@ -215,6 +215,7 @@ function problemCauses(s,capacity) {
       })
       if(part) return partCause(part)
     }
+    if(!needs&&p.state==='Zulieferer wartet auf Geld') return
     const reason=pressStop(s,p,i)
     if(reason) {
       if(reason.endsWith('Pause')||reason.endsWith('Schichtfrei')) return
@@ -935,15 +936,19 @@ function rankProblems(s,causes,main) {
   return ranked
 }
 
+// Waiting for an already active handover can cost time without requiring an intervention.
+function actionableFault(root) {
+  return root.level==='fault'&&root.kind!=='service'&&(root.kind!=='resupply'||
+    ['Wartet auf freien Weg','Fahrer fehlt','Lager · unbesetzt'].includes(root.reason))
+}
+
 function productionDiagnosis(s) {
   const main=mainCapacity(s)
   const causes=problemCauses(s,main)
-  // Servicing an otherwise productive machine is a measured loss. The mechanic is already on it.
-  const alerts=new Map([...causes].filter(([,root])=>root.kind!=='service'))
-  const ranked=rankProblems(s,alerts,main)
+  const ranked=rankProblems(s,new Map([...causes].filter(([,root])=>root.kind!=='service')),main)
 
   // Existing staff briefings and the production strip only describe current stoppages.
-  let primary=ranked.find(r=>r.level==='fault')
+  let primary=ranked.find(actionableFault)
   if(primary?.kind==='overload') primary={...primary,kind:'busy'}
   if(primary?.kind==='traffic') primary={...primary,kind:'road'}
   const line=primary?primary.line:!s.job?s.lines.find(l=>l.remaining):undefined

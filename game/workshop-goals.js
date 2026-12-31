@@ -242,12 +242,13 @@ function makingWorkshopProduct(s) {
 // Use the diagnosis for this line only. A manually chosen pace setter is not proof of a bottleneck.
 function workshopLimit(s,graph) {
   if(!makingWorkshopProduct(s)) return {}
-  const root=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0))
+  const root=productionDiagnosis(s).ranked.find(r=>actionableFault(r)&&r.lines.has(0))
   if(root) return {stage:root.stage,root}
 
   // A measured loss supersedes the older stock-only fallback used for investment quotes.
   const g=graph||measuredLine(s,null)
-  if(!g.estimated) return {stage:constraintStage(g)}
+  const stageObserved=constraintStage(g)
+  if(!g.estimated&&stageKeys.includes(stageObserved)) return {stage:stageObserved}
   const stage=monthlyPace(s)
   if(stage||s.runout||!workshopCartDelay(s)) return {stage}
 
@@ -514,7 +515,7 @@ function packingSignal(s) {
 function outputReading(s,eligible) {
   const founder=tr(products[s.foundingProduct??0].name)
   if(!eligible) return {proof:'',text:tr('Zum Ziel zählen nur {0} von der Hauptlinie.').replace('{0}',founder)}
-  const fault=productionDiagnosis(s).ranked.find(r=>r.level==='fault'&&r.lines.has(0)&&!['busy','overload'].includes(r.kind))
+  const fault=productionDiagnosis(s).ranked.find(r=>actionableFault(r)&&r.lines.has(0)&&!['busy','overload'].includes(r.kind))
   if(fault) return {proof:row('Jetzt',fault.reason),text:remedyFor(s,fault.reason)?.tip||fault.reason}
   if(outputMonth(s).onPace) return {proof:'<small>'+tr('Das Tempo der letzten 30 Tage reicht aus. Halte es über 90 Tage.')+'</small>'}
   const signal=packingSignal(s)

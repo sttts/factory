@@ -560,7 +560,7 @@ function deskPageBody(s,win) {
       review.index=Math.max(0,review.rows.findIndex(r=>r.key===selected))
       review.stamp=problemSecond(s.time)
     }
-    const live=current&&(pressureHistory.get(s)||readPressure(s)).ranked.some(r=>r.level==='fault'&&r.lines.has(win.scope))
+    const live=current&&(pressureHistory.get(s)||readPressure(s)).ranked.some(r=>actionableFault(r)&&r.lines.has(win.scope))
     const head='<div class="desk-interval'+(live?' fault':'')+'">'+floorPeriod(current,true,true)+'</div>'
 
     // A direct link from a conversation or a machine identifies one specific observation.
@@ -630,7 +630,7 @@ function stationBreakdown(s,d,tab) {
   if(tab==='staff') return worker?timeStrip(codes,'Arbeitszeit'):''
   const root=floorReview(s,d.o).find(r=>r.role!=='cause'&&r.scene.product===(d.product??s.product))
   const back=root?button(tr('Zeitverlust der Linie')+' · '+tr(reviewSubject(s,root.scene))+' · '+deskDays(root.time),
-    'deskCause:'+(d.line?.id||0)+'/'+root.scene.id):''
+    'deskCause:'+(d.line?.id||0)+'/'+root.scene.id+'/month/'+root.scene.cause+'/'+root.scene.product):''
   if(tab==='improve') return root?'<div class="desk-warning">'+paragraph('Ein Ausbau hier behebt diesen Engpass nicht.')+back+'</div>':''
   return timeStrip(codes,'Betrieb')+back
 }

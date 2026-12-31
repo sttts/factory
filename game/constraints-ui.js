@@ -17,7 +17,7 @@ function readPressure(s) {
 }
 
 function productionItem(s,report=readPressure(s)) {
-  const issues=report.ranked.filter(r=>r.level!=='opportunity')
+  const issues=report.ranked.filter(r=>r.level==='risk'||actionableFault(r))
   const root=issues[0],count=issues.length
   const tool=$('#tools [data-tool=constraints]')
   if(tool) {

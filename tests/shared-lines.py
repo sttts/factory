@@ -251,9 +251,16 @@ def check_meter(page, click):
     js("panels.replaceChildren();openStation(state,state.presses[1])")
     link = page.locator('#win-press1 [data-action^="deskCause:"]')
     link.evaluate("a=>{const fold=a.closest('details');if(fold)fold.open=true}")
+    _, cause, period, kind, product = link.get_attribute('data-action').split('/')
+    assert period == 'month'
     click('#win-press1 [data-action^="deskCause:"]')
     report = page.locator('#win-constraints')
-    assert report.locator('.meter-speaker strong').inner_text().startswith('Abkantbank')
+    assert report.evaluate('w=>w.review?.linked') == f'{cause}/{kind}/{product}'
+    assert report.evaluate("""w=>{
+        const row=w.review.rows[w.review.index]
+        const target=meterCause(state,w.meterGraph,row.scene)
+        return target&&w.querySelector('.meter-note').dataset.key===target.key
+    }""")
     assert report.locator('.bottleneck.line-pace strong').inner_text() == 'Teilewagen'
     click('#win-constraints .meter-result button')
     assert report.locator('.meter-speaker strong').inner_text().startswith('Teilewagen')

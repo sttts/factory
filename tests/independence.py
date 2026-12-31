@@ -276,7 +276,11 @@ def play(browser, width, out):
         const s=state
         s.workshopPacks=Array.from({length:68},(_,i)=>s.time-68+i)
         const now=problemSecond(s.time)
-        s.problemHistory={tick:now,rows:[],scenes:[{start:now-16,end:now,id:'cart',product:s.product,cause:'busy',places:[]}]}
+        const key=meterLine(s.job)+'cart:'
+        // Production and packing waited together with a complete load available.
+        for(const row of s.lineMeters.days.filter(r=>r.day<=now).slice(-70)) {
+            Object.assign(row.values,{[key+'pickup']:1,[key+'both']:1})
+        }
         updateUI(true)
     }""")
     # No primary action is prescribed. Each idea explains a trade-off before navigation.
@@ -398,6 +402,7 @@ def play(browser, width, out):
     assert issues.evaluate('w=>w.scope===0 && w.days===90')
     assert issues.locator('.meter-map').is_visible()
     press(issues.locator('[data-action="floorPeriod:live"]'))
+    press(issues.locator('.meter-remedy > summary'))
     assert estimate in issues.inner_text(), issues.inner_text()
     recommendation = issues.locator('.fix-option.best button')
     assert recommendation.get_attribute('data-action') == action
@@ -406,6 +411,7 @@ def play(browser, width, out):
     press(issues.locator('[data-action="floorPeriod:month"]'))
     assert issues.locator('.meter-map').is_visible() and not recommendation.count()
     press(issues.locator('[data-action="floorPeriod:live"]'))
+    press(issues.locator('.meter-remedy > summary'))
     assert estimate in issues.inner_text() and recommendation.get_attribute('data-action') == action
     press(recommendation)
     assert station.locator('.retrofit-offer').is_visible()

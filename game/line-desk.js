@@ -87,7 +87,9 @@ function meterHilde(s,g,n,lesson='') {
   if(n.loss&&!(cart&&n.duration('road'))&&reason!=='Am Limit')
     loss('local',tr(reason),n.loss.time,n.observed)
   const root=n.liveCause
-  const actions=root?remedyPanel(s,root)+(root.kind==='equipment'?group(pressureActions(s,root)):'')+problemEvidence(s,root):''
+  const stationAction=root&&(root.kind==='equipment'||isFinisher(root.target?.type))?group(pressureActions(s,root)):''
+  const quiet=g.upgrade&&n===g.pace?'<section class="fix-options">'+retrofitRemedy(g.upgrade.q,true)+'</section>':''
+  const actions=root?remedyPanel(s,root)+stationAction+problemEvidence(s,root):quiet
   const details=actions?'<details class="meter-remedy" data-fold="meter-remedy"><summary>'+tr('Details')+
     '</summary>'+actions+'</details>':''
   const evidence=(cart?['out','local','in']:['in','local','out']).flatMap(kind=>rows[kind]).join('')
@@ -112,9 +114,12 @@ function lineSheet(s,win,linked) {
   const report=pressureHistory.get(s)||readPressure(s)
   const g=win.meterGraph=measuredLine(s,line,win.days,win.review?.rows,report.causes)
   const ranked=report.ranked.filter(r=>r.lines.has(win.scope))
-  if(!win.days) for(const root of ranked) {
-    const n=meterRoot(s,g,root)
-    if(n&&(!n.liveCause||n.loss?.scene.id===root.id||root.id===win.problemId)) n.liveCause=root
+  if(!win.days) {
+    for(const root of ranked) {
+      const n=meterRoot(s,g,root)
+      if(n&&(!n.liveCause||n.loss?.scene.id===root.id||root.id===win.problemId)) n.liveCause=root
+    }
+    if(!line&&!ranked.some(actionableFault)) g.upgrade=throughputUpgrade(s,monthlyPace(s))
   }
   const measured=history.measure(win.days||MONTH),monthly=measured.monthly!==undefined
   const coverage=tr('Beobachtet')+' · '+meterNumber(measured.days)+' / '+(win.days||MONTH)+' '+tr('Tage')

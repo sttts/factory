@@ -149,7 +149,11 @@ def check(engine):
         reset()
         page.locator('[data-tool=constraints]').click()
         cause = js("productionDiagnosis(state).ranked.find(o=>o.reason==='Abgase').id")
-        act('problem:'+cause, '#win-constraints').click()
+        issues = page.locator('#win-constraints')
+        issues.locator('[data-action="floorPeriod:live"]').click()
+        issues.locator('[data-action="meterPick:cause"]').click()
+        assert issues.evaluate('w=>w.leadId') == cause
+        issues.locator('.meter-remedy > summary').click()
         page.locator('[data-action^="remedy:view:exhaust:"]').click()
         act('ductQuote').click()
         assert draft() == reference
