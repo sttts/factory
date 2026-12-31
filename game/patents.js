@@ -105,7 +105,7 @@ function rivalEfficiency(s,id) {
 }
 
 // Variants for the same stage do not stack. The original process remains usable after expiry.
-const patentStages={pack:[9,16],lift:[10,18],press:[11,13,hydraulicTech],travel:[12,14,17],parts:[15]}
+const patentStages={pack:[9,16],lift:[10,18],press:[11,13,hydraulicTech],travel:[12,14,17,...cartProjects.keys()],parts:[15]}
 function patentSpeed(s,stage,type) {
   if(!s.patents) return 1
   if(type&&patentActive(s,'m'+type)||patentStages[stage].some(id=>patentActive(s,'t'+id))) return 1.15
@@ -115,7 +115,6 @@ function applyPatentSpeeds(s) {
   if(!s.patents) return
   s.output*=patentSpeed(s,'press','press')
   s.packSpeed*=patentSpeed(s,'pack','bench')
-  s.travel*=patentSpeed(s,'travel')
 }
 
 function patentAuthor(w) {

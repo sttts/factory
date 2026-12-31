@@ -32,6 +32,7 @@ for(const [i,t] of cartStages.entries()) {
   t.handling=i?1.15:1
   if(i) improvements[t.id]=[t.name,t.year,t.cost,t.months,cartStages[i-1].id??0,t.effect]
 }
+const cartProjects=new Map(cartStages.slice(1).map(stage=>[stage.id,stage]))
 function cartStage(s) {
   const known=s.network?.upgrades
   if(Array.isArray(known)) for(let i=cartStages.length-1;i>0;i--) if(known.includes(cartStages[i].id)) return cartStages[i]
@@ -82,7 +83,7 @@ function grantTechnology(s,id) {
   const product=techProduct(id)
   if(product===null) {
     s.network.upgrades.push(id)
-    if(cartStages.some(t=>t.id===id)) {
+    if(cartProjects.has(id)) {
       for(const product of measuredProducts(s)) resetProductPace(s,product)
       for(const l of s.lines) resetThroughput(s,{lineId:l.id})
       s.revision++
@@ -515,7 +516,7 @@ function liftTripSpeed(s) {
   return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
 }
 function cartTravelBoost(s) {
-  return cartStage(s).speed/100*(hasTech(s,14)?1.15:1)
+  return cartStage(s).speed/100*(hasTech(s,14)?1.15:1)*patentSpeed(s,'travel')
 }
 function applyUpgrades(s) {
   s.packSpeed*=conveyorRate(s)

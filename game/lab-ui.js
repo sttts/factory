@@ -118,7 +118,7 @@ function labList(s,b) {
 
 function labProject(s,id,quote) {
   const {name,outcome,year,sector,product}=labIndex[id]
-  const stage=cartStages.find(t=>t.id===id)
+  const stage=cartProjects.get(id)
   const specs=stage?'<small>'+tr('Wagen pro Transportkraft')+' · '+stage.count+'<br>'+
     tr('Je Wagen')+' · '+stage.units+' '+tr('Material')+' / '+stage.sets+' '+tr('Paar')+'<br>'+
     tr('Tempo')+' · '+stage.speed+' %</small>':''

@@ -33,6 +33,29 @@ test('seven successive process projects increase movement, packing sets and hand
     '24/12/210/1','12/6/240/3','12/6/300/6','12/6/400/12'])
 })
 
+test('each vehicle patent speeds up every cart once until expiry, including the shared route estimate',()=>{
+  const results=model(`
+    cartStages.slice(1).map(stage=>{
+      const s=startShift(null,0,112350),driver=s.workers[2]
+      grantTechnology(s,stage.id)
+      s.month=patentReview
+      const speeds=()=>{
+        updateSpeed(s)
+        return [s.travel,cartWalkingPace(s,driver),cartTravelBoost(s)]
+      }
+      const base=speeds()
+      s.patents={cases:{[patentKey(stage.id)]:{filed:0}}}
+      const single=speeds()
+      s.patents.cases.t12={filed:0}
+      const both=speeds()
+      s.month+=patentTerm
+      const expired=speeds()
+      return base.every((v,i)=>Math.abs(single[i]/v-1.15)<1e-8&&both[i]===single[i]&&expired[i]===v)
+    })
+  `)
+  assert.deepEqual([...results],Array(7).fill(true))
+})
+
 test('one trip reserves 24 sheets, unloads 12, 8 and 4 and records only one journey across reloads',()=>{
   const results=model(`
     let s=startShift(null,1,112350)
