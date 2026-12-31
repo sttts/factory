@@ -814,7 +814,7 @@ def check(engine, width, touch):
         assert not book.locator('[data-action^="chooseLane:"]').count()
         assert js('state.orderQueue[0].routeLine==null')
 
-        # Both lots share the same handover day. Neither button may hide behind the other.
+        # Forecast the release after the last unit is packed, before the shipment leaves.
         open_orders(2)
         js("""()=>{
             const s=state,l=s.lines[0]
@@ -832,7 +832,16 @@ def check(engine, width, touch):
             updateUI(true)
         }""")
         assert js("$('#counter').deal.lots[1].race.load===1453")
-        assert js("$('#counter').deal.lots.at(-1).race.start===1453")
+        assert js("$('#counter').deal.lots.at(-1).race.start===1440")
+
+        # A signed release at the next month aligns the two dates. Both buttons must stay usable.
+        js("""()=>{
+            state.time=state.month*MONTH+17
+            state.floorLog.at=problemSecond(state.time)
+            state.orderQueue[0].release=state.month+1
+            updateUI(true)
+        }""")
+        assert js("$('#counter').deal.lots[1].race.load===1470 && $('#counter').deal.lots.at(-1).race.start===1470")
         lane = cards.nth(1)
         photo('handover')
         for card in (lane, cards.last):
