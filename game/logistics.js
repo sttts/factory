@@ -310,7 +310,7 @@ function starterPallet(s,p) {
 function starterShopLoad(s,o,product) {
   const feed=shopMaterials[o.type]
   if(feed?.[0]!==product||o.buildUntil>s.time||inputLoad(s,-cell(o.x,o.y),'blank')) return 0
-  return Math.min(cartStage(s).units,Math.ceil(partsTarget(s,o.type)/feed[1]))
+  return Math.min(cartStage(s).units,shopInputLimit(s,o)-Number(!!o.cuts),Math.ceil(partsTarget(s,o.type)/feed[1]))
 }
 
 function receiveBlanks(s,p) {

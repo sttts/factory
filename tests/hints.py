@@ -22,6 +22,9 @@ def check_build_help(browser, touch):
         state.network.upgrades.push(9,10,11)
         updateUI(true)
     }""")
+    if touch:
+        # Wider font metrics must not push the illustrated note over the tile it explains.
+        page.add_style_tag(content='#buttonHelp:has(> figure[data-part=buffer]) { letter-spacing:1.5px }')
     key = page.locator('#planner [data-hint=recall]').first
     artwork = 'el=>[getComputedStyle(el).backgroundImage,el.innerText,el.style.cssText]'
 
@@ -33,7 +36,13 @@ def check_build_help(browser, touch):
             tile.tap(trial=True)
             box = tile.bounding_box()
             point = dict(pointerType='touch', clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
-            tile.dispatch_event('pointerdown', point)
+            # A short screen scrolls the catalogue. Start on the header and slide in to inspect.
+            origin = page.locator('#gameMenu') if page.viewport_size['height'] <= 640 else tile
+            start = origin.bounding_box()
+            origin.dispatch_event('pointerdown', dict(pointerType='touch', isPrimary=True,
+                                                     clientX=start['x']+start['width']/2, clientY=start['y']+start['height']/2))
+            if origin is not tile:
+                origin.dispatch_event('pointermove', point)
         else:
             tile.hover()
         preview = page.locator(f'#buttonHelp figure[data-part={kind}]')
@@ -47,9 +56,11 @@ def check_build_help(browser, touch):
               (r.right<=tile.left || r.left>=tile.right || r.bottom<=tile.top || r.top>=tile.bottom) &&
               caption.top>=photo.top+el.clientTop && caption.bottom<=photo.bottom-el.clientTop
         }"""), (kind, page.viewport_size)
+        shown = preview.evaluate(artwork)
         if touch:
-            tile.dispatch_event('pointerup', point)
-        return tile, preview, preview.evaluate(artwork)
+            origin.dispatch_event('pointerup', point)
+            assert preview.is_hidden()
+        return tile, preview, shown
 
     press(page.locator('#planToggle'), touch=touch)
     for kind in ['crane', 'dock', 'buffer', 'path', 'conveyor', 'store', 'spares']:
@@ -61,6 +72,10 @@ def check_build_help(browser, touch):
         tile, preview, shown = preview_part(kind)
         press(tile, touch=touch)
         preview.wait_for(state='detached')
+        if kind == 'buffer':
+            menu = page.locator('#rackPortMenu')
+            assert menu.locator('button').all_inner_texts() == ['Eingang', 'Ausgang']
+            press(menu.locator('[data-port=in]'), touch=touch)
         image = page.locator(f'#coach figure[data-part={kind}]')
         if not touch and kind == 'crane':
             key.hover()

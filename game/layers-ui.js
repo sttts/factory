@@ -88,6 +88,8 @@ function installLayerMenu() {
     layerPreview=null
     sceneDirty=true
   }
+  layerMenu.addEventListener('inspectover',layerMenu.onmousemove)
+  layerMenu.addEventListener('inspectout',layerMenu.onmouseout)
   layerMenu.onclick=e=>{
     const b=e.target.closest('button')
     if(!b||decisionDesk.open) return

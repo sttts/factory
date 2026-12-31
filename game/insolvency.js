@@ -258,6 +258,7 @@ function bindLastEdition(win) {
   if(!track) return
   const r=win.closing
   showClosingComparison(win)
+  if(!track.onpointermove) track.addEventListener('inspectmove',e=>track.onpointermove(e))
   track.onpointerdown=track.onpointermove=e=>{
     if(e.type==='pointerdown') track.setPointerCapture(e.pointerId)
     const bounds=track.getBoundingClientRect()

@@ -800,9 +800,11 @@ function validateState(s,fail) {
   if(![...s.objects,...s.presses].every(measured)||s.gauge&&!['pack','cart','lift'].every(k=>measured(s.gauge[k]))) fail()
   if(s.productionMode!==undefined&&(!Object.hasOwn(productionModes,s.productionMode)||s.productionMode==='jit'&&!hasTech(s,jitTech))) fail()
   for(const id of [s.paceStation,s.constraint]) if(id&&!stageKeys.includes(id)) fail()
+  for(const rack of s.objects) if(rack.type==='buffer'&&rack.port!==undefined&&!['in','out'].includes(rack.port)) fail()
   for(const rack of s.objects) if(rack.type==='buffer'&&rack.station!=null&&
       !stageKeys.includes(rack.station)&&!/^line-\d+$/.test(rack.station)&&
-      !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))) fail()
+      !(rack.station.startsWith('part-')&&Object.hasOwn(departments,rack.station.slice(5)))&&
+      !(/^in-[1-9]\d*$/.test(rack.station)&&+rack.station.slice(3)<=s.assetSerial)) fail()
   if(s.reorderProduct!=null&&!product(s.reorderProduct)) fail()
   if(s.researchGoal!==undefined&&!technique(s.researchGoal)) fail()
   if(s.research) {

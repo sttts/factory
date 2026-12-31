@@ -310,6 +310,8 @@ Drei zusätzliche Kräfte nötig|Three more workers needed|Trois personnes de pl
 registerLocale(`
 Belegung|Occupancy|Occupation|Occupazione|Ocupación|使用状況|占用
 Puffer vor|Buffer before|Réserve en amont de|Scorta a monte di|Reserva antes de|手前のバッファ|缓冲区下游
+Ausgang|Output|Sortie|Uscita|Salida|出力|出料
+Anschluss|Connection|Raccordement|Collegamento|Conexión|接続|连接
 Gesamtbestand an der Station|Total at station|Total au poste|Totale alla postazione|Total en la estación|工程内の合計在庫|工位总库存
 Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.|Not connected. The handover point must be within four walkable tiles.|Pas de liaison. Le point de transfert doit être accessible en quatre cases au plus.|Nessun collegamento. Il punto di consegna deve distare al massimo quattro caselle percorribili.|Sin conexión. El punto de entrega debe estar a cuatro casillas transitables como máximo.|未接続。受け渡し地点まで歩いて4マス以内に設置してください。|未连接。步行至交接点的距离不能超过 4 格。
 Erst leeren lassen, dann umwidmen oder verkaufen.|Let the rack empty before reassigning or selling it.|Attends que le rayonnage soit vide pour le réaffecter ou le vendre.|Aspetta che lo scaffale si svuoti prima di riassegnarlo o venderlo.|Espera a que se vacíe antes de reasignarlo o venderlo.|空になってから用途変更または売却してください。|待货架清空后再改作他用或出售。

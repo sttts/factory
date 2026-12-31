@@ -636,7 +636,7 @@ function lineDiagram(s,line,days,observations) {
       const name=departments[type][0]
       const node=stage(name,parents,key,w?MONTH*departmentRate(s,o,w):0,inventory(key+':stock',partsTarget(s,type),count),
         {machine:o,focus:'part:'+type,number:machines.length>1?i+1:null,shared:true,ticks:count,busy:meter(key+':busy',count),
-          transit:inventory(key+':ride',cartStage(s).units,count),input:inventory(key+':raw',cartStage(s).units+refillAt,count),outputName:departments[type][3],inputName:input?departments[input][3]:parents[0].name,
+          transit:inventory(key+':ride',cartStage(s).units,count),input:inventory(key+':raw',shopInputLimit(s,o),count),outputName:departments[type][3],inputName:input?departments[input][3]:parents[0].name,
           cuts:shopMaterials[type]?.[1],assigned:partLists[p].includes(type)?rate(k+'from:'+o.assetId):undefined})
       const depth=recipe.workshop.stages.find(r=>r.type===type).depth
       sources[depth]??=[]

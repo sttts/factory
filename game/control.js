@@ -434,6 +434,7 @@ function registerLineControl(windows) {
     placeMeterNote(win)
   }
   windows.addEventListener('pointerover',preview)
+  windows.addEventListener('inspectover',preview)
   windows.addEventListener('focusin',preview)
   windows.addEventListener('change',e=>{
     if(e.target.matches('.control-select')) controlCommand(state,e.target.closest('.window'),e.target.dataset.field+'/'+e.target.value)
@@ -442,8 +443,8 @@ function registerLineControl(windows) {
     const input=e.target
     if(!input.matches('.instruments .course input')) return
     const win=input.closest('.window')
-    if(e.type==='pointermove') {
-      if(e.pointerType!=='mouse'||e.buttons) return
+    if(e.type!=='input') {
+      if(e.pointerType&&e.pointerType!=='mouse'||e.buttons) return
       const box=input.getBoundingClientRect()
       input.value=Math.round(11*(e.clientX-box.left-8)/(box.width-16))
     }
@@ -451,8 +452,9 @@ function registerLineControl(windows) {
     drawLineHistory(win)
   }
   windows.addEventListener('pointermove',inspect)
-  windows.addEventListener('pointerout',e=>{
-    if(e.pointerType!=='mouse'||!e.target.matches('.instruments .course input')||e.buttons) return
+  windows.addEventListener('inspectmove',inspect)
+  for(const event of ['pointerout','inspectout']) windows.addEventListener(event,e=>{
+    if(e.pointerType&&e.pointerType!=='mouse'||!e.target.matches('.instruments .course input')||e.buttons) return
     const win=e.target.closest('.window')
     delete win.historyIndex
     e.target.value=11

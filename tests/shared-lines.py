@@ -703,6 +703,14 @@ def check(engine, width, touch):
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
 
+        def slide(origin, target):
+            for event, control in [('pointerdown', origin), ('pointermove', target)]:
+                box = control.bounding_box()
+                point = dict(pointerType='touch', isPrimary=True,
+                             clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
+                origin.dispatch_event(event, point)
+            return point
+
         def open_orders(side):
             prepare_shared_lines(page, side=side)
             js("""() => {
@@ -956,6 +964,13 @@ def check(engine, width, touch):
         all_routes = page.locator('[data-staff-all="1"]')
         paths = page.locator('[data-staff-path="1"]')
         assert all_routes.is_checked() and not paths.count()
+
+        # A checkbox can start an inspection without toggling or changing the draft.
+        bank = page.locator('header [data-panel=bank]')
+        point = slide(all_routes, bank)
+        assert bank.get_attribute('aria-describedby') == 'buttonHelp'
+        all_routes.dispatch_event('pointercancel', point)
+        assert page.locator('#buttonHelp').is_hidden() and all_routes.is_checked() and not paths.count()
         click('[data-staff-all="1"]')
         assert not all_routes.is_checked()
         assert {box.get_attribute('value') for box in paths.all()} == {'input:blank', 'input:join', 'output'}
@@ -1228,10 +1243,9 @@ def check(engine, width, touch):
             parseFloat(col.style.getPropertyValue('--stock'))>parseFloat(col.style.getPropertyValue('--point'))
         }""")
         if touch:
-            # Holding the two compact rows reveals both full-size clocks at the same positions.
-            pos = supply.bounding_box()
-            point = dict(pointerType='touch', clientX=pos['x']+8, clientY=pos['y']+12)
-            supply.dispatch_event('pointerdown', point)
+            # The strip scrolls, so start outside it to inspect both full-size clocks.
+            origin = page.locator('header [data-panel=bank]')
+            point = slide(origin, supply)
             table = page.locator('#buttonHelp .material-table')
             table.wait_for()
             assert table.locator('[data-order-by]').count() == 2
@@ -1240,7 +1254,7 @@ def check(engine, width, touch):
               return col.style.getPropertyValue('--point')===tile.style.getPropertyValue('--point')&&
                 parseFloat(getComputedStyle(col.querySelector('u'),'::after').width)===13
             }""")
-            supply.dispatch_event('pointerup', point)
+            origin.dispatch_event('pointerup', point)
             supply.tap()
         else:
             supply.locator('[data-material="1"]').click()
@@ -1271,7 +1285,7 @@ def check(engine, width, touch):
         assert frame.locator('.supply-band .supply-travel').count() == 1
 
         check_restock(page, click)
-        # An open draft follows new equipment without losing focus or expanding its fixed selection.
+        # A fixed path stays visible on Karl's card and stays fixed when a new machine arrives.
         js("""()=>{
             setLanguage('de')
             panels.replaceChildren()
@@ -1282,11 +1296,25 @@ def check(engine, width, touch):
             if(!orderRemodel(s,parallelPlan(s,1).plan)) throw Error('side line')
             for(let i=0;i<200&&s.remodel;i++) tick(s,.1,false)
             installBuilding(s,remedySite(s,'stamp','',[8,7]).cells[0])
-            openStaffDraft(s,'staffScope',s.workers.find(w=>w.serial===2))
+            openPanel('staffing','Transport')
         }""")
+        karl = page.locator('#win-staffing .content>section:has([data-action="staffScope:2"]) .shift-head')
+        click('[data-action="staffScope:2"]')
         click('[data-action="staffMode:lines"]')
         click('.staffScope .lane-grid input[value="1"]')
         click('[data-staff-all="1"]')
+        for key in ('input:blank', 'input:join', 'output'):
+            click(f'[data-staff-path="1"][value="{key}"]')
+        click('[data-action="applyStaff"]')
+        assert 'Nach der Fahrt · Linie 1 · Nur 1 von 4 Wegen' in karl.inner_text()
+        assert 'Lager → Stanzerei · Stahlblech' in karl.inner_text()
+        js("""()=>{
+            const s=state=deserialize(serialize(state))
+            for(let i=0;i<500&&s.workers[2].pendingScope;i++) tick(s,.1,false)
+            updateUI(true)
+        }""")
+        assert 'Nach der Fahrt' not in karl.inner_text() and 'Nur 1 von 4 Wegen' in karl.inner_text()
+        click('[data-action="staffScope:2"]')
         old_shop = page.locator('[data-staff-path="1"][value^="shop:"]').first
         old_shop.focus()
         assert old_shop.is_checked()
@@ -1296,6 +1324,37 @@ def check(engine, width, touch):
         }""")
         assert old_shop.evaluate('box=>box===document.activeElement&&box.checked')
         assert not page.locator('[data-staff-path="1"][value^="shop:"]').last.is_checked()
+        click('[data-action="cancelStaff"]')
+        assert 'Nur 1 von 5 Wegen' in karl.inner_text() and 'Stanzerei 1' in karl.inner_text()
+        click('[data-action="staffScope:2"]')
+        click('[data-staff-path="1"][value="output"]')
+        click('.staffScope .lane-grid input[value="0"]')
+        click('[data-action="applyStaff"]')
+        assert 'Hauptlinie · Alle Wege' in karl.inner_text() and 'Linie 1 · 2 von 5 Wegen' in karl.inner_text()
+        details = karl.locator('small [data-route-tip]')
+        (details.tap if touch else details.hover)()
+        assert page.locator('#route-tip').text_content().splitlines() == [
+            'Nietbank → Packtisch · Werkzeugkästen', 'Lager → Stanzerei 1 · Stahlblech']
+        details.focus()
+        js("state.workers[2].assignment.paths[1]=['input:blank','output'];updateUI(true)")
+        assert details.evaluate('el=>el===document.activeElement')
+        assert page.locator('#route-tip').text_content().splitlines() == [
+            'Lager → Abkantbank · Stahlblech', 'Nietbank → Packtisch · Werkzeugkästen']
+
+        # A long fixed list cannot rely on scrolling a pointer-transparent preview.
+        if touch:
+            page.set_viewport_size({'width': 568, 'height': 320})
+            js("""()=>{
+                for(let i=0;i<8;i++) installBuilding(state,remedySite(state,'stamp','',[8,7]).cells[0])
+                state.workers[2].assignment.paths[1]=transportPaths(state,state.lines[0]).map(p=>p.key)
+                updateUI(true)
+            }""")
+            details.tap()
+            tip = page.locator('#route-tip')
+            names = tip.text_content().splitlines()
+            total = len(details.get_attribute('data-route-tip').splitlines())
+            assert names[-1] == f'… +{total - len(names) + 1} · Einsatz ändern'
+            assert tip.evaluate('e=>e.scrollHeight<=e.clientHeight && e.getBoundingClientRect().bottom<=innerHeight')
         assert not errors, errors
         print(engine.name, width, 'OK')
 

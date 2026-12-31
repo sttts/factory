@@ -30,12 +30,19 @@
 .station-role.vacant { color:#9a3016 }
 .machine-gauges {
   display:grid; grid-template-columns:minmax(0,max-content) minmax(48px,1fr) max-content; align-items:center;
-  column-gap:10px; padding:4px 9px; border:2px solid; border-radius:7px;
+  column-gap:10px; padding:4px var(--inset,9px); border:2px solid; border-radius:7px;
   font-size:13px; line-height:17px; font-weight:700; font-variant-numeric:tabular-nums;
 }
 .machine-gauges>div { display:contents }
 .machine-gauges b { color:var(--reading); text-align:right; white-space:nowrap }
 .machine-gauges hr { grid-column:1/-1; width:100%; margin:2px 0; border:0; border-top:1px solid var(--rule) }
+.machine-gauges:has(.gauge-buffer) { position:relative; --inset:18px }
+.gauge-buffer {
+  position:absolute; inset-block:5px; left:5px; width:7px; border-radius:2px;
+  background:linear-gradient(transparent calc(50% - .5px),var(--ticks) 0 calc(50% + .5px),transparent 0),
+    linear-gradient(to top,var(--reading) var(--fill),var(--buffer) var(--fill));
+}
+.gauge-buffer:last-child { left:auto; right:5px }
 .gauge-track {
   position:relative; height:7px; border-radius:2px;
   background:repeating-linear-gradient(to right,transparent 0 calc(20% - 1px),var(--ticks) calc(20% - 1px) 20%),
@@ -236,7 +243,7 @@
   .flow-view .content:has(.station-flow,.station-team) { padding:5px 8px }
   .flow-view:has(.station-flow,.station-team) :is(.floor-period,.station-tabs,.station-summary) { margin-bottom:4px }
   .flow-view:has(.station-flow,.station-team) .station-summary { padding-bottom:4px }
-  .flow-view:has(.station-flow,.station-team) .machine-gauges { padding:2px 6px; line-height:15px }
+  .flow-view:has(.station-flow,.station-team) .machine-gauges { padding:2px var(--inset,6px); line-height:15px }
   .flow-view:has(.station-flow,.station-team) .station-state b { flex:1 1 124px }
 
   /* The floor portrait is already in the middle of the flow diagram. */

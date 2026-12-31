@@ -71,10 +71,11 @@ function togglePlayback() {
 
 setPlayMode('focus')
 
-// A long press opens the menu without changing the speed on release.
+// A mouse hold opens the menu. A touch hold uses the same preview as other split buttons.
 playButton.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary) return
   playHeld=false
+  if(e.pointerType==='touch') return
   playStart=e.timeStamp
   playButton.setPointerCapture(e.pointerId)
   playHold=setTimeout(openHeldPlay,500)

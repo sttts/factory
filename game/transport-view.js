@@ -158,8 +158,8 @@ function cartPorts(s,way) {
   const prefix=shop?meterStation(shop)+':':k
   const feeder=raw&&!to
   const load=inputLoad(s,to,slot)
-  const n=feeder?s.feeder.qty:readyQty(load)+Number(!!shop?.cuts)
-  const target=bin(load?.type===null?partLabel(load):name,n,feeder?bufferLimit(s,'feed'):cartStage(s).units+refillAt,
+  const n=feeder?s.feeder.qty:shop?shopInputStock(s,shop):readyQty(load)
+  const target=bin(load?.type===null?partLabel(load):name,n,feeder?bufferLimit(s,'feed'):shop?shopInputLimit(s,shop):cartStage(s).units+refillAt,
     prefix+(shop||raw?'raw':'slot:'+slot),prefix+'ticks',shop?[shop]:tandem?stations.slice(0,1):stations)
   return [source,target]
 }

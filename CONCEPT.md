@@ -349,7 +349,7 @@ Hilde explains a business decision, its price and what will still be in the till
 
 A first success brings a cheer on the floor and a dated keepsake. Give a chapter finish a larger celebration. If the newspaper covers the achievement, let the illustrated story carry the occasion. Otherwise the crew gathers for sparkling wine and sandwiches in a picture from the right decade. Combine simultaneous successes, keep unrelated achievements and never replay the party after loading. The [goal and celebration rules](docs/celebrations.md) describe the evidence and the checks for each case.
 
-Buttons explain their effect before you click. Hover, use Tab or hold on a touchscreen for help. A long press must never buy anything. Operating views pair each reading with its meaning on the map and an action you can take.
+Buttons explain their effect before you click. Hover, use Tab or [hold a button without a drag action](#one-finger-gestures) on a touchscreen for help. A long press must never buy anything. Operating views pair each reading with its meaning on the map and an action you can take.
 
 ## From the factory gate to the boss’s office
 
@@ -1293,7 +1293,7 @@ The newspaper announces the changes. The environmental window shows consumption,
 
 ### 75 years in 15 hours
 
-At normal speed a month lasts **one minute** and a year **twelve minutes**. At double speed a month takes 30 seconds, at quadruple speed 15 seconds. From 1950 to 2025 that adds up to 15, 7½ or 3¾ hours depending on speed. You can carry on at the same plant afterward. Play pauses the clock or resumes at the selected tempo. Hold Play or use its arrow to choose a tempo and set whether the shift runs only with focus, while its tab stays visible or even in a hidden tab. The last option is subject to browser throttling. The focused tab takes over from the previous owner of the same save.
+At normal speed a month lasts **one minute** and a year **twelve minutes**. At double speed a month takes 30 seconds, at quadruple speed 15 seconds. From 1950 to 2025 that adds up to 15, 7½ or 3¾ hours depending on speed. You can carry on at the same plant afterward. Play pauses the clock or resumes at the selected tempo. Hold Play with the mouse or use its arrow to choose a tempo and set whether the shift runs only with focus, while its tab stays visible or even in a hidden tab. The last option is subject to browser throttling. The focused tab takes over from the previous owner of the same save.
 
 The speaker beside Play mutes the game or restores the previous volume. Its arrow opens the master volume slider. Dragging from the speaker or its arrow opens the slider and adjusts it in one motion. The sound setting applies to every company in the browser.
 
@@ -1578,6 +1578,15 @@ Here’s all you need for a first look at a machine.
 > **[Show transport] [Schedule maintenance] [Change speed]**
 
 Small buttons with clear labels, raised edges, colored title bars and custom icons give the interface its retro look. You can enlarge text and windows independently of map zoom.
+
+### One-finger gestures
+
+Use the first point of contact to decide how a hold or drag behaves throughout the game. A short, stationary tap keeps its usual action.
+
+- If dragging at that point already pans the map, scrolls a list, moves a window or adjusts a control, reserve the gesture for that action from touch-down. Even a long stationary hold leaves hover help closed. Moving across another control continues the original drag.
+- Everywhere else, treat holding still and sliding as inspection. Show the usual hover help for whatever is under the finger, including controls with their own drag action. Where there is no help, hide the preview and keep inspecting as the finger moves. Crossing a draggable control never starts a drag.
+
+Keep that choice until the finger lifts or the gesture is cancelled. End inspection without firing a tap. Preserve existing two-finger gestures.
 
 ### What we keep from CView
 

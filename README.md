@@ -124,7 +124,7 @@ Select a product. **Research path** shows the processes you still need. **Produc
 | Pan | Drag with a mouse or finger, or use the arrow keys. |
 | Zoom | Scroll toward the pointer or use the plus and minus buttons at the bottom left. The house restores the starting view. |
 | Pause and resume | Use the time controls or press Space outside build mode. You can build and schedule work while paused. |
-| Button help | Hover briefly or focus a button with Tab. On a touchscreen, hold for half a second, then tap again to perform the action. |
+| Button help | Hover briefly or focus a button with Tab. On a touchscreen, hold a button without a drag action for half a second to see its help. Tap separately to perform the action. |
 | Inspect | Hover over an object and click for details. Each new window opens slightly to the left. Click its title bar to bring it forward or drag it aside to compare. Use **×** or **Escape** to close the top window. Product views have a separate arrow to restore your selection, filters and map position. |
 | Locate | **Show on map** frames a target beside the window or above it on a phone. Your selection, scroll position and unfinished input stay in place. |
 | Build | Select **Build**, the hammer at the top of the left toolbar. Pick an item under **Parts** and click a tile. Drag to lay paths, roads, fences, walls and factory floors. Rotate the preview with right-click, Space, R or ↻, including when moving objects. |
@@ -153,7 +153,7 @@ Open **Views** to inspect the running factory without moving the camera. Select 
 
 ### Business and deadlines
 
-**Orders** shows active and queued jobs for the current plant. Hover, focus or press and hold to see the **Loading forecast**. Each running line has its own bar. On the main line, the next order can already be in production while the previous one is still being packed and loaded. Select either order to see its own deadline and quantities. The date below the bar tells you when the machines will be free. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
+**Orders** shows active and queued jobs for the current plant. Hover, focus or use [touch inspection](#phones-and-tablets) to see the **Loading forecast**. Each running line has its own bar. On the main line, the next order can already be in production while the previous one is still being packed and loaded. Select either order to see its own deadline and quantities. The date below the bar tells you when the machines will be free. Waiting orders appear below their planned line with their own start and loading dates. The forecast assumes you buy missing materials in time, even if you order by hand. Check the quantities below the bars and use **Suppliers** to place the order.
 
 Click **Orders** to open the **Order book**. Orders are grouped by line. Each shows expected dispatch and any deadline on a shared calendar. The waiting list keeps the global queue order. Stripes show the wait before production. Select the title or the arrow below the forecast to see the breakdown without changing the forecast. For boxed goods, each step represents a pallet of up to six units. The starting forklift can carry two pallets per trip. Larger models take three or four. One truck can carry several pallets from different orders.
 
@@ -165,7 +165,7 @@ On the **Open market**, accepting **Today’s price** locks in the unit price. T
 
 With several lines, open the **Queue** to see the dispatch order. Drag the **↕** handle or use its arrow keys to reorder the queue. Open a queued order to see the effects of moving or removing it. You can move binding orders from tenders and negotiations but can’t cancel them. Prices and deadlines apply from acceptance. **New orders** opens the offers and product search. With automatic sales enabled, Hilde can reserve a profitable follow-up while the current batch is running. Your own commitments take priority.
 
-**Suppliers** shows up to three materials on desktop and two on a phone, with urgent shortages first. Hover anywhere on the tile, focus it or press and hold to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
+**Suppliers** shows up to three materials on desktop and two on a phone, with urgent shortages first. Hover anywhere on the tile, focus it or use [touch inspection](#phones-and-tablets) to compare supplies across lines. Pointing at a material highlights its row. Click its icon to open it. On a phone, tap the tile and choose from the list.
 
 With automatic purchasing on, Hilde can order materials for the next accepted job on each line while the current batch is running. She counts shared supplies and incoming deliveries once. For example, a truck bringing sheet steel for toolboxes can also carry missing welded frames if you allow outside parts.
 
@@ -213,6 +213,11 @@ Tap [Company funds](art/03-spiel/firmenkasse.png) for both figures and recent tr
 
 The [phone view](art/03-spiel/telefon.png) starts closer to the presses. A [tablet in landscape](art/03-spiel/tablet.png) shows the whole hall. Drag with one finger and tap a machine or person to open its details. Two fingers let you pan and zoom at the same time. **⌂** returns to the main plant.
 
+**One-finger gestures.** Where you put your finger down determines what happens until you lift it. A quick tap still works as usual.
+
+- Start on a draggable area, such as a window title bar, and you can pause before moving it. Holding still there never opens a preview.
+- Start anywhere else and hold or slide to inspect. The preview follows your finger wherever help is available, even over draggable controls. For example, start on **Bank** and slide to a machine or across a scrolling order strip. The camera and the strip stay put. Lift your finger to end the preview without activating anything.
+
 Choose a tool on the left. In landscape you can scroll the toolbar. Tap a tile or drag out a path or fence. Tap **↻** to rotate the part or **×** to leave build mode. Put a second finger down during a drag to cancel the unfinished stretch at no cost and move the view.
 
 ## Listen to the factory
@@ -227,7 +232,7 @@ A loaded truck can leave the yard while the customer still owes you money. The t
 
 **Game menu** lists all companies in this browser profile, most recently saved first. A fresh tab opens the title picture and list. Reloading or entering the same address again in the current tab resumes its company. Choose **New company** to start another business. **Cancel** or **Esc** leaves your current company untouched.
 
-Hold **▶** for half a second, click its **▼** corner or press **↓** while it has keyboard focus. Choose **Only while focused** (the default), **While the tab is visible** (another window can have focus) or **Even in the background** (including a different selected tab). A gold corner marks either continuous mode. Each company remembers its setting. Manual pause and decisions that require an answer still stop the clock.
+Hold **▶** with the mouse for half a second, select its **▼** corner or press **↓** while it has keyboard focus. Choose **Only while focused** (the default), **While the tab is visible** (another window can have focus) or **Even in the background** (including a different selected tab). A gold corner marks either continuous mode. Each company remembers its setting. Manual pause and decisions that require an answer still stop the clock.
 
 Only one tab runs and saves each company. When another tab takes focus on the same company, the previous owner saves before handing over control. Background play is silent. Browsers can hide minimized windows, slow background timers or suspend a page entirely. Factory limits catch-up to two seconds per timer callback and does not simulate time spent with the game closed.
 

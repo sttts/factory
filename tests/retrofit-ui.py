@@ -67,6 +67,64 @@ def play(engine):
         head = page.locator('#win-press1 .machine-head strong')
         buy = offer.locator('button[data-action^="orderRetrofit:"]')
 
+        # Compare compact and expanded markers with the window before and after moving a rack.
+        reset()
+        stock = js("""()=>{
+            const s=state,p=s.presses[0]
+            const canvas=document.createElement('canvas')
+            const c=canvas.getContext('2d',{willReadFrequently:true})
+            canvas.width=480
+            canvas.height=160
+            c.translate(240,130)
+            c.scale(2,2)
+            const paint=()=>{
+                render(s)
+                const marker=shopMarkers.find(m=>m.hit?.id==='press0')
+                const prior=ctx
+                setup(c)
+                try { marker.paint(1) } finally { setup(prior) }
+                return marker.hit.retrofit?-16:0
+            }
+            const sample=()=>{
+                paint()
+                const rgb=(x,y)=>[...c.getImageData(240+2*x,130+2*y,1,1).data].slice(0,3)
+                const compact=[rgb(-24,-4),rgb(24,-4),rgb(24,5)]
+                const {over,x}=pointer
+                let offset
+                Object.assign(pointer,{over:{id:'press0'},x:0})
+                try { offset=paint() } finally { Object.assign(pointer,{over,x}) }
+                const expanded=[rgb(offset-88,-43),rgb(offset+88,-43),rgb(offset+88,-5)]
+                if(String(compact)!==String(expanded)) throw Error('Hover buffers: '+expanded+' vs '+compact)
+                const view=document.createElement('section')
+                view.innerHTML=machineWindow(s,p)
+                const levels=[...view.querySelectorAll('.gauge-buffer')].map(el=>parseFloat(el.style.getPropertyValue('--fill')))
+                const {bins}=floorReadings(s,p)
+                if(levels.length!==2||levels.some((v,i)=>v!==bins[i].ratio*100)) throw Error('Window buffers: '+levels)
+                return compact
+            }
+            p.made=p.buffer=6
+            p.state='Ausgabe voll'
+            s.feeder.qty=20
+            const full=sample()
+            p.service=1
+            const service=sample()
+            p.service=0
+            addBuilding(s,footprint('buffer',3,2,0))
+            const rack=s.objects.find(o=>o.type==='buffer')
+            const feed=sample()
+            assignRack(s,rack,'cart')
+            const exit=sample()
+            p.state='Wartet auf Lager'
+            s.feeder.qty=0
+            return {full,service,feed,exit,empty:sample()}
+        }""")
+        teal, track, red = [83, 228, 205], [82, 99, 109], [255, 102, 83]
+        assert stock['full'] == [teal, red, red], stock
+        assert stock['service'] == [teal, teal, teal], stock
+        assert stock['feed'] == [track, red, red], stock
+        assert stock['exit'] == [teal, track, teal], stock
+        assert stock['empty'] == [[72, 56, 41], track, teal], stock
+
         # Locked technology opens a route and preserves the machine and account on return.
         reset()
         original = js('serialize(state)')
@@ -463,11 +521,24 @@ def play(engine):
         if engine.name == 'chromium':
             touch = page.context.new_cdp_session(page)
             x, y = point()
+            # The map always owns a pan, even when the finger rests on a machine first.
+            camera = js('[camera.u,camera.v]')
             touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            page.wait_for_timeout(600)
+            assert page.locator('#tip').is_hidden()
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            assert not page.locator('#win-press1').count()
+
+            # Starting on a regular key lets us inspect the same machine without moving the map.
+            key = page.locator('header [data-panel=bank]').bounding_box()
+            start = {'x': key['x'] + key['width']/2, 'y': key['y'] + key['height']/2}
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [start]})
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
             page.locator('#tip .floor-bin').first.wait_for()
             assert page.locator('#tip .floor-bin').count() == 2
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
             assert page.locator('#tip .floor-card').is_visible()
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            assert page.locator('#tip').is_hidden() and js('[camera.u,camera.v]') == camera
             assert not page.locator('#win-press1').count()
             touch.detach()
             page.touchscreen.tap(x, y)

@@ -231,7 +231,14 @@ function floorStockArt({art,artId:id}) {
     } else blankPair(id,0,0,0,14)
   })
 }
-function floorStock(s,d,[feed,exit],issue) {
+
+// The compact marker and the hover card share the same local shelves and the same reason for stopping.
+function floorReadings(s,o) {
+  const d=stationData(s,o),role=stationRole(s,o,d.crew)
+  const bins=d.line||d.main||d.part?stationBins(s,o,d.line):null
+  const issue=floorStatus(s,d,role,bins?.[1])
+  if(!bins) return {d,role,issue,bins}
+  const [feed,exit]=bins
   if(d.part) {
     // Both the shelf and the reserved transfers count toward the shared stop limit.
     exit.qty=s.network.parts[d.o.type]||0
@@ -246,36 +253,41 @@ function floorStock(s,d,[feed,exit],issue) {
     Object.assign(feed,{qty:readyQty(load),name:load?partLabel(load):recipeInputName(d.product,type),limit:undefined,
       art:load?.type===null?'goods':'material',artId:load?.product??type})
   }
-  const rows=[feed,exit].map((port,out)=>{
-    if(!port) return ''
+
+  // Resolve the connected rack before deciding whether a full shelf is blocking this station.
+  for(const [out,port] of bins.entries()) {
     const limit=typeof port.limit==='string'?bufferLimit(s,port.limit):port.limit??cartStage(s).units+refillAt
-    const stop=out?issue.outputStop&&limit>0&&port.qty>=limit:issue.inputStop&&!port.qty
-    const state=stop?' data-blocker="'+(out?'out':'in')+'"':''
-    const level=limit?Math.min(100,port.qty*100/limit):0
+    port.limit=limit
+    port.stop=out?issue.outputStop&&limit>0&&port.qty>=limit:issue.inputStop&&!port.qty
+    port.ratio=limit?Math.min(1,port.qty/limit):0
+  }
+  return {d,role,issue,bins}
+}
+
+function floorStock(bins) {
+  if(!bins) return ''
+  const rows=bins.map((port,out)=>{
+    const state=port.stop?' data-blocker="'+(out?'out':'in')+'"':''
     return '<div class="floor-bin"'+state+'><img src="'+floorStockArt(port)+'" alt="'+tr(port.name)+'">'+
-      '<span>'+tr(out?'Ausgabe':'Eingang')+'</span> <b>'+port.qty+' / '+limit+'</b>'+
-      '<i aria-hidden="true" style="--level:'+level+'%"></i></div>'
+      '<span>'+tr(out?'Ausgabe':'Eingang')+'</span> <b>'+port.qty+' / '+port.limit+'</b>'+
+      '<i aria-hidden="true" style="--level:'+port.ratio*100+'%"></i></div>'
   }).join('')
-  return rows?'<div class="floor-bins">'+rows+'</div>':''
+  return '<div class="floor-bins">'+rows+'</div>'
 }
 
 function stationHover(s,o,q,badge) {
-  const d=stationData(s,o),crew=d.crew
-  const role=stationRole(s,o,crew)
-  const bins=d.line||d.main||d.part?stationBins(s,o,d.line):null
-  const issue=floorStatus(s,d,role,bins?.[1])
+  const {d,role,issue,bins}=floorReadings(s,o),crew=d.crew
   const tone=role.vacant?'vacant':issue.status==='Läuft'?'active':'waiting'
   const face=crew.worker?personnelFace(crew.worker):role.vacant?floorSymbol('vacant'):''
   const trade=tr(role.trade)
   const who=crew.worker?'<b>'+properName(crew.worker.name)+'</b>'+trade:role.vacant?
     '<b>'+trade+'</b>'+lineLabel(d.line?.id||0):trade
-  const stock=bins?floorStock(s,d,bins,issue):''
   const stage=tr('Stufe '+stageNumbers[q.stage]+' von '+stageNumbers[q.max]+' · '+q.part)
   const title=role.vacant&&d.line?stationJobName(s,o,d.line):q.name
   return '<section class="floor-card '+tone+'"><div class="floor-title"><strong>'+properName(tr(title))+
     '</strong> · <small>'+stage+'</small>\n<span class="floor-status">'+tr(issue.status)+'</span></div>\n'+
     '<div class="floor-person"><div class="floor-trade" role="group" aria-label="'+tr(role.text)+'">'+
-    face+'<div>'+who+'</div></div>'+stock+'</div>'+
+    face+'<div>'+who+'</div></div>'+floorStock(bins)+'</div>'+
     stationDuty(s,o,crew.worker)+floorHint(s,q,role,crew,issue,badge)+'</section>'
 }
 

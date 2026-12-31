@@ -477,7 +477,7 @@ document.addEventListener('input',e=>{
   win.querySelector('.lab-stack').scrollTop=0
 })
 
-// The preview never replaces a purchase control under the pointer. Touch uses the pinned view directly.
+// The preview never replaces a purchase control under the pointer. A tap opens the pinned view.
 function previewProject(e) {
   if(e.sourceCapabilities?.firesTouchEvents) return
   const card=e.target.closest('#win-lab .tech')
@@ -485,7 +485,7 @@ function previewProject(e) {
   const id=Number(card.dataset.action.split(':')[1])
   const tree=card.closest('.tree')
   tree.querySelector('.lab-preview')?.remove()
-  if(e.type==='focusout'||e.type==='mouseout'||card.matches('.selected')) return
+  if(e.type.endsWith('out')||card.matches('.selected')) return
   const hint=document.createElement('div')
   hint.className='lab-preview'
   hint.innerHTML=labProject(state,id)+'<b>'+researchTerms(state,id)+'</b>'+paragraph(techIssue(state,id)||'Jetzt möglich')+
@@ -493,7 +493,7 @@ function previewProject(e) {
   translateTree(hint)
   tree.append(hint)
 }
-for(const event of ['mouseover','mouseout','focusin','focusout']) document.addEventListener(event,previewProject)
+for(const event of ['mouseover','mouseout','focusin','focusout','inspectover','inspectout']) document.addEventListener(event,previewProject)
 
 // The project unlocks the design. Installation is always a separate order for one physical machine.
 function labRetrofitUses(s,id) {

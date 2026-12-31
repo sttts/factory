@@ -3,6 +3,7 @@
 // A load is a reserved subset of the existing stock. Zero is the main feeder, positive
 // numbers are line IDs and negative cells identify individual consuming machines.
 const refillAt=4
+const shopInputBase=16
 
 // Old games recorded a single stock per shop type. Restore it to one output shelf
 // at the first shift change, even if several machines used to show the same batch.
@@ -229,11 +230,11 @@ function partDestinations(s,m) {
     const raw=shopMaterials[type]
     const lines=componentLines(s,type)
     const o=s.objects.find(o=>departments[o.type]&&-cell(o.x,o.y)===to)
-    let wanted=partsTarget(s,type)-(s.network.parts[type]||0)
-    if(raw) {
-      wanted=Math.min(cartStage(s).units+refillAt-(o?.cuts?1:0),Math.ceil((wanted-(o?.cuts||0))/raw[1]))
-    }
-    routes.push({to,drop,wanted,asset:o?.assetId,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
+    const capacity=shopInputLimit(s,o)
+    const missing=partsTarget(s,type)-(s.network.parts[type]||0)
+    const wanted=raw?Math.min(capacity-Number(!!o?.cuts),Math.ceil((missing-(o?.cuts||0))/raw[1])):
+      Math.min(capacity,missing)
+    routes.push({to,drop,wanted,refill:Math.max(0,capacity-cartStage(s).units),asset:o?.assetId,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
   }
   return routes
 }
@@ -272,7 +273,7 @@ function partBatch(s,route,slot,preview=false) {
   const product=to<0?route.material:route.lines[0].product
   const bin=inputLoad(s,to,slot)
   const need=slot==='blank'&&to>0?wanted-substitutesOnHand(s,product,to):wanted
-  if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>refillAt)) return
+  if(need<=0||bin&&(bin.carrying||bin.qty>=need||bin.qty>(route.refill??refillAt))) return
   const {kit,kits,stock:available}=pickupStock(s,product,slot,to)
   const type=kits?null:slot
   if(available<=0||bin&&bin.type!==type) return
@@ -756,7 +757,7 @@ function validateLoads(s,fail,legacy=false) {
   if(s.partLoads!==undefined&&!Array.isArray(s.partLoads)) fail()
   const seen=new Set(),moving=new Map()
   for(const b of s.partLoads||[]) {
-    if(!b||!Number.isSafeInteger(b.to)||!Number.isInteger(b.qty)||b.qty<1||b.qty>cartLimit(s).units+refillAt) fail()
+    if(!b||!Number.isSafeInteger(b.to)||!Number.isInteger(b.qty)||b.qty<1) fail()
     if(b.sourceAsset!==undefined&&(!b.carrying||!departments[b.type]||!Number.isSafeInteger(b.sourceAsset)||
       b.sourceAsset<1||b.sourceAsset>s.assetSerial)) fail()
     const slot=b.slot||b.type
@@ -784,8 +785,14 @@ function validateLoads(s,fail,legacy=false) {
     if(b.to<0) {
       const o=s.objects.find(o=>-cell(o.x,o.y)===b.to&&departments[o.type])
       if(!o||b.slot!==undefined||(departments[o.type][5]||'blank')!==b.type) fail()
+
+      // A disconnected rack may drain its committed goods after loading the game.
+      const id=shopInputQueue(o)
+      const racks=id?s.objects.filter(r=>r.type==='buffer'&&r.station===id).length:0
+      if(b.qty+Number(!!o.cuts)>shopInputBase+racks*rackSize) fail()
       product=shopMaterials[o.type]?.[0]
-    } else if(product==null||slot!=='blank'&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
+    } else if(b.qty>cartLimit(s).units+refillAt||product==null||
+      slot!=='blank'&&!(legacy?legacyRecipeSlots(product):partLists[product])?.includes(slot)) fail()
     if(b.type==='blank') {
       if(b.product!==product||!b.to&&(b.slot!==undefined||b.carrying!==b.qty)||
         unassigned(s,'blank',product,s.stock[product])<0) fail()
@@ -797,7 +804,6 @@ function validateLoads(s,fail,legacy=false) {
   for(const o of s.objects) if(o.cuts!==undefined) {
     const raw=shopMaterials[o.type]
     if(!raw||!Number.isSafeInteger(o.cuts)||o.cuts<0||o.cuts>=raw[1]) fail()
-    if(o.cuts&&inputLoad(s,-cell(o.x,o.y),'blank')?.qty>=cartLimit(s).units+refillAt) fail()
   }
   const totals={}
   for(const o of s.objects) if(o.output!==undefined) {

@@ -12,12 +12,15 @@ root = Path(__file__).resolve().parents[1]
 def check_tile_anchor(page, key, *, compact):
     tile = page.locator(f'#business [data-deal="{key}"][aria-describedby="buttonHelp"]')
     tile.wait_for()
-    box = tile.bounding_box()
+    # Read the live tile and its rebuilt preview in the same frame.
+    box, preview, help_box = tile.evaluate('''button=>[button,document.querySelector('#dealPreview'),
+        document.querySelector('#buttonHelp')].map(el=>el?.getBoundingClientRect().toJSON())''')
     center = box['x'] + box['width'] / 2
     bottom = box['y']
+    assert bool(preview) == compact
     assert page.locator('#dealPreview').count() == int(compact)
-    for selector in (['#dealPreview', '#buttonHelp'] if compact else ['#buttonHelp']):
-        rect = page.locator(selector).bounding_box()
+    for selector, rect in ([('#dealPreview', preview)] if compact else []) + [('#buttonHelp', help_box)]:
+        assert rect and rect['width'] > 0 and rect['height'] > 0, (key, selector, rect)
         left = min(max(5, center - rect['width'] / 2), page.viewport_size['width'] - rect['width'] - 5)
         assert abs(rect['x'] - left) <= 1, (key, selector, box, rect)
         assert 0 < bottom - rect['y'] - rect['height'] <= 9, (key, selector, rect)
@@ -180,11 +183,20 @@ def check(engine):
                     'type': event, 'touchPoints': [dict(x=x, y=y, id=i+1) for i, (x, y) in enumerate(points)]
                 })
 
-            # Holding Play on a phone opens the mode picker without setting normal speed or showing a tooltip.
-            play = page.locator('#playButton').bounding_box()
-            touch('touchStart', [(play['x'] + play['width']/2, play['y'] + play['height']/2)])
-            page.locator('#playMenu').wait_for()
+            def center(selector):
+                box = page.locator(selector).bounding_box()
+                return [(box['x'] + box['width']/2, box['y'] + box['height']/2)]
+
+            # A preview can cross a real volume drag target and return without changing either setting.
+            touch('touchStart', center('#playButton'))
+            page.locator('#playButton[aria-describedby=buttonHelp]').wait_for()
+            touch('touchMove', center('#soundButton'))
+            page.locator('#soundButton[aria-describedby=buttonHelp]').wait_for()
+            touch('touchMove', center('#playButton'))
+            page.locator('#playButton[aria-describedby=buttonHelp]').wait_for()
             touch('touchEnd', [])
+            assert js("volumeMenu.hidden && playMenu.hidden && !helpBubble.isConnected && !speed")
+            tap('#playMenuButton')
             assert js("!playMenu.hidden && !helpBubble.isConnected && !speed")
             page.locator('#playModeSelect').select_option('visible')
             assert js("playMenu.hidden && playMode==='visible' && !speed")
@@ -600,7 +612,8 @@ def check(engine):
                 selectOrder(state,{name:'Bauer',qty:24,product:0,due:5,price:5})
                 updateUI(true)""")
             before = js('serialize(state)')
-            touch('touchStart', point('order'))
+            touch('touchStart', center('header [data-panel=bank]'))
+            touch('touchMove', point('order'))
             page.wait_for_selector('#dealPreview[data-lots="3"]')
             assert page.locator('#buttonHelp .lot-outlook .race-track').count() == 3
             assert page.locator('#buttonHelp .lot-stock.short').is_visible()
@@ -639,11 +652,13 @@ def check(engine):
             assert page.locator('#deskMenu').is_hidden()
             assert page.locator('#win-order').is_visible() and page.locator('#win-order').count() == 1
 
-            # An overflowing strip must still scroll natively. A deliberate hold switches to preview.
+            # An overflowing strip owns the drag even after a hold. Slide in from outside to inspect it.
             js("""closeDeskMenu();panels.replaceChildren();state.money=1000;bidForLand(state,100)
                   state.time=3;advanceAuction(state);state.time=19;state.debt=100;updateUI(true)""")
             assert js("!$('#laterDeals').hidden")
-            touch('touchStart', point('order'))
+            touch('touchStart', center('header [data-panel=bank]'))
+            page.locator('#buttonHelp').wait_for()
+            touch('touchMove', point('order'))
             page.locator('#dealPreview').wait_for()
             touch('touchMove', point('production'))
             page.wait_for_function("$('#dealPreview')?.dataset.preview==='production'")
@@ -652,6 +667,8 @@ def check(engine):
             # Let the native fling snap to a slot before tapping the arrow. A tap during a fling brakes it.
             js("$('#deals').addEventListener('scrollend',()=>window.stripSettled=true,{once:true})")
             touch('touchStart', [(272, 765)])
+            page.wait_for_timeout(600)
+            assert js("!$('#dealPreview') && !helpBubble.isConnected")
             for x in range(255, 75, -15):
                 touch('touchMove', [(x, 765)])
             touch('touchEnd', [])
@@ -660,7 +677,7 @@ def check(engine):
             tap('#earlierDeals')
             page.wait_for_function("!$('#earlierDeals').hasAttribute('data-alert') && $('#deals').scrollLeft===0")
 
-            # A parallel plant has independent bars, even on the smallest phone. Holding either opens one preview.
+            # A parallel plant has independent bars, even on the smallest phone. Inspect both in one preview.
             prepare_shared_lines(page)
             js("""panels.replaceChildren();updateUI(true);$('#deals').scrollLeft=0""")
             for width in (320, 360, 390):
@@ -670,7 +687,8 @@ def check(engine):
                 assert tile.evaluate("""b=>[...b.querySelectorAll('strong,b,em')].every(e=>e.clientWidth>=e.scrollWidth-1)
                     && b.getBoundingClientRect().right<$('[data-deal=production]').getBoundingClientRect().left"""), width
                 before = js('serialize(state)')
-                touch('touchStart', point('order'))
+                touch('touchStart', center('header [data-panel=bank]'))
+                touch('touchMove', point('order'))
                 page.wait_for_selector('#dealPreview[data-parallel]')
                 assert page.locator('#dealPreview [data-track] u:visible').count() == 2
                 assert page.locator('#buttonHelp .lot-group [data-stage=queued]').count() == 1

@@ -74,7 +74,7 @@ function stationAction(s,d) {
 }
 
 // Tables and carts have a workload, but no motor to inspect.
-function stationGauges(s,d) {
+function stationGauges(s,d,bins) {
   const readings=d.health===null&&d.type!=='bench'?[usageGauge(d.usage)]:machineReadings(d.o,...machineAir(s,d.o))
   const {panel,paper,track,ticks,rule}=gaugePalette
   const rows=readings.map(({label,value,ratio,color,limit,tip})=>{
@@ -84,8 +84,18 @@ function stationGauges(s,d) {
       '<span class="gauge-track" aria-hidden="true" style="--fill:'+ratio*100+'%">'+notch+'</span>'+
       '<b>'+value+'</b></div>'
   })
+
+  // Keep the side scales live on every tab, including the exact stock behind each percentage.
+  const {stock,full,empty,rim}=bufferPalette
+  const buffers=bins?bins.map(({name,qty,limit,ratio,stop},out)=>{
+    const label=tr(out?'Ausgabe':'Eingang')+' · '+tr(name),percent=Math.round(ratio*100)
+    const warning=stop&&!out?';background:'+empty+';border:1px solid '+rim:''
+    return '<span class="gauge-buffer" role="meter" aria-label="'+label+'" aria-valuenow="'+percent+
+      '" title="'+label+' · '+qty+' / '+limit+' · '+percent+' %" style="--reading:'+(stop?full:stock)+
+      ';--fill:'+ratio*100+'%'+warning+'"></span>'
+  }).join(''):''
   return '<div class="machine-gauges" style="background:'+panel+';color:'+paper+';border-color:'+gaugeFrame(d.health)+
-    ';--track:'+track+';--ticks:'+ticks+';--rule:'+rule+'">'+rows.join('')+'</div>'
+    ';--track:'+track+';--buffer:'+bufferPalette.track+';--ticks:'+ticks+';--rule:'+rule+'">'+rows.join('')+buffers+'</div>'
 }
 
 // Only quantities already at the station count here. The detailed delivery list includes goods in transit.
@@ -361,7 +371,7 @@ function stationTeam(s,d,win) {
   return {...selected,tiles:'<nav class="station-team">'+tiles+'</nav>'}
 }
 
-function machineHeading(s,d,win,quote) {
+function machineHeading(s,{d,role,bins},win,quote) {
   const {name,status,health,output,product,reason,wait,date}=d
   const level=status==='Läuft'?'success':health!==null&&health<20?'critical':'warning'
 
@@ -370,7 +380,6 @@ function machineHeading(s,d,win,quote) {
     (status==='Umbau'?'Im Bau · ':d.paid?'Bezahlt · ':'')+'≈ '+secondsLeft(wait)+' s':date
   const productLink=product===null?output:button(output,'catalog:'+product)
   const back=win?.returnTo?.isConnected?button('← Zurück','stationBack'):''
-  const role=stationRole(s,d.o,d.crew)
 
   // When the nameplate already explains the vacancy, give the next action to this exact post.
   const staffTab=win?.stationTab==='staff'&&(d.cause==='staff'||role.vacant)
@@ -383,7 +392,7 @@ function machineHeading(s,d,win,quote) {
   return '<section class="machine-sheet station-summary">'+
     '<div class="machine-head" data-level="'+level+'"><canvas aria-hidden="true"></canvas>'+
     '<div><strong translate="no">'+heading+'</strong>'+productLink+role.label+'</div></div>'+
-    stationGauges(s,d)+
+    stationGauges(s,d,bins)+
     '<div class="station-state" data-level="'+level+'">'+action+back+
     (win?.stationTab==='staff'?'':stationDuty(s,d.o,d.crew.worker,true))+'</div></section>'
 }
@@ -507,10 +516,10 @@ function stationTabs(tab,idle=false) {
 function machineWindow(s,o,win) {
   if(o===s.cart) return cartWindow(s,win||{})
   if(win) delete win.stationStops
-  const d=stationData(s,o)
+  const readings=floorReadings(s,o),d=readings.d
   const tab=d.idle&&win?.stationTab==='staff'?'run':win?.stationTab||'run'
   const quote=retrofitQuote(s,o,tab!=='improve')
-  const head=machineHeading(s,d,win,quote)
+  const head=machineHeading(s,readings,win,quote)
   if(o.removed) return head+paragraph('Der Auftrag wartet auf eine Ersatzmaschine.')
   const nav=stationTabs(tab,d.idle)
   const art=win&&win===panels.lastElementChild?flowKey():''

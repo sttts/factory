@@ -226,7 +226,7 @@ function clampCamera() {
 // Follow live anchors through the depth queue. Only a sprite in front can hide the chosen object.
 const focusIDs=new Set(),focusPoints=[]
 function hoveredHit() {
-  return drag?.preview||!drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
+  return !drag&&(keyboardStation||!pointer.touch&&pointer.x>=0)?pointer.over:null
 }
 function restingByCart(s,w) {
   if(w.post===2&&!w.agent&&w.pastime&&w.onDuty&&!s.cart.next&&!s.cart.stopped&&!evacuation(s))

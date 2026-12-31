@@ -206,3 +206,107 @@ test('idle care never repairs a broken press, and a delivery or blocked walk pre
   `)
   assert.deepEqual([...result],[0,0,'read',undefined,undefined,undefined])
 })
+
+test('a prefabrication input rack receives parts beyond the local stock limit and preserves them across reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,112350)
+    s.money=1000
+    s.job=s.purchase=null
+    s.autoOrder=s.autoBuy=false
+    let [source,receiver]=s.objects
+    const input=shopInputQueue(receiver),output='part-'+receiver.type
+    const rack=installBuilding(s,{...footprint('buffer',1,2,0),station:input})
+    source.stopped=true
+    source.output=s.network.parts.stamp=36
+    receiver.health=0
+    for(let i=0;i<1000&&shopInputStock(s,receiver)<24;i++) tick(s)
+
+    // Reservations stay in the shared inventory. Only arrivals fill the rack.
+    const arrival=[shopInputLimit(s,receiver),shopInputStock(s,receiver),rackLoad(s,rack),s.network.parts.stamp]
+    s=deserialize(serialize(s))
+    ;[source,receiver]=s.objects
+    const stored=s.objects.find(o=>o.type==='buffer')
+    assignRack(s,stored,output)
+    sellBuilding(s,stored)
+    const preserved=[stored.station,s.objects.includes(stored),shopInputStock(s,receiver)]
+    receiver.health=100
+    s.revision++
+    for(let i=0;i<9000&&!receiver.output;i++) tick(s)
+    ;[...arrival,...preserved,receiver.output,s.network.parts.stamp,shopInputStock(s,receiver)]
+  `)
+  assert.deepEqual([...results],[28,24,8,36,'in-4',true,24,1,35,23])
+})
+
+test('the default rack buffers raw material and existing output assignments survive reload',()=>{
+  const results=model(`
+    let s=startShift(null,1,112350)
+    s.money=1000
+    const stamp=s.objects[0]
+    const rack=installBuilding(s,footprint('buffer',1,2,0))
+    const preferred=[rack.station===shopInputQueue(stamp),shopInputLimit(s,stamp)]
+    s.stock[1]=60
+    const load={to:-cell(stamp.x,stamp.y),type:'blank',product:1,qty:18}
+    s.partLoads=[load]
+    s=deserialize(serialize(s))
+    const next=s.objects[0],stored=s.objects.find(o=>o.type==='buffer')
+    const raw=[shopInputStock(s,next),rackLoad(s,stored),freeStock(s,0,1)]
+    s.partLoads=[]
+    assignRack(s,stored,'part-stamp')
+    s=deserialize(serialize(s))
+    ;[...preferred,...raw,s.objects.find(o=>o.type==='buffer').station,shopInputLimit(s,s.objects[0]),bufferLimit(s,'part-stamp')]
+  `)
+  assert.deepEqual([...results],[true,28,18,2,42,'part-stamp',16,48])
+})
+
+test('one blueprint can buy a new shop and connect a rack to its input',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    s.money=1000
+    const plan=newRemodel(s)
+    const place=o=>editRemodel(plan,{kind:'add',cells:[o]})
+    if(place(footprint('stamp',1,1,0))) throw Error('shop')
+    const id=shopInputQueue(plan.draft.objects.at(-1))
+    if(place({...footprint('buffer',1,2,0),station:id})) throw Error('rack')
+    const quote=reviewRemodel(plan)
+    if(quote.issue) throw Error(quote.issue)
+    applyRemodel(s,plan.draft,quote,false)
+    const copy=deserialize(serialize(s))
+    const [shop,rack]=copy.objects
+    ;[!!shop.assetId,rack.station===shopInputQueue(shop),shopInputLimit(copy,shop),copy.money]
+  `)
+  assert.deepEqual([...results],[true,true,28,860])
+})
+
+test('the chosen rack direction filters connections and survives when no matching station is nearby',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    s.money=1000
+    const input={...footprint('buffer',1,2,0),port:'in'}
+    const output={...input,port:'out'}
+    const free=installBuilding(s,{...footprint('buffer',-2,7,0),port:'out'})
+    const copy=deserialize(serialize(s))
+    const stored=copy.objects.find(o=>o.type==='buffer')
+    ;[rackDestination(s,input)?.id,rackDestination(s,output)?.id,free.station||null,stored.port,
+      queueMap(copy).links.get(stored).queue?.id||null]
+  `)
+  assert.deepEqual([...results],['in-3','part-stamp',null,'out',null])
+})
+
+
+test('the press output and the parts cart input use the same rack capacity',()=>{
+  const results=model(`
+    const s=startShift()
+    const cash=s.money
+    const rack={...footprint('buffer',4,9,0),port:'out'}
+    const expected=rackDestination(s,rack)?.id
+    const plan=newRemodel(s)
+    if(editRemodel(plan,{kind:'add',cells:[{...rack,station:expected}]})) throw Error('rack')
+    const quote=reviewRemodel(plan)
+    if(quote.issue) throw Error(quote.issue)
+    applyRemodel(s,plan.draft,quote,false)
+    const copy=deserialize(serialize(s))
+    const [stored]=copy.objects
+    ;[expected,stored.station,stored.port,bufferLimit(copy,'cart'),cash-copy.money]
+  `)
+  assert.deepEqual([...results],['cart','cart','out',18,45])
+})
