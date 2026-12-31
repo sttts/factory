@@ -753,10 +753,13 @@ function loadingBlock(lot,selected) {
 
 function idleLine(s,id,today) {
   const line=s.lines.find(l=>l.id===id)
-  const reason=routeIssue(s,line,line?.product??s.product)
+  const product=line?.nextProduct??line?.product??s.product
+  const readiness=lineStartReadiness(s,line,product)
+  const reason=routeIssue(s,line,product)||readiness.issue
   if(reason) return tr(reason)
-  const ready=Math.floor(lineReadyAt(s,line))
-  return ready>today?tr('Ab {0} frei').replace('{0}',lotDate(ready)):tr('Frei')
+  const ready=Math.floor(readiness.ready)
+  if(ready>today) return tr('Ab {0} frei').replace('{0}',lotDate(ready))
+  return tr(readiness.held?'Wartet auf Abholung':'Frei')
 }
 
 // The contract marker sits at the end of the last allowed day, on the same axis for all lines.

@@ -127,7 +127,7 @@ test('consumed frames stay visible alongside the empty steel bin while the last 
   assert.deepEqual(structuredClone(result),[108,24,2,0,[[0,24,3,null],[1,0,3,null],['join',0,3,null]],false])
 })
 
-test('a repeat reserves the remaining frames once and only receives a deadline with a start forecast',()=>{
+test('a repeat needs its remaining frames earlier when a start forecast frees the line before dispatch',()=>{
   const result=model(workshop+`
     start()
     storeSupply(s,'join',40)
@@ -137,7 +137,8 @@ test('a repeat reserves the remaining frames once and only receives a deadline w
     const known=frame()
     s.purchase={product:1,qty:0,vendor:0,arrives:s.time+9,parts:[{type:'join',qty:14}]}
     const paid=frame()
-    ;[before.demand.orders,before.demand.missing,before.orderBy,known.demand.missing,known.orderBy>0,
+    const urgent=known.orderBy<0&&known.orderBy===known.plan.cover-known.plan.lead&&known.rank===0
+    ;[before.demand.orders,before.demand.missing,before.orderBy,known.demand.missing,urgent,
       paid.demand.missing,paid.orderBy,paid.places.inbound,paid.rank]
   `)
   assert.deepEqual([...result],[2,14,null,14,true,0,null,14,2])

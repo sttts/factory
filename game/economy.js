@@ -755,7 +755,8 @@ function acceptedQuote(s,quote) {
   return same(s.job)?s.job:same(s.runout)?s.runout:s.orderQueue.find(same)
 }
 function quoteTaken(s,quote) {
-  return !!acceptedQuote(s,quote)||s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)
+  return !!acceptedQuote(s,quote)||s.lines.some(l=>!l.spot&&l.product===quote.product&&l.accepted===s.month)||
+    !!s.freight?.some(l=>!l.spot&&l.product===quote.product&&Math.floor(l.since/MONTH)===s.month)
 }
 function automaticOrder(s,id) {
   const quote=s.contracts[id]

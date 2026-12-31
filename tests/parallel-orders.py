@@ -611,9 +611,9 @@ def check(browser, width):
             assert js('serialize(state)') == before
         plan = reservation.locator('.plan-advice')
         suggestion = plan.locator('[data-action^="chooseLane:"]')
-        assert '4. Feb.' in plan.inner_text(), plan.inner_text()
+        assert '7. Jan.' in plan.inner_text(), plan.inner_text()
         press(suggestion)
-        assert '4. Feb.' in preview.inner_text() and '13 Tage früher' in preview.inner_text()
+        assert 'Beginn 10. Nov. → 7. Jan.' in preview.inner_text() and '40 Tage früher' in preview.inner_text()
         assert js('serialize(state)') == before
         photo('trial')
         press(preview.locator('[data-action=cancelStaff]'))
@@ -624,8 +624,8 @@ def check(browser, width):
             suggestion.press('Enter')
         press(preview.locator('[data-action=reserveLane]'))
         assert js('state.orderQueue[0].routeLine===1')
-        assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,l.race.load])") == [
-            [0, 72, 1510], [1, 24, 1506], [1, 0, 1533]]
+        assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,Math.floor(l.plan.start),l.race.load])") == [
+            [0, 72, 1440, 1510], [1, 24, 1440, 1506], [1, 0, 1449, 1506]]
         assert cards.locator('.lane-tag').all_inner_texts() == ['H', '1', '1']
         assert not plan.count() and cards.last.locator('.race-wait').is_visible()
         photo('moved')
@@ -633,7 +633,7 @@ def check(browser, width):
         js('state=deserialize(serialize(state));updateUI(true)')
         if not touch:
             hover([[1], [2, 3]], 'after')
-        assert js("$('#counter').deal.lots.at(-1).race.gap===-64 && state.orderQueue[0].routeLine===1")
+        assert js("$('#counter').deal.lots.at(-1).race.gap===-37 && state.orderQueue[0].routeLine===1")
 
         # The second reservation on H appears above the first on line 1 in the grouped view.
         js("selectOrder(state,{...marketLot(state,0),routeLine:0});updateUI(true)")

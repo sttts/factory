@@ -134,6 +134,82 @@ test('follow-up warnings keep their lot through the side gate, invoice, payment 
   assert.deepEqual(structuredClone(rows),[[side],[side],[side],[main,side]])
 })
 
+test('packed side lots remain in dispatch while each side line starts its signed successor',()=>{
+  const result=model(shift+`
+    hireLineCrew(s)
+    const initial=serialize(s)
+    ;[[1,48],[2,24]].map(([id,previous])=>{
+      s=deserialize(initial)
+      if(id===2) {
+        retireLine(s,1)
+        equip(11)
+      }
+      const line=s.lines[0]
+      s.stock[2]=65
+      s.autoBuy=true
+      startSideOrder(s,line,{...offer(previous),name:'Previous '+id})
+      const {lotId,source,started,since,actual,charges,estimate}=line
+      s.freight=[{lotId,source,started,since,actual,charges,estimate,line:id,product:0,
+        customer:line.customer,price:line.rate,due:3,qty:previous,hauled:0,truckReady:0,elapsed:0}]
+      Object.assign(line,{remaining:0,done:previous})
+      delete line.lotId
+      delete line.truckReady
+      selectOrder(s,{...offer(12,2),name:'Successor '+id,routeLine:id,release:1})
+      const later=s.orderQueue[0]
+      s.month=1
+      s.time=MONTH
+      const plans=orderOutlook(s),plan=plans.get(later),oldLoading=plans.get(s.freight[0]).load
+      const after=previous===truckLimit(s)?truckPeriod(s)/secondsPerDay:0
+      if(plan.load<oldLoading+after) throw Error('successor has no room on the projected truck')
+      dispatchQueue(s)
+      if(line.lotId!==later.lotId||line.product!==2) throw Error('dispatch held side line '+id)
+
+      // Both lots keep their own product, signed quantity and physical progress.
+      const reloaded=deserialize(serialize(s))
+      const entries=orderEntries(reloaded).filter(e=>e.line===id).map(e=>[e.order.product,e.order.qty,e.stage])
+      const next=reloaded.lines[0]
+      reloaded.freight.push({line:id,lotId:next.lotId,source:next.source,product:next.product,qty:next.qty,
+        customer:next.customer,price:next.rate,due:next.due,since:next.since,started:next.started,
+        estimate:next.estimate,elapsed:0,hauled:0,truckReady:0})
+      next.remaining=0
+      delete next.lotId
+      delete next.truckReady
+
+      // Changing the successor from production to dispatch must preserve the order after reload.
+      const packed=deserialize(serialize(reloaded)),forecast=orderOutlook(packed)
+      const [oldCargo,nextCargo]=packed.freight
+      if(forecast.get(nextCargo).load<forecast.get(oldCargo).load+after) throw Error('packed freight jumped the queue')
+      return [plan.start,entries,oldCargo.truckReady]
+    })
+  `)
+  assert.deepEqual(structuredClone(result),[
+    [30,[[2,12,'active'],[0,48,'pickup']],0],
+    [30,[[2,12,'active'],[0,24,'pickup']],0]
+  ])
+})
+
+test('packed lots from different side lines share the forecast truck capacity',()=>{
+  const stages=model(shift+`
+    const b=equip(11)
+    buildDoor(s,6)
+    for(const [line,qty] of [[l,24],[b,24],[l,12]]) {
+      startSideOrder(s,line,offer(qty))
+      const {lotId,source,started,since,actual,charges,estimate}=line
+      ;(s.freight??=[]).push({lotId,source,started,since,actual,charges,estimate,line:line.id,product:0,
+        customer:line.customer,price:line.rate,due:3,qty,hauled:0,truckReady:0,elapsed:0})
+      Object.assign(line,{remaining:0,done:qty})
+      delete line.lotId
+      delete line.truckReady
+    }
+    s=deserialize(serialize(s))
+    const road=truckPeriod(s)/secondsPerDay
+    const plans=orderOutlook(s)
+    const [older,middle,last]=s.freight.map(o=>plans.get(o).load)
+    ;[older>s.time,middle>=older,last>=middle+road]
+  `)
+  assert.deepEqual([...stages],[true,true,true])
+})
+
 test('only failed automatic sales require attention and checking the quote never signs it',()=>{
   const rows=model(shift+`
     hireLineCrew(s)
@@ -176,12 +252,12 @@ test('a preview keeps the original keys, mixed pickup and a paid replenishment r
     const signed=JSON.stringify(first)
     const missing=[...trial.values()].reduce((sum,p)=>sum+(p.buy||0),0)
     const result=[
-      base.get(first).track===1&&base.get(first).start===base.get(l).load,
+      base.get(first).track===1&&base.get(first).start===base.get(l).freeAt&&base.get(first).start<base.get(l).load,
       base.get(first).choices.map(q=>q.id).join(',')==='1,0',
       base.get(second).choices.find(q=>q.id===1).start===base.get(first).freeAt,
       base.get(second).start===base.get(first).freeAt,
       trial.get(first).track===0&&trial.get(first).start===trial.get(s.job).freeAt&&trial.get(first).start<trial.get(s.job).load,
-      trial.get(second).track===1&&trial.get(second).start===trial.get(l).load,
+      trial.get(second).track===1&&trial.get(second).start===trial.get(l).freeAt&&trial.get(second).start<trial.get(l).load,
       trial.get(s.job).load===base.get(s.job).load&&trial.get(l).load===base.get(l).load,
       shown.every(({entry,plan,track})=>trial.get(entry.order)===plan&&track===plan.track),
       missing===46&&serialize(s)===snapshot
@@ -377,9 +453,9 @@ test('the last pallet waits for a new truck and an old mixed backlog needs sever
     s.freight=[cargo]
     const p=read()
     const first=p.get(s.job)
-    const pickup=p.get(l).load
+    const pickup=p.get(cargo).load
     cargo.hauled=72
-    const last=read().get(l).load
+    const last=read().get(cargo).load
     ;[first.load>5/secondsPerDay,first.freeAt===s.time,pickup===15/secondsPerDay,last===5/secondsPerDay]
   `)
   assert.ok(flags.every(Boolean),JSON.stringify(flags))

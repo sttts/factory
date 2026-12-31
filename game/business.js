@@ -50,20 +50,37 @@ function orderEntries(s) {
   return entries
 }
 
+function sidePickupPlan(s,cargo) {
+  const stopped=s.strike?'Streik':s.incident&&(s.incident.name||'Stillstand')
+  if(stopped) return {issue:stopped,start:null,load:null}
+  const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
+  const delivery=sideDispatchTiming(s,cargo,outstanding,{live:true})
+  if(delivery.issue) return {issue:delivery.issue,start:null,load:null}
+  const load=s.time+Math.max(delivery.days,pickupWait(s,cargo)/secondsPerDay)
+  return {start:s.time,load}
+}
+
+// Forecast packed lots in the order their pallets enter the shared dispatch queue.
+function sidePickupPlans(s) {
+  const plans=new Map()
+  let previous,aboard=lastTruckUnits(s,waitingMainCargo(s))
+  for(const cargo of s.freight||[]) {
+    const plan=sidePickupPlan(s,cargo)
+    if(cargo.hauled!==undefined) {
+      if(plan.load!=null&&previous?.load!=null)
+        plan.load=Math.max(plan.load,sideGateAfter(s,cargo,aboard,previous.load))
+      plan.aboard=aboard=lastTruckUnits(s,aboard+cargo.qty-hauled(cargo))
+      previous=plan
+    }
+    plans.set(cargo,plan)
+  }
+  return plans
+}
+
 // For a parallel line, the completion sample belongs to that line and product alone.
-// The main ramp and the side gate work independently while the line is still packing.
-function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
+function sideLoadPlan(s,line,pace,supply,measuredOnly,pickups) {
   const unknown=issue=>({issue,start:null,load:null,freeAt:null})
   if(s.strike||s.incident) return unknown(s.strike?'Streik':s.incident.name||'Stillstand')
-  const cargo=line.line!=null?line:s.freight?.find(load=>load.line===line.id)
-  if(cargo) {
-    const outstanding=cargo.truckReady===undefined?0:cargo.qty-cargo.truckReady
-    const delivery=sideDispatchTiming(s,cargo,outstanding,{safe:!measuredOnly,live:true})
-    if(delivery.issue) return unknown(delivery.issue)
-    const load=s.time+Math.max(delivery.days,pickupWait(s,cargo)/secondsPerDay)
-    return {start:s.time,load,freeAt:load}
-  }
-
   // A nominal pace can bridge a material shortage, never a staffing or equipment fault.
   const issue=routeIssue(s,line,line.product)||supply?.issue
   if(issue) return unknown(issue)
@@ -83,10 +100,11 @@ function sideLoadPlan(s,line,pace,supply,measuredOnly=true) {
     finish+=lineSupplyDays(s,line,pace,raw,line.product)+sidePackingTail(s,line,line.product,line.remaining>line.packed)
   }
   const delivery=sideDispatchTiming(s,line,boxedGoods(line)?line.qty-(line.truckReady??hauled(line)):0,{safe:!measuredOnly,live:true})
-  if(delivery.issue) return unknown(delivery.issue)
+  const release=boxedGoods(line)?finish:null
+  if(delivery.issue) return {...unknown(delivery.issue),freeAt:release}
   const firstWait=delivery.days&&!measuredOnly?Math.max(0,palletUnits-sideTableStock(s,line))*MONTH/pace.rate:0
-  const load=Math.max(sideGateReady(s,line),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
-  return {start,finish,load,freeAt:load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
+  const load=Math.max(sideGateReady(s,line,pickups),finish+delivery.tail,start+firstWait+delivery.days)+pace.load
+  return {start,finish,load,freeAt:release??load,rate:pace.rate,measured:pace.measured,rawWait:supply?.rawWait}
 }
 
 // Settlement grants the entire promised month, including its last day.
@@ -218,7 +236,7 @@ function lineBlankPhase(l) {
 // Keep the last signed lot through pickup and payment. Never infer work from an unused machine.
 function lastSideOrder(s,line) {
   if(line.remaining) return line
-  const cargo=s.freight?.find(o=>o.line===line.id)
+  const cargo=s.freight?.findLast(o=>o.line===line.id)
   if(cargo||!line.done) return cargo
   return s.accounts.findLast(o=>o.line===line.id&&o.since>=line.started)||
     s.settlements.rows.find(o=>o.line===line.id&&o.shipped>=line.started)||line
