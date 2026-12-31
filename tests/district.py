@@ -253,6 +253,40 @@ def play(engine):
                 }
             })
         })()""")
+        # A proposed rack shows routes to both side lines before any connection is assigned.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(null,0,112350)
+            arrangeWorkshop(s,1)
+            s.money=5000
+            for(let i=0;i<2;i++) {
+                if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('side line')
+                while(s.remodel) tick(s,.2,false)
+            }
+            updateUI(true)
+        }""")
+        for port, ends in [('in', [[8, -5], [10, -5], [8, -2]]), ('out', [[8, -2]])]:
+            category('cargo')
+            page.locator('#catalogue [data-plan=buffer]').click()
+            page.locator('#rackPortMenu [data-port='+port+']').click()
+            point = js("""()=>{
+                focusPlan([7.5,-4.5,.25],1.45);projectCamera();render(state)
+                const [u,v]=iso(7.5,-4.5),b=world.getBoundingClientRect()
+                return [b.x+camera.x+u*camera.scale,b.y+camera.y+v*camera.scale]
+            }""")
+            page.mouse.move(*point)
+            assert js("""(ends)=>{
+                const original=line,visible=new Set()
+                const expected=ends.map(([x,y])=>String(iso(x+.5,y+.5,.35)))
+                line=(points,color,...args)=>{
+                    if(color==='#ffde5c') visible.add(String(points.slice(-2)))
+                    return original(points,color,...args)
+                }
+                try { render(state) } finally { line=original }
+                return visible.size===expected.length&&expected.every(end=>visible.has(end))&&
+                    !proposal().cells[0].connections.length&&!floorPlan.history.length
+            }""", ends)
+            page.keyboard.press('Escape')
         assert not errors, errors[:2]
         print(engine.name, 'district OK')
 

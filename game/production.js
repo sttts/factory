@@ -400,10 +400,11 @@ function assignRack(s,rack,id) {
 
 // A pick identifies the physical endpoint. Several endpoints may draw on the same recorded queue.
 function rackOptions(s,rack,port) {
-  const {options}=queueMap(s).links.get(rack),picks=[]
+  const {links,targets}=queueMap(s),m=mapOf(s),picks=[]
+  const options=links.get(rack)?.options||nearbyQueues(m,rack,targets)
   const add=(q,key,machine,access)=>{
     const path=[]
-    if(!nearbyQueues(mapOf(s),rack,[{access}],path).length) return
+    if(!nearbyQueues(m,rack,[{access}],path).length) return
     const peers=machine&&s.objects.filter(o=>o.type===machine.type)
     let name=machine?.name||buildables[machine?.type]?.[0]||q.stationName||q.name
     if(!machine&&rackUsesOutput(q,port)&&q.outputName) name=q.outputName
@@ -412,8 +413,10 @@ function rackOptions(s,rack,port) {
   for(const q of options) {
     if(!rackMatchesPort({port},q)) continue
     if(q.output) {
-      for(const o of s.objects) if('part-'+o.type===q.id&&o.assetId)
-        add(q,q.id+'@'+o.assetId,o,workSpots(mapOf(s),o,new Set()).map(p=>cell(...p)))
+      for(const o of s.objects) if('part-'+o.type===q.id&&(o.assetId||o.plannedAsset)) {
+        const key=q.id+'@'+(o.assetId||'plan'+o.plannedAsset)
+        add(q,key,o,workSpots(m,o,new Set()).map(p=>cell(...p)))
+      }
     } else add(q,q.id,q.machine,q.access)
   }
   return picks

@@ -200,16 +200,19 @@ function queueChange(edit,{placement=false}={}) {
   // The first successful edit needs space for undo and the quote, especially on phones.
   if(coach.tip?.key==='plan:select') hideHint()
   const tool=placement&&repeatsPlacement()?building:false
+  const narrow=camera.width<800||camera.height<510
+  const rack=placement&&building==='buffer'&&floorPlan.chooseRackMachine&&pointer.touch&&narrow&&edit.cells?.[0]
   if(placement&&!tool) {
-    floorPlan.catalogue=true
+    floorPlan.catalogue=!rack
     floorPlan.category??=Object.keys(toolGroups).find(key=>toolGroups[key].includes(building))||'all'
-  } else if(camera.width<800||camera.height<510) floorPlan.catalogue=false
+  } else if(narrow) floorPlan.catalogue=false
   floorPlan.folded=false
   clearPlanTool()
   building=tool
   if(turn) floorPlan.selection=remodelParts(worksite(),target)[index]
   if(edit.kind==='replace') floorPlan.selection=worksite().presses[edit.i]
   reviewPlan()
+  if(rack) focusPlan(equipmentPoint(rack),Math.min(camera.zoom,1))
 }
 function canRotate() {
   if(floorPlan?.confirmExit||floorPlan?.visit||floorPlan?.rackPick) return false

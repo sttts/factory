@@ -490,6 +490,10 @@ function drawBlueprint(s) {
     tile(o.x,o.y,.06,o.w||1,o.d||1,'#ff4b3b73','#ac321e',3)
     planLabel({...o,w:o.w||1,d:o.d||1},'! '+tr(q.issue),'#a02e24',1.26)
   }
+  // Keep the routes visible during the refit quote, including after a tap.
+  if(!building&&!moving) for(const o of q.added) {
+    if(o.type==='buffer'&&o.connections) drawRackCandidates(s,o)
+  }
   if(project) drawProject(s)
   else if(preview) {
     const {cells,issue}=preview
@@ -498,7 +502,10 @@ function drawBlueprint(s) {
       blueprintPiece(o,true,true,previewSite)
       wireBox(o,issue?'#ef754b':'#ffea70',true,previewSite)
       tile(o.x,o.y,.06,o.w||2,o.d||2,null,issue?'#f36640':'#16765b',3)
-      if(o.type==='buffer'&&o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
+      if(o.type==='buffer'&&!issue) {
+        if(building==='buffer'&&o.connections) drawRackCandidates(s,o)
+        else if(o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
+      }
       if(o.type==='crane'&&!issue) planLabel(o,tr(directReach(o)?'Direktverladung':'Stapler')+' · '+mark(o.cost),'#126950',3.85)
     }
     for(const corner of previewCorners) drawWallCorner(corner,s)

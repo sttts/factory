@@ -383,6 +383,20 @@ function drawRackLink(s,o,queue) {
   if(!queue) return
   const steps=[]
   nearbyQueues(mapOf(s),o,[queue],steps)
+  drawRackRoute(s,o,steps)
+}
+
+// Several materials can share the same physical handover point.
+function drawRackCandidates(s,rack) {
+  const ends=new Set()
+  for(const {path} of rackOptions(s,rack,rack.port)) {
+    const end=cell(...path.at(-1))
+    if(ends.has(end)) continue
+    ends.add(end)
+    drawRackRoute(s,rack,path)
+  }
+}
+function drawRackRoute(s,o,steps) {
   const points=[[o.x,o.y],...steps].flatMap(([x,y])=>iso(x+.5,y+.5,.35))
   ctx.save()
   line(points,ink,4)
