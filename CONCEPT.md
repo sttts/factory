@@ -537,13 +537,50 @@ The site board shows the project and progress. Object details give percentage an
 
 The owner already bought a forming and cutting line. The can presses are busy, and a customer is waiting for 48 toolboxes. Placing a **Packing table** should take the owner straight to a preview showing the existing machine, the handler’s parts cart and the new table. The refit costs **70 M** for the table. The owner keeps the machine’s identity, condition and upgrades.
 
-Each parts handler brings one cart at no extra cost. A shared handler finishes a loaded trip and pushes the same cart between lines. A second handler can move parts independently. Show the actual load on the cart, including after a reload. Only the worker gets the shared assignment marker. The forklift remains a separate post.
+Each parts handler starts with one cart at no extra cost. A shared handler finishes a loaded trip and takes the same cart between lines. [Transport research](#from-handcarts-to-autonomous-robots) eventually lets one handler supervise several trips at once. Show the actual load on each cart, including after a reload. Only the worker gets the shared assignment marker. The forklift remains a separate post.
 
 When the player starts with a table, look first for a free machine that can make an unassigned order in the queue. Respect the owner’s line reservations and protect equipment committed to the main line. Skip equipment already paired, stopped, broken, under construction or being upgraded. Without a matching order, prefer a machine that can make the current product, then another available machine with a known recipe. Ask the player to place a press only when no suitable machine is free. Starting with a press still lets the owner select an available table. Keep relief tables on their existing line. Require free operating tiles and a route between the stations.
 
 **Plan production line** shows the product and, for a waiting order, its quantity. Each column lines up a station with its operator, trade and staffing status. Keep all three portraits, trade labels and status lines aligned even when a name wraps. Use a check for an available worker, amber arrows for a shared worker and a silhouette with a warning for an uncovered job. Show additional monthly wages separately from construction costs. Use the same assignment rules as the live shift.
 
 **Add to build plan** records an editable draft. Going back, undoing or discarding it leaves cash, hiring and job ads untouched. Check the operating spaces, route and current crew again before **Order refit** starts construction. For each trade still missing, use the existing free job ad unless a candidate or search already covers it. A construction order never hires anyone.
+
+### From handcarts to autonomous robots
+
+In 1950 Karl pushes a handcart from the presses to packing. By 2005 he can sit at a small control console while three vehicles cross the hall on his orders. The owner still hires Karl, sets his shifts and assigns his routes in **Staffing**. The vehicles come with the job. The player never has to buy, assign or maintain individual carts.
+
+Each stage after the handcart builds on the previous one in the **Processes** branch of the research tree. The dates are regular market launches. [Early research and industry standards](#the-race-to-the-patent-office) apply as usual. Completing a project or adopting its standard automatically upgrades internal transport throughout the plant, including the vehicles visible on the floor.
+
+| Year | Technology | Supply units per vehicle | Complete sets to packing per vehicle | Travel speed | Vehicles per handler on duty |
+|---|---|---:|---:|---:|---:|
+| 1950 | Handcart | 12 | 6 | 100% | 1 |
+| 1957 | Hand pallet truck | 14 | 7 | 115% | 1 |
+| 1965 | Electric pallet truck | 16 | 8 | 150% | 1 |
+| 1975 | Electric platform truck | 20 | 10 | 180% | 1 |
+| 1988 | Electric tug with trailers | 24 | 12 | 210% | 1 |
+| 2005 | Automated guided vehicles | 12 | 6 | 240% | 3 |
+| 2015 | Networked transport robots | 12 | 6 | 300% | 6 |
+| 2025 | Autonomous swarm control | 12 | 6 | 400% | 12 |
+
+The illustrated [front views](art/03-spiel/transportwagen-vorne.png) and [rear views](art/03-spiel/transportwagen-hinten.png) follow the table from left to right, then top to bottom. Draw the actual load on the empty forks, deck or trailer.
+
+Each trip carries either supplies or complete sets for packing. Travel speed is relative to the 1950 handcart on the same route, empty or loaded. Apply the current stage once, alongside the existing route and control room effects. Loading and unloading take their own time. The hand pallet truck also speeds up both operations. With automation, smaller vehicles can serve several calls at once.
+
+The vehicle limit applies across all of a handler’s routes. If Karl covers two lines in 2005, two vehicles can supply machines while the third takes finished parts to packing. A fourth call waits for a free vehicle or another eligible handler. Each vehicle inherits Karl’s line, product and route permissions. The same collection rules, reservations and shift cover apply to every trip.
+
+**Coordinated traffic.** Autonomous vehicles use the plant’s existing paths and occupancy checks. They share traffic information across handlers and lines. Research improves how they use the available space.
+
+- **2005.** Check the exit before entering a narrow passage or crossing. If it is blocked, wait clear of the junction so other traffic can pass.
+- **2015.** Coordinate opposing vehicles before they enter the same passage. Let a short group travelling in one direction clear it in sequence, then give waiting traffic from the other side a turn. Release each section as soon as the last vehicle clears it.
+- **2025.** Compare expected arrival times across feasible routes, including other vehicles’ planned trips. Stagger departures or use a second doorway when that gets the load there sooner. Replan when traffic changes.
+
+Keep the same clearance around people, forklifts and other vehicles. Count waits before entry and delayed departures in the existing transport analysis. Compare the same deliveries at equal speed and fleet size to verify that coordination reduces time lost to other vehicles. A shorter queue at the door alone can hide a longer wait at the pickup.
+
+**One pickup, several stops.** From 1950, a handler can automatically combine calls for the same material from the same source. Take the most urgent eligible call first. Add reachable stops on the handler’s assigned routes when the combined trip saves travel and keeps urgent deliveries on time. Never hold an urgent load to fill the vehicle. For example, an electric tug can collect 24 steel sheets from storage and deliver 12 to the stamping press, 8 to the bending machine and 4 to the main line. The owner uses the usual route assignments and collection rules.
+
+Reserve each destination’s share and check its free space before pickup. Deduct the combined load once at the source. Only delivered units become available at each stop. In the example, the tug leaves the first two stops carrying 12 and 4 sheets respectively. Preserve its position, remaining cargo, outstanding stops and reservations across interruptions and reloads. Count one trip at the final handover and credit each machine with its own delivered quantity.
+
+Every vehicle travels the actual route. A larger cart can still take only what the source, remaining order and receiving buffer allow. Waiting for a full load can leave a packer idle. Three vehicles can still queue at the same narrow door. Use these limits in production forecasts and bottleneck analysis. In **Transport analysis**, count each delivery once and each handler’s time on duty once, however many trips overlap. Clicking any of Karl’s vehicles opens his existing **Transport cart** window on the corresponding route.
 
 ### People find their own way
 
