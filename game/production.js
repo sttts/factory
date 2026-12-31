@@ -167,9 +167,9 @@ const partCapacity=36
 const jitTech=17
 const stages={
   feed:{name:'Fertigung',stock:'Rohlinge',at:[3,5],base:24,lead:12},
-  cart:{name:'Teilewagen',stock:'Pressenteile',at:[4,5],base:6,lead:0},
-  pack:{name:'Packtisch',stock:'Unverpackt',at:[7,6],base:8,lead:6},
-  lift:{name:'Stapler',stock:'Versandbereit',at:[9,9],base:24,lead:6}
+  cart:{name:'Teilewagen',outputName:'Fertigung',stock:'Pressenteile',at:[4,5],base:6,lead:0},
+  pack:{name:'Packtisch',outputName:'Teilewagen',stock:'Unverpackt',at:[7,6],base:8,lead:6},
+  lift:{name:'Stapler',outputName:'Packtisch',stock:'Versandbereit',at:[9,9],base:24,lead:6}
 }
 const stageKeys=Object.keys(stages)
 const productionModes={push:'Auf Vorrat',half:'Halbvoll',pull:'Auf Abruf',rope:'Engpasstakt',jit:'Just-in-Time'}
@@ -197,11 +197,13 @@ function nearbyQueues(m,o,targets,route) {
   return choices
 }
 
-function rackMatchesPort(rack,q) { return !rack.port||!!q.output===(rack.port==='out') }
+// A shared handoff is an output for one station and an input for the next.
+function rackUsesOutput(q,port) { return !!(q.output||q.outputName&&port==='out') }
+function rackMatchesPort(rack,q) { return !rack.port||rackUsesOutput(q,rack.port)===(rack.port==='out') }
 
 function rackDestination(s,rack,preferred) {
   const options=nearbyQueues(mapOf(s),rack,queueMap(s).targets).filter(q=>rackMatchesPort(rack,q))
-  return options.find(q=>q.id===preferred)||options.find(q=>!q.output)||options[0]
+  return options.find(q=>q.id===preferred)||(!rack.port&&options.find(q=>!q.output))||options[0]
 }
 
 function shopInputQueue(o) {
@@ -241,7 +243,7 @@ function queueMap(s) {
     let q=queues['part-'+o.type]
     if(o.type==='bench'&&o.lineId) {
       const id='line-'+o.lineId
-      q=queues[id]={id,base:8,limit:8,name:'Linie '+o.lineId+' · Packtisch',racks:[],access:[]}
+      q=queues[id]={id,base:8,limit:8,name:'Linie '+o.lineId+' · Packtisch',outputName:'Linie '+o.lineId+' · Teilewagen',racks:[],access:[]}
     }
     if(!q) continue
     const access=workSpots(m,o,new Set()).map(pos=>cell(...pos))
@@ -301,7 +303,7 @@ function assignRack(s,rack,id) {
   const q=link?.options.find(q=>q.id===id)
   if(!q||rackLoad(s,rack,true)) return
   rack.station=id
-  rack.port=q.output?'out':'in'
+  rack.port=rackUsesOutput(q,rack.port)?'out':'in'
   s.revision++
 }
 

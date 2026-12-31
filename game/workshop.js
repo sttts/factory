@@ -195,7 +195,7 @@ function equipment(s,i,o,splitCrane=false) {
         if(i<0) return
         const q=queueMap(s).links.get(o)?.queue
         hitBox('obj:'+i,u,v,-.3,76,108,'Zwischenlager · '+rackLoad(s,o)+' / '+rackSize,
-          q?rackPortLabel(s,q)+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
+          q?rackPortLabel(s,q,o.port)+' · insgesamt '+queueStock(s,q.id)+' / '+q.limit:'Anschluss fehlt')
         return
       }
       case 'press':

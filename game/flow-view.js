@@ -390,10 +390,11 @@ function drawRackLink(s,o,queue) {
   })
 }
 
-function rackPortLabel(s,q) {
-  const name=tr(q.stationName||q.name)
+function rackPortLabel(s,q,port) {
+  const output=rackUsesOutput(q,port)
+  const name=tr((output&&q.outputName)||q.stationName||q.name)
   const peers=q.machine&&s.objects.filter(o=>o.type===q.machine.type)
-  return tr(q.output?'Ausgabe':'Eingang')+' · '+name+(peers?.length>1?' #'+(peers.indexOf(q.machine)+1):'')
+  return tr(output?'Ausgabe':'Eingang')+' · '+name+(peers?.length>1?' #'+(peers.indexOf(q.machine)+1):'')
 }
 function rackPorts(options) {
   return [...options.filter(q=>!q.output),...options.filter(q=>q.output)]
@@ -402,10 +403,10 @@ function bufferChoices(s,o) {
   const {options,queue}=queueMap(s).links.get(o)
   const n=rackLoad(s,o)
   return row('Belegung',n+' / '+rackSize)+meter(n/rackSize*100)+
-    (queue?row('Anschluss',rackPortLabel(s,queue))+row('Gesamtbestand an der Station',queueStock(s,queue.id)+' / '+queue.limit):
+    (queue?row('Anschluss',rackPortLabel(s,queue,o.port))+row('Gesamtbestand an der Station',queueStock(s,queue.id)+' / '+queue.limit):
       paragraph('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.'))+
     (rackLoad(s,o,true)?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):group(...rackPorts(options).map(q=>
-      button((q===queue?'✓ ':'')+rackPortLabel(s,q),'rack:'+q.id,q===queue))))+link('Materialfluss','production')
+      button((q===queue?'✓ ':'')+rackPortLabel(s,q,o.port),'rack:'+q.id,q===queue))))+link('Materialfluss','production')
 }
 
 function flowAdvice(s,id) {

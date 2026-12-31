@@ -283,11 +283,30 @@ test('the chosen rack direction filters connections and survives when no matchin
     s.money=1000
     const input={...footprint('buffer',1,2,0),port:'in'}
     const output={...input,port:'out'}
-    const free=installBuilding(s,{...footprint('buffer',8,7,0),port:'out'})
+    const free=installBuilding(s,{...footprint('buffer',-2,7,0),port:'out'})
     const copy=deserialize(serialize(s))
     const stored=copy.objects.find(o=>o.type==='buffer')
     ;[rackDestination(s,input)?.id,rackDestination(s,output)?.id,free.station||null,stored.port,
       queueMap(copy).links.get(stored).queue?.id||null]
   `)
   assert.deepEqual([...results],['in-3','part-stamp',null,'out',null])
+})
+
+
+test('the press output and the parts cart input use the same rack capacity',()=>{
+  const results=model(`
+    const s=startShift()
+    const cash=s.money
+    const rack={...footprint('buffer',4,9,0),port:'out'}
+    const expected=rackDestination(s,rack)?.id
+    const plan=newRemodel(s)
+    if(editRemodel(plan,{kind:'add',cells:[{...rack,station:expected}]})) throw Error('rack')
+    const quote=reviewRemodel(plan)
+    if(quote.issue) throw Error(quote.issue)
+    applyRemodel(s,plan.draft,quote,false)
+    const copy=deserialize(serialize(s))
+    const [stored]=copy.objects
+    ;[expected,stored.station,stored.port,bufferLimit(copy,'cart'),cash-copy.money]
+  `)
+  assert.deepEqual([...results],['cart','cart','out',18,45])
 })
