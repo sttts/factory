@@ -350,21 +350,37 @@ def check(engine):
 
         # Use a physical touch sequence in Chromium. A held purchase never spends money.
         if engine.name == 'chromium':
-            page.set_viewport_size({'width': 390, 'height': 844})
+            page.set_viewport_size({'width': 390, 'height': 740})
             js("state.money=200;openPanel('overlays')")
             page.locator('[data-action="overlay:Gefahren"]').tap()
             buy = page.locator('[data-action="inspection:fence"]')
-            # Raw CDP coordinates bypass Playwright's scrolling, stability and hit testing.
-            buy.tap(trial=True)
-            pos = buy.bounding_box()
-            point = {'x': pos['x'] + pos['width']/2, 'y': pos['y'] + pos['height']/2}
             session = page.context.new_cdp_session(page)
-            session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [point]})
+
+            def touch(phase, target=None):
+                points = []
+                if target:
+                    box = target.bounding_box()
+                    points.append({'x': box['x'] + box['width']/2, 'y': box['y'] + box['height']/2})
+                session.send('Input.dispatchTouchEvent', {'type': phase, 'touchPoints': points})
+
+            # Holding inside a scrolling list reserves the gesture for scrolling.
+            buy.tap(trial=True)
+            assert page.locator('#win-overlays .content').evaluate('c=>c.scrollHeight>c.clientHeight')
+            touch('touchStart', buy)
+            page.wait_for_timeout(650)
+            assert bubble.is_hidden()
+            touch('touchEnd')
+            assert js('state.money===200 && !floorPlan && !protection(state)')
+
+            # Coming from the toolbar, the same purchase shows its help without starting construction.
+            touch('touchStart', page.locator('header [data-panel=bank]'))
+            touch('touchMove', buy)
             bubble.wait_for()
+            assert buy.get_attribute('aria-describedby') == 'buttonHelp'
             capture('touch')
-            session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            touch('touchEnd')
             page.wait_for_timeout(400)
-            assert js('state.money===200 && !protection(state)') and bubble.is_hidden()
+            assert js('state.money===200 && !floorPlan && !protection(state)') and bubble.is_hidden()
             buy.tap()
             assert js('state.money===200 && floorPlan && !protection(state)')
             page.locator('#planner [data-edit=order]').tap()
