@@ -94,10 +94,16 @@ test('all launches quote the real site bill and assembly time without changing c
         mismatches.push([id,q.issue,forecast.cost,q.cost,forecast.build,q.duration])
     }
     const p=processOutlook(s,16)
-    const stationary=p.base.rate===p.withUpgrade.rate&&p.withUpgrade.label===stages.cart.name
-    ;[serialize(s)===before,stationary,p.withUpgrade.capacity.pack/p.base.capacity.pack,JSON.stringify(mismatches)]
+    const unchanged=serialize(s)===before
+    const stationary=p.base.rate===p.withUpgrade.rate&&p.withUpgrade.label===stages.feed.name
+
+    // A handcart still limits this same line even with the packing upgrade.
+    s.network.upgrades=s.network.upgrades.filter(id=>!cartStages.some(t=>t.id===id))
+    const manual=processOutlook(s,16)
+    const limited=manual.base.rate===manual.withUpgrade.rate&&manual.withUpgrade.label===stages.cart.name
+    ;[unchanged,stationary,limited,p.withUpgrade.capacity.pack/p.base.capacity.pack,JSON.stringify(mismatches)]
   `)
-  assert.deepEqual([...results],[true,true,1.25,'[]'])
+  assert.deepEqual([...results],[true,true,true,1.25,'[]'])
 })
 
 test('the head start is a bounded estimate, not a patent, and expiry follows actual filing',()=>{

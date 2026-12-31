@@ -54,7 +54,7 @@ test('the permanent process and product IDs round-trip in distinct namespaces',(
       ids.every((id,i)=>id===(i<9?i:i+10)&&techProduct(id)===i&&hasTech(g,id)&&hasTech(p,id)===(i===0)),
       upgrades.every(id=>!hasTech(g,id)&&hasTech(p,id)),requirements(productTech(35)).includes(railTech)]
   `)
-  assert.deepEqual([...values],[62,73,73,'9,10,11,12,13,14,15,16,17,18,72',true,true,true])
+  assert.deepEqual([...values],[62,80,80,'9,10,11,12,13,14,15,16,17,18,72,73,74,75,76,77,78,79',true,true,true])
 })
 
 test('every ship requires a dock at the assembly line, even with ample materials and cash',()=>{
@@ -202,5 +202,5 @@ test('one company can fund research, manufacture and sell all 62 products from t
     ;[s.lost,s.money>200,copy.skills.length,copy.network.upgrades.length,hasDock(copy),
       products.filter((p,id)=>!sold.has(id)).map(p=>p.name).join(', ')]
   `)
-  assert.deepEqual([...values],[false,true,62,11,true,''])
+  assert.deepEqual([...values],[false,true,62,18,true,''])
 })

@@ -208,7 +208,7 @@ function firstResponse(s,event) {
 }
 
 // Draw limbs around separate hip, shoulder, elbow and knee joints. A loaded worker leans into the bar.
-function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=0,rushed=false,cue,feet) {
+function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,modern=false,cargo=null,back=false,reverse=false,air=clearAir,upset=0,rushed=false,cue,feet,grip) {
   if(cue?.cheer) upset=0
   const [, ,base,hat,scarf]=crew[id]
   const cloth=variant?['#32898b','#b4442a','#82683b','#3c6b97','#386055'][variant%5]:base
@@ -260,20 +260,24 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
 
     // An idle breath, glance and blink are dephased across the crew.
     local(0,hip,() => {
-      ctx.rotate(.04*Math.sin(cycle*2)+(cough?.13+.32*bend:wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0))
+      const lean=.04*Math.sin(cycle*2)+(cough?.13+.32*bend:wipe?-.08:reach*.24)+(action==='push'?.18:cargo?-.09:0)
+      ctx.rotate(lean)
       const neck=-22+Math.cos(cycle*2.7)*.7
       const salute=action==='wait'||action==='smoke'||action==='watch'
       const pointing=talk ? (detail?Math.sin(cycle*5)*5:0)-14 : 0
       const elbow=action==='push'||action==='drive'
       const snack=action==='coffee'||action==='lunch'
       const holding=snack||cargo||action==='notes'||action==='receive'||action==='read'
-      const hand=cue&&!cue.cheer&&visualHand(cue)
+      // Feet stay on the travel axis. Translate the grip into the moving shoulder frame.
+      const gripX=grip&&grip[0]/scaleX,gripY=grip&&grip[1]/scale-hip
+      const hand=grip?[gripX*Math.cos(lean)+gripY*Math.sin(lean),gripY*Math.cos(lean)-gripX*Math.sin(lean)]:
+        cue&&!cue.cheer&&visualHand(cue)
       const handX=hand?hand[0]:cough&&freeHand?9:wipe?6+Math.sin(cycle*8)*7:anxious?7:holding?15:elbow||talk?19:salute?13:action==='hammer'?16+reach*2:3+reach*15-walk*10
       const handY=hand?hand[1]:cough&&freeHand?-25:wipe?-34:anxious?-21:snack?-10-((Math.cos(cycle*4)+1)*(action==='coffee'?5:1.5)):action==='read'?-13:holding?-8:action==='push'?-6:action==='pack'?-20-reach*7:
         elbow?-12:action==='hammer'?-10+reach*13:talk?pointing:salute?-24+Math.sin(cycle)*4:-1-reach*9
       const nearArm=() => {
         if(cue?.cheer) return sceneSleeve(cue,skin,light)
-        limb([-5,-16,-4+handX*.44,-5+handY*.24,handX,handY],skin,5.1)
+        limb([-5,-16,-4+handX*.44,grip?(handY-5)/2:-5+handY*.24,handX,handY],skin,5.1)
         limb([-5,-16,-4+handX*.25,-10+handY*.14],light,7.3)
         if(cue) local(handX,handY,()=>handAction(cue))
         else if(holding||action==='hammer'||action==='repair'||action==='wipe'||action==='care') local(handX,handY,()=>{
@@ -300,7 +304,8 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
           }
         }
       }
-      limb([6,neck+5,10,-10,elbow?21:8+walk*7+reach*8,elbow?-15:-4-reach*8],skin,5)
+      if(grip) limb([6,neck+5,12,(handY-9)/2,handX+3,handY-3],skin,5)
+      else limb([6,neck+5,10,-10,elbow?21:8+walk*7+reach*8,elbow?-15:-4-reach*8],skin,5)
       rect(-9,neck,18,-neck+2,light,ink,1.5,6)
       rect(-9,-12,18,15,cloth,ink,1.5,3)
       for(const a of [-5,6]) line([a,-20,a+1,-9],cloth,3.6)
@@ -395,7 +400,7 @@ function person(id,x,y,t,facing,action='idle',stride=0,work=0,z=0,variant=0,mode
         rect(-8,-6,16,2.5,'#fff37c',null)
         rect(-8,-2,16,2.5,'#fff37c',null)
       }
-      if(back&&!cargo) {
+      if(back&&!cargo&&!grip) {
         limb([-7,-17,-10,-10,-10-walk*6,-2],skin,5)
         limb([-7,-17,-10,-11],light,7)
       } else nearArm()
@@ -414,28 +419,20 @@ function trolley(s) {
   const x=c.x+.5,y=c.y+.5
   const driver=evacuation(s)?null:employee(s,2)
   const handoff=driver?c.handoff||0:0
-  const action=c.stopped?'wait':c.next?'push':handoff?'pack':'idle'
   const away=!!c.away
-  const sign=away?-1:1
-  const a=(sign+c.heading)/2,b=(sign-c.heading)/2
-  const driverPose=()=>{
-    if(!driver||driver.agent||action==='idle'&&driver.pastime) return
-    const reach=Math.sin(handoff*Math.PI*2)**2
-    crewSprite(s,driver,x-a*.82,y-b*.82,c.heading,action,{stride:c.distance*5.6,reach,back:away})
-  }
-  if(!away) driverPose()
-  partsCart({face:c.heading,distance:c.distance},null,x,y,away)
+  const person=driver&&!driver.agent&&(!driver.pastime||c.next||handoff)?driver:null
+  const deck=partsCart(s,{face:c.heading,distance:c.distance},null,x,y,away,person,handoff)
   const product=dispatchLot(s)?.product??s.product
   const large=product>=classicCount
   for(let i=0;i<c.load;i++) {
-    let u=x,v=y,z=.29+i*(large?.09:.073),f=0
+    let u=x+deck[0],v=y+deck[1],z=deck[2]+i*(large?.09:.073),f=0
 
     // The second reach lifts the top pair onto the actual, possibly rotated, packing bench.
     if(i===c.load-1&&handoff>.5) {
       const bench=s.fittings[1]
       f=2*handoff-1
-      u+=f*(bench.x+(bench.rot?.56:.35)-x)
-      v+=f*(bench.y+(bench.rot?.35:.56)-y)
+      u+=f*(bench.x+(bench.rot?.56:.35)-u)
+      v+=f*(bench.y+(bench.rot?.35:.56)-v)
       z+=f*(.9+.118*benchStock(s,0)-z)+.32*Math.sin(f*Math.PI)
     }
     if(large) componentTray(product,u,v,z)
@@ -445,7 +442,6 @@ function trolley(s) {
       blankPair(product,u+offset,v-offset,z+.061*f,9)
     }
   }
-  if(away) driverPose()
 }
 
 // Wrap at word boundaries, or between characters for Japanese and Chinese.

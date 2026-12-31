@@ -25,10 +25,11 @@ const widths={
   'kombi-1950':416,'kombi-1980':416,'kombi-2010':416,
   werkflotte:384,fernverkehr:384,staplerteile:200,staplermodelle:284,bordwaende:152,'pritsche-pickup':448,
   werklaster:544,kleinlaster:448,abbiegen:344,spedition:624,strassenverkehr:662,radfahrer:256,'radfahrer-ruecken':256,eroller:240,
+  'transportwagen-vorne':224,'transportwagen-hinten':224,
   jahrgaenge:640,frontlenker:424,verkehrstechnik:704,
   laster:408,pritsche:390,limousine:388,werkswagen:400,motorrad:304,
-  kuestenfrachter:648,rangierlok:512,sportflugzeug:488,schlepper:360,
-  rettungsdienst:472,schuppen:696,busch:208,holzstuhl:184,werkbank:328,linde:448,
+  kuestenfrachter:524,rangierlok:512,sportflugzeug:488,schlepper:360,
+  rettungsdienst:472,schuppen:586,busch:208,holzstuhl:184,werkbank:328,linde:448,
   'chef-stein':168,'chef-kupfer':220,'chef-gold':300
 }
 const art={},hostedArt={}

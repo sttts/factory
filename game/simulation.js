@@ -65,6 +65,7 @@ function cartTarget(s,c=s.cart) {
 }
 function resetCartPickups(s) {
   if(s.cart.pickup) s.cart.pickup=0
+  for(const w of s.cart.robots||[]) delete w.pickup
   for(const w of s.workers) if(w.pickup) delete w.pickup
 }
 function route(s, start, end, withoutDoor) {
@@ -446,7 +447,20 @@ function transport(s, dt) {
       c.waits+=dt
       return
     }
-    c.next = route(s,[c.x,c.y],cartTarget(s))[0]??null
+    const m=mapOf(s),[targetX,targetY]=cartTarget(s)
+    if(m.traffic) {
+      const a={x:c.x,y:c.y,targetX,targetY,cargo:'trolley',wait:c.wait||0,previous:c.previous}
+      const step=nextTile(a,m,true,true)
+      if(step) {
+        c.previous=cell(c.x,c.y)
+        c.next=[c.x+step[0],c.y+step[1]]
+        c.wait=0
+      } else if(flow(m,cell(targetX,targetY))[cell(c.x,c.y)]!==65535) {
+        c.wait=(c.wait||0)+dt
+        c.waits+=dt
+        return
+      }
+    } else c.next=route(s,[c.x,c.y],[targetX,targetY])[0]??null
     if (!c.next) {
       if(!c.stopped) announce(s,s.chatting?'Zwei Kollegen plaudern im Durchgang. '+employee(s,2).name+' steckt fest.':'Transportweg zum Packtisch blockiert.','warning',null)
       c.stopped = true

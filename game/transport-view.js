@@ -60,7 +60,7 @@ function haulDeliveries(s,report,supply) {
     const unit=tr(!supply&&!r.id&&productionRecipe(r.product).paired?'Paar':'Stück')
     const label=supply?haulPlace(s,r.target):tr(products[r.product].name)
     const amount=r.units+' '+(supply?tr(r.material):unit)
-    const load=r.trips?meterNumber((supply?r.units:r.load)/r.trips)+' / '+(supply?cartCapacity:6):'—'
+    const load=r.trips?meterNumber((supply?r.units:r.load)/r.trips)+' / '+(supply?cartStage(s).units:cartStage(s).sets):'—'
     return '<tr><td>'+laneBadge(r.id)+label+'<small>'+amount+'</small></td><td>'+
       meterNumber(r.units*MONTH/days)+' '+unit+'</td><td>'+r.trips+'</td><td>'+load+'</td></tr>'
   })
@@ -159,7 +159,7 @@ function cartPorts(s,way) {
   const feeder=raw&&!to
   const load=inputLoad(s,to,slot)
   const n=feeder?s.feeder.qty:readyQty(load)+Number(!!shop?.cuts)
-  const target=bin(load?.type===null?partLabel(load):name,n,feeder?bufferLimit(s,'feed'):cartCapacity+refillAt,
+  const target=bin(load?.type===null?partLabel(load):name,n,feeder?bufferLimit(s,'feed'):cartStage(s).units+refillAt,
     prefix+(shop||raw?'raw':'slot:'+slot),prefix+'ticks',shop?[shop]:tandem?stations.slice(0,1):stations)
   return [source,target]
 }
@@ -167,7 +167,7 @@ function cartPorts(s,way) {
 // The live load belongs to the driver, even while inspecting a different route.
 function cartCargo(s,w) {
   const parts=w.agent?.partTo!=null
-  return {qty:parts?partTrip(s,w)?.carrying||0:driverLoad(s,w),limit:parts?cartCapacity:6}
+  return {qty:parts?partCargo(s,w):driverLoad(s,w),limit:parts?cartStage(s).units:cartStage(s).sets}
 }
 
 function cartNow(s,w,live) {
@@ -197,7 +197,7 @@ function cartRoute(s,win,w,ways,way) {
     return drumColumn(stops,tr(label),side,stationStock(tr(port.name),port.qty,port.limit))
   }
   win.stationStops=new Map()
-  const capacity=slot?cartCapacity:6
+  const capacity=slot?cartStage(s).units:cartStage(s).sets
   win.cartWay=way.key
   const middle=stationCard(win,{id:'cart',machine:s.cart,name:tr('Teilewagen')},true)
   const center=active?stationStock(tr('Ladung'),cartCargo(s,w).qty,capacity):stationStock(tr('Kapazität'),capacity)
@@ -214,18 +214,23 @@ function cartRoute(s,win,w,ways,way) {
   return '<fieldset class="cart-way station-flow drum-sheet"><legend>'+tr('Transportweg')+'</legend>'+menu+graph+history+'</fieldset>'
 }
 
+function cartActor(s,win,w) {
+  return s.cart.robots?.find(r=>r.serial===win.cartRobot&&r.operatorId===w.serial&&r.agent)||w
+}
 function cartWindow(s,win) {
   const w=workerBySerial(s,win.cartDriver??s.posts[2])
   if(!isCartDriver(s,w)) return paragraph(w?'Fahrer fehlt':win.cartDriver!=null?'Ausgeschieden':'Fahrer fehlt')+
     group(button('Personaleinsatz','staffFor:Transport'),link('Transportanalyse','cartReport'),link('Bewerbungen','hire'))
-  const ways=cartWays(s,w)
+  const actor=cartActor(s,win,w)
+  const ways=cartWays(s,actor)
   const live=ways.find(r=>r.active)
   const way=ways.find(r=>r.key===win.cartPath)||live||ways.find(r=>!r.slot)||ways[0]
   const face='<button data-action="stationTalk:'+w.serial+'" aria-label="'+tr('Gespräch')+'">'+personnelFace(w,s)+'</button>'
-  const task=staffAbsence(w)||(live?driverTask(s,w):tr('Ohne Auftrag'))
+  const task=staffAbsence(w)||(live?driverTask(s,actor):tr('Ohne Auftrag'))
+  const stage=cartStage(s)
   const head='<div class="haul-person">'+face+'<b>'+properName(w.name)+'</b><span>'+scopeLabel(w.assignment)+
-    '</span><strong>'+task+'</strong>'+cartNow(s,w,live)+'</div>'
-  const route=way?cartRoute(s,win,w,ways,way):paragraph('Ohne Auftrag')
+    ' · '+stage.count+' × '+tr(stage.name)+'</span><strong>'+task+'</strong>'+cartNow(s,actor,live)+'</div>'
+  const route=way?cartRoute(s,win,actor,ways,way):paragraph('Ohne Auftrag')
   const doorway=w.post===2&&s.chatting?group(passageAction(s)):''
   return '<section class="haul-sheet">'+head+route+haulSheet(s,win,w)+cartActions(w)+doorway+
     (w.post===2?comparisonSummary(s):'')+'</section>'

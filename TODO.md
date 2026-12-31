@@ -61,7 +61,7 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 
 [From handcarts to autonomous robots](CONCEPT.md#from-handcarts-to-autonomous-robots)
 
-- [x] CART08 Draw [front](art/03-spiel/transportwagen-vorne.png) and [rear](art/03-spiel/transportwagen-hinten.png) views of all eight generations. Compare alternating traffic with groups of three in an isolated six-vehicle prototype at equal speed.
+- [x] CART08 Draw [front](game/sprites/transportwagen-vorne.png) and [rear](game/sprites/transportwagen-hinten.png) views of all eight generations. Compare alternating traffic with groups of three in an isolated six-vehicle prototype at equal speed.
 - [ ] CART09 Add seven successive upgrades to Processes research after the 1950 handcart. Reuse early research and industry standards. Apply each upgrade plant-wide on adoption. Keep hiring, shifts and routes in Staffing. Vehicles require no separate purchase, assignment or maintenance.
 - [ ] CART10 Share the stage table across movement, collection thresholds, forecasts and research descriptions. Verify supply units, complete packing sets and empty and loaded speeds at every stage. The hand pallet truck carries 14 units or 7 sets at 115% speed and shortens loading and unloading. Apply the control room bonus once.
 - [ ] CART11 Combine eligible calls for the same material from one source from 1950 onward. Serve the most urgent call first and add stops only when they save travel without delaying urgent deliveries. Test a single pickup of 24 sheets, reservations for 12, 8 and 4, and actual stock at each handover. Cover competing handlers, full buffers and interrupted trips.

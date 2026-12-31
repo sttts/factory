@@ -79,7 +79,7 @@ function outputLimit(s,line) {
     else if(paceSetter(s)==='cart') ceiling=Math.min(ceiling,releaseLimit(s,'cart'))
   }
   if(!line&&useJit(s)) ceiling=Math.min(ceiling,3)
-  return Math.min(6,limit,ceiling)
+  return Math.min(cartStage(s).sets,limit,ceiling)
 }
 
 // Use the same attainable pickup for forecasts and dispatch. A larger ready pile
@@ -101,7 +101,7 @@ function outputPickup(s,line,rule=ruleFor(s,line,'cart')) {
   // Old side carts could take the one free place once four parts were ready.
   // Main carts already kept their cargo until a table could accept it.
   if(!rule) {
-    const plan=pickupPlan(null,Math.min(6,Math.max(0,remaining)),ready,6,false,!line&&useJit(s)?3:4)
+    const plan=pickupPlan(null,Math.min(cartStage(s).sets,Math.max(0,remaining)),ready,cartStage(s).sets,false,!line&&useJit(s)?3:4)
     if(!line&&s.job&&activeStations(s).some(p=>p.made<s.job.qty)&&ready<(useJit(s)?3:4)) plan.take=0
     if(line) {
       plan.space=space
@@ -150,7 +150,7 @@ function releaseSchedule(s,line) {
     id==='cart'?(line?line.parts:cartStock(s)):id==='pack'?(line?line.packed:s.waiting):s.atLift
   // A lid waiting for its base uses space but cannot be counted as a delivery.
   const incoming=id==='feed'?stock-ready:id==='cart'?0:id==='pack'?(line?line.transit||0:mainTransit(s)):s.toLift
-  const room=line&&id==='cart'?6:line&&id==='feed'?cartCapacity+refillAt:bufferLimit(s,line?'line-'+line.id:id)
+  const room=line&&id==='cart'?6:line&&id==='feed'?cartStage(s).units+refillAt:bufferLimit(s,line?'line-'+line.id:id)
   const target=Math.min(room,Math.max(batch,Math.ceil(rate*protection/MONTH)))
   const committed=line?(line.qty||0)-lineRawNeed(line):
     Math.max(...activeStations(s).map(p=>p.made))
@@ -173,7 +173,7 @@ function branchSchedule(s,line,plan) {
     const raw=slot==='blank',bin=inputLoad(s,to,slot)
     const stock=raw&&!line?s.feeder.qty:bin?.qty||0
     const trip=raw?(line?lineRefillTrip(s,line):mainRefill(s).days):
-      cartCapacity*partTravel(s,product,drop,slot)
+      cartStage(s).units*partTravel(s,product,drop,slot)
     const needed=Math.max(0,plan.target-stock)
     const yieldPerUnit=shopMaterials[slot]?.[1]||1
     return {slot,stock,needed,rawUnits:Math.ceil(needed/yieldPerUnit),trip,
@@ -204,12 +204,12 @@ function supplyPickup(s,line,slot,rule,available,need,stock) {
   const drum=(line||s).drum
   const plan=drum&&releaseMode(s,line)==='rope'&&releaseSchedule(s,line)
   const target=plan&&drum==='feed'?plan.target:Infinity
-  const capacity=Math.max(0,Math.min(cartCapacity,Math.min(target,need)-stock))
+  const capacity=Math.max(0,Math.min(cartStage(s).units,Math.min(target,need)-stock))
   const growing=slot!=='blank'&&s.objects.some(o=>o.type===slot&&!o.stopped&&o.health>0&&o.operator!=null&&
     o.output<capacity&&partsTarget(s,slot)>available&&workCode(o.status)==='w')
   const cap=growing?capacity:Math.min(capacity,available)
   const branch=plan&&branchSchedule(s,line,plan).find(b=>b.slot===slot)
-  const urgent=rule==='need'&&stock<=Math.ceil(branch?.trip??partTravel(s,line?.product??s.product,line?.points?.[0]||feederPoint(s),slot)*cartCapacity)+1
+  const urgent=rule==='need'&&stock<=Math.ceil(branch?.trip??partTravel(s,line?.product??s.product,line?.points?.[0]||feederPoint(s),slot)*cartStage(s).units)+1
   const pickup=pickupPlan(rule,cap,available,capacity,urgent,1)
   if(branch&&plan.rate&&branch.due>s.time&&stock>0) pickup.take=0
   return pickup
@@ -222,7 +222,7 @@ function routePreview(s,line,slot,rule) {
   const route=partDestinations(s,{roster:[],handlers:lineDrivers(s,id)}).find(r=>r.to===id&&r.types.includes(slot))
   const batch=route&&partBatch(s,route,slot,true)
   if(batch) return supplyPickup(s,line,slot,rule,batch.available,batch.need,batch.load.qty)
-  return pickupPlan(rule,cartCapacity,0,0,false)
+  return pickupPlan(rule,cartStage(s).units,0,0,false)
 }
 
 const authorityLabels={release:'Fertigung',loads:'Abholung',drum:'Taktgeber',buffer:'Schutzpuffer'}

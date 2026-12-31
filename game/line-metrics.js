@@ -211,6 +211,7 @@ function sampleLineMeters(s,now) {
 // Only consecutive observations on this line count, including across reload.
 function pickupJourney(s,l) {
   const m=mapOf(s),drivers=lineHaulers(s,l?.id||0)
+  for(const r of s.cart.robots||[]) if(coversTransport(s,r,l?.id||0,l?.product??s.product,'after')) drivers.push(r)
   const free=drivers.filter(w=>!(w.breakEnd>s.time||w.entryAt>s.time||w.agent?.activity==='smoke'||
     w.lineId&&w.lineId!==l?.id||driverLoad(s,w)||partTrip(s,w)))
   if(!free.length) return drivers.length?'occupied':'absent'
@@ -617,7 +618,7 @@ function lineDiagram(s,line,days,observations) {
     const prefix='raw:'+product+':',ticks=values[prefix+'ticks']||0
     const action='supplyFor:'+product
     const trip=materialPickupDays(s,product)
-    const stock=stage(products[product].material,[],prefix+'issued',trip?MONTH*(product===s.product?24:cartCapacity)/trip:null,inventory(prefix+'stock',storage(s).capacity,ticks),
+    const stock=stage(products[product].material,[],prefix+'issued',trip?MONTH*(product===s.product?24:cartStage(s).units)/trip:null,inventory(prefix+'stock',storage(s).capacity,ticks),
       {ticks,shared:true,icon:'stock:'+product,focus:'stock:'+product,action,material:product})
     raw.set(product,stock)
     return stock
@@ -635,7 +636,7 @@ function lineDiagram(s,line,days,observations) {
       const name=departments[type][0]
       const node=stage(name,parents,key,w?MONTH*departmentRate(s,o,w):0,inventory(key+':stock',partsTarget(s,type),count),
         {machine:o,focus:'part:'+type,number:machines.length>1?i+1:null,shared:true,ticks:count,busy:meter(key+':busy',count),
-          transit:inventory(key+':ride',cartCapacity,count),input:inventory(key+':raw',cartCapacity+refillAt,count),outputName:departments[type][3],inputName:input?departments[input][3]:parents[0].name,
+          transit:inventory(key+':ride',cartStage(s).units,count),input:inventory(key+':raw',cartStage(s).units+refillAt,count),outputName:departments[type][3],inputName:input?departments[input][3]:parents[0].name,
           cuts:shopMaterials[type]?.[1],assigned:partLists[p].includes(type)?rate(k+'from:'+o.assetId):undefined})
       const depth=recipe.workshop.stages.find(r=>r.type===type).depth
       sources[depth]??=[]
@@ -647,9 +648,9 @@ function lineDiagram(s,line,days,observations) {
   }
 
   // Raw alternatives and purchased components join at the consuming station, not at every upstream branch.
-  const {days:trip,capacity:refill}=line?{days:lineRefillTrip(s,line),capacity:cartCapacity}:mainRefill(s,p)
+  const {days:trip,capacity:refill}=line?{days:lineRefillTrip(s,line),capacity:cartStage(s).units}:mainRefill(s,p)
   const feed=stage('Nachschub',[material(p)],k+'in:blank',trip?MONTH*refill/trip:null,
-    inventory(k+'raw',line?cartCapacity+refillAt:feederTarget(s)),{transit:inventory(k+'rawMove',refill),machine:s.cart,slot:'blank',focus:'warehouse',action:'supplyFor:'+p,outputName:products[p].material})
+    inventory(k+'raw',line?cartStage(s).units+refillAt:feederTarget(s)),{transit:inventory(k+'rawMove',refill),machine:s.cart,slot:'blank',focus:'warehouse',action:'supplyFor:'+p,outputName:products[p].material})
   inputs.push(feed)
   for(const type of partLists[p]) {
     const kit=componentFor(p,type),slot=k+'slot:'+type,load=inputLoad(s,id,type)
@@ -669,7 +670,7 @@ function lineDiagram(s,line,days,observations) {
       const dest=line?.points?.[0]||feederPoint(s)
       const route=partTravel(s,p,dest,type)
       const deliveries=stage(recipeInputName(p,type),[...shops,...supply.filter(n=>n.part===type&&!n.purchased)],delivered,route?MONTH/route:null,
-        inventory(slot,cartCapacity+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:cartReport',transit:inventory(moving,cartCapacity)})
+        inventory(slot,cartStage(s).units+refillAt),{machine:s.cart,slot:type,focus:'part:'+type,action:'panel:cartReport',transit:inventory(moving,cartStage(s).units)})
       inputs.push(deliveries)
     }
   }
@@ -726,7 +727,7 @@ function lineDiagram(s,line,days,observations) {
     if(recipe.paired) row(made)
   }
   const cart=stage('Teilewagen',made,k+'cart',capacity.cart,inventory(k+'ready',bufferLimit(s,line?'line-'+id:'pack')),
-    {machine:s.cart,focus:'cart',action:line?'focusLine:'+id+'/cart':'panel:cart',transit:inventory(k+'ride',6*lineDrivers(s,id).length)})
+    {machine:s.cart,focus:'cart',action:line?'focusLine:'+id+'/cart':'panel:cart',transit:inventory(k+'ride',cartStage(s).sets*cartStage(s).count*lineDrivers(s,id).length)})
   row([cart])
   const benches=line?[lineBench(s,id)].filter(Boolean):mainTables(s).concat(s.objects.filter(reliefTable))
   const tables=row(benches.map((o,i)=>stage('Packtisch',[cart],k+meterStation(o),line?capacity.pack:tableCapacity(s,o),

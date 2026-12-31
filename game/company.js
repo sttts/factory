@@ -31,7 +31,7 @@ function newStaff() {
 // The first nine workstations keep their familiar staff until someone leaves or changes roles.
 const duties=['Fertigung','Fertigung','Transport','Verpackung','Verpackung','Lager','Versand','Transport','Anlieferung']
 function department(w) {
-  return w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
+  return w.serial>=0&&w.serial<9&&crew[w.serial][1]===w.job?duties[w.serial]:w.job
 }
 
 // Until the first explicit transfer, the current trade is also the qualification in older files.

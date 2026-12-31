@@ -310,7 +310,7 @@ function starterPallet(s,p) {
 function starterShopLoad(s,o,product) {
   const feed=shopMaterials[o.type]
   if(feed?.[0]!==product||o.buildUntil>s.time||inputLoad(s,-cell(o.x,o.y),'blank')) return 0
-  return Math.min(cartCapacity,Math.ceil(partsTarget(s,o.type)/feed[1]))
+  return Math.min(cartStage(s).units,Math.ceil(partsTarget(s,o.type)/feed[1]))
 }
 
 function receiveBlanks(s,p) {
@@ -387,7 +387,7 @@ function receivingGoal(s) {
 function assemblyBlanks(s,id,local) {
   let n=s.job?.product===id?s.job.qty-Math.max(...activeStations(s).map(p=>p.made)):0
   for(const l of s.lines) if(l.remaining&&l.product===id) n+=lineRawNeed(l)
-  if(!s.network.buyParts&&n>0&&s.stock[id]<=n+cartCapacity) {
+  if(!s.network.buyParts&&n>0&&s.stock[id]<=n+cartStage(s).units) {
     local??=shopDemand(s).get(id)
     if(local) n=Math.min(n,Math.max(1,s.stock[id]-local.needed))
   }
@@ -415,7 +415,7 @@ function mainRefill(s,product=s.product) {
   const drop=feederPoint(s)
   const warehouse=keeper?stockPickupDays(s,drop,walkingPace(keeper)):Infinity
   const cart=driver?stockPickupDays(s,drop,cartWalkingPace(s,driver)):Infinity
-  return cart<warehouse?{days:cart,capacity:cartCapacity}:{days:warehouse,capacity:24}
+  return cart<warehouse?{days:cart,capacity:cartStage(s).units}:{days:warehouse,capacity:24}
 }
 
 // The warehouse uses a larger handcart. The existing reorder point limits
@@ -764,7 +764,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
   const m=mapOf(s)
   m.liftBlocker=null
   m.liftAhead=null
-  for(const w of m.roster||[]) {
+  for(const w of m.carriers||m.roster||[]) {
     const a=w.agent
     if(!a||Math.abs(a.y+.5-vehicle.y)>3||Math.abs(a.x+.5-vehicle.x)>3) continue
     const body=walkerBody(a,a.x+a.dx*a.frac,a.y+a.dy*a.frac)
@@ -776,7 +776,7 @@ function crossing(s,vehicle=liftPosition(s),ahead) {
     // Ask only the person occupying the pedestrian's last retreat to make room.
     const trapped=a.wait>=liftYieldWait||a.activity==='idle'&&atStation(a)&&!driverLoad(s,w)
     m.liftExit=m.lift&&trapped?liftRetreat(a,m,true).exit:null
-    if(close&&s.lift.crossing!==w.serial) {
+    if(close&&w.operatorId==null&&s.lift.crossing!==w.serial) {
       s.lift.crossing=w.serial
       s.endangered=w.serial
       noteCrossing(s,body,w)

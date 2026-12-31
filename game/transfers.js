@@ -2,7 +2,6 @@
 
 // A load is a reserved subset of the existing stock. Zero is the main feeder, positive
 // numbers are line IDs and negative cells identify individual consuming machines.
-const cartCapacity=12
 const refillAt=4
 
 // Old games recorded a single stock per shop type. Restore it to one output shelf
@@ -139,7 +138,7 @@ function partTravel(s,id,drop,slot) {
     if(!slot&&source&&departments[type][5]) visit(departments[type][5],point)
   }
   for(const type of slot?[slot]:partLists[id]) visit(type,drop,componentFor(id,type))
-  return 2*distance/(cartCapacity*1.88*secondsPerDay*cartTravelBoost(s))
+  return 2*distance/(cartStage(s).units*1.88*secondsPerDay*cartTravelBoost(s))
 }
 
 function transportInputs(product) {
@@ -219,7 +218,7 @@ function partDestinations(s,m) {
     // The warehouse still handles its own trips. Only explicitly assigned carts take a main-line raw load.
     const remaining=s.job.qty-Math.max(...activeStations(s).map(p=>p.made))
     const wanted=Math.min(feederAllocation(s),feederTarget(s),remaining)-s.feeder.qty
-    const threshold=Math.max(0,feederTarget(s)-cartCapacity)
+    const threshold=Math.max(0,feederTarget(s)-cartStage(s).units)
     if(rawLoad||!s.restock&&s.feeder.qty<=threshold&&wanted>0)
       routes.push({to:0,drop:feederPoint(s),wanted,types:['blank'],lines:[{id:0,product:s.product}],
         helper:rawLoad?.parked?s.posts[5]:null})
@@ -232,7 +231,7 @@ function partDestinations(s,m) {
     const o=s.objects.find(o=>departments[o.type]&&-cell(o.x,o.y)===to)
     let wanted=partsTarget(s,type)-(s.network.parts[type]||0)
     if(raw) {
-      wanted=Math.min(cartCapacity+refillAt-(o?.cuts?1:0),Math.ceil((wanted-(o?.cuts||0))/raw[1]))
+      wanted=Math.min(cartStage(s).units+refillAt-(o?.cuts?1:0),Math.ceil((wanted-(o?.cuts||0))/raw[1]))
     }
     routes.push({to,drop,wanted,asset:o?.assetId,material:raw?.[0],types:[input||'blank'],lines,helper:w.serial})
   }
@@ -280,7 +279,7 @@ function partBatch(s,route,slot,preview=false) {
   const id=kits?kit:slot==='blank'?product:undefined
   const load=bin||{to,type,product:id,qty:0}
   if(type===null) load.slot=slot
-  let limit=cartCapacity
+  let limit=cartStage(s).units
   if(!preview&&to>=0) {
     const line=to?route.lines[0]:null,rule=ruleFor(s,line,slot)
     if(rule) {
@@ -395,8 +394,8 @@ function coverStockDays(s,call,raw,ready,phase,rate,helper) {
   if(slots<=0) return days
   const way=coverWalk(mapOf(s),deliveryPoint(s),cartStops(s)[0],1.94*s.travel)
   if(!Number.isFinite(way)) return days
-  const trips=Math.ceil(slots/6)-1
-  return Math.max(days,sorting+way+trips*(6*unload+2*way)+(slots-trips*6-phase)/rate)
+  const size=outputLimit(s,null),trips=Math.ceil(slots/size)-1
+  return Math.max(days,sorting+way+trips*(size*unload+2*way)+(slots-trips*size-phase)/rate)
 }
 
 // Allow two days for replanning and traffic beyond the occupied tiles (observed p90 1.8 days).
@@ -462,10 +461,11 @@ function coversPartRoute(s,w,to,l,slot,asset) {
 function planParts(s,m) {
   const jobs=m.partJobs=new Map()
   m.partQueue=null
+  m.pickups=null
   if(s.incident||evacuation(s)||!s.departments&&!s.lines.length&&!partLists[s.product].length&&!s.partLoads?.length&&
     !m.handlers.some(w=>mainBlankHandler(s,w))) return
   const routes=partDestinations(s,m)
-  const active=new Map(m.roster.map(w=>[w.serial,w]))
+  const active=new Map((m.carriers||m.roster).map(w=>[w.serial,w]))
   const calls=[]
   for(const route of routes) {
     const {to,lines,helper}=route
@@ -475,6 +475,7 @@ function planParts(s,m) {
       const batch=b?.carrying?null:partBatch(s,route,slot)
       if(!b?.carrying&&!batch) continue
       const owner=b?.carrying&&active.get(b.worker)
+      if(owner&&partTrip(s,owner)!==b) continue
       const mainBlank=to===0&&slot==='blank'
       const team=m.handlers.filter(w=>(!mainBlank||b?.carrying||mainBlankHandler(s,w))&&
         lines.some(l=>coversPartRoute(s,w,to,l,slot,route.asset)))
@@ -495,6 +496,9 @@ function planParts(s,m) {
     const owner=active.get(b.worker)
     if(owner) parkPartTrip(s,owner)
   }
+
+  // Unclaimed stops may share a trip. A driver already on the way retains the call.
+  m.pickups=calls
 
   // Keep pickups in progress. Supply empty inputs before topping up a bin with working stock.
   const rank=({route,slot,blocked})=>{
@@ -577,13 +581,15 @@ function planParts(s,m) {
 }
 
 function partTrip(s,w) {
-  return s.partLoads?.find(b=>b.worker===w.serial&&!b.parked)
+  let first
+  for(const b of s.partLoads||[]) if(b.worker===w.serial&&(!first||b.stop<first.stop)) first=b
+  return first
 }
 
 // The reason belongs to the actual trip, even when the recipient never left the machine.
 function partWait(s,to,slot) {
   const m=mapOf(s),reason=m.partQueue?.get(to+':'+slot)
-  const carrier=m.roster?.find(w=>w.agent?.partTo===to&&w.agent.partSlot===slot)
+  const carrier=(m.carriers||m.roster)?.find(w=>w.agent?.partTo===to&&w.agent.partSlot===slot)
   if(reason==='Wartet auf freien Weg'||carrier?.agent.activity==='blockedParts') return 'Wartet auf freien Weg'
   const bin=inputLoad(s,to,slot)
   if(bin?.parked) return 'Wartet auf Abholung'
@@ -597,10 +603,63 @@ function cartLine(w) {
 
 // A shift change leaves the consignment at the last accessible tile until another cart arrives.
 function parkPartTrip(s,w) {
-  const b=partTrip(s,w)
-  if(!b||!w.agent) return
-  b.parked=[w.agent.x,w.agent.y]
-  delete b.worker
+  if(!w.agent) return
+  for(const b of s.partLoads||[]) if(b.worker===w.serial) {
+    b.parked=[w.agent.x,w.agent.y]
+    delete b.worker
+    delete b.stop
+  }
+}
+
+function partCargo(s,w) {
+  let total=0
+  for(const b of s.partLoads||[]) if(b.worker===w.serial) total+=b.carrying
+  return total
+}
+
+// Reserve one share in the destination's normal bin. Consumption still debits plant stock.
+function takeShare(s,w,route,slot,batch,pickup,room) {
+  const {load:b,need,limit}=batch
+  const qty=Math.min(need-b.qty,limit,pickup.qty,room)
+  if(qty<=0) return
+  meterBegin(s,inputMeterKey(s,route.to,slot))
+  flowPickup(s,route.to,slot,b,pickup.machine,qty)
+  b.carrying=qty
+  b.qty+=qty
+  b.worker=w.serial
+  if(pickup.machine) {
+    b.sourceAsset=pickup.machine.assetId
+    pickup.machine.output-=qty
+  }
+  if(!s.partLoads.includes(b)) s.partLoads.push(b)
+  return b
+}
+
+// Keep the first delivery unchanged. Append a stop only if it saves a return to the same shelf.
+function combinePickups(s,m,w,call,first,pickup) {
+  let room=cartStage(s).units-first.carrying
+  if(!room||shiftTrade(w)!=='Transport'||!m.pickups) return
+  let last=call.route.drop,stop=0
+  const source=cell(...pickup.point)
+  const assigned=new Set(m.partJobs.values())
+  for(const next of m.pickups) {
+    if(next.blocked||assigned.has(next)||!next.team.includes(w)) continue
+    const {route,slot}=next
+    const batch=partBatch(s,route,slot)
+    if(!batch||batch.load.type!==first.type||batch.load.product!==first.product) continue
+    const supply=collectionPoint(s,m,first.type,batch.available,route.drop,w.agent)
+    if(!supply||supply.machine!==pickup.machine||cell(...supply.point)!==source) continue
+    const field=flow(m,cell(...route.drop))
+    const travel=field[cell(...last)]
+    if(travel===65535||travel>=flow(m,source)[cell(...last)]+field[source]) continue
+    const share=takeShare(s,w,route,slot,batch,supply,room)
+    if(!share) continue
+    first.stop=0
+    share.stop=++stop
+    last=route.drop
+    room-=share.carrying
+    if(!room) break
+  }
 }
 
 // Recheck availability on arrival. Walking to a shelf neither reserves stock nor debits it.
@@ -622,6 +681,7 @@ function partsRun(s,w,m) {
   const moving=inputLoad(s,to,slot)
   if(call.blocked) return blocked(call.blocked)
   if(moving?.carrying) {
+    if(moving.worker!=null&&(moving.worker!==w.serial||partTrip(s,w)!==moving)) return
     if(moving.parked) {
       const spot=nearGoal(m,moving.parked)
       if(flow(m,cell(...spot))[cell(a.x,a.y)]===65535) return blocked(moving)
@@ -646,13 +706,14 @@ function partsRun(s,w,m) {
     }
     if(moving.sourceAsset&&to>=0) countMeter(s,meterLine(line)+'from:'+moving.sourceAsset,moving.carrying)
     delete moving.worker
+    delete moving.stop
     delete moving.carrying
     delete moving.sourceAsset
     return
   }
   const batch=partBatch(s,route,slot)
   if(!batch) return
-  const {load:b,available,need}=batch
+  const {load:b,available}=batch
   const pickup=collectionPoint(s,m,b.type,available,drop,a)
   if(!pickup||flow(m,cell(...pickup.point))[cell(a.x,a.y)]===65535) return blocked(b)
 
@@ -660,15 +721,8 @@ function partsRun(s,w,m) {
   if(pickup.machine) call.sourceAsset=pickup.machine.assetId
   if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
-  meterBegin(s,inputMeterKey(s,to,slot))
-  b.carrying=Math.min(need-b.qty,batch.limit,pickup.qty)
-  flowPickup(s,to,slot,b,pickup.machine,b.carrying)
-  b.qty+=b.carrying
-  if(pickup.machine) {
-    b.sourceAsset=pickup.machine.assetId
-    pickup.machine.output-=b.carrying
-  }
-  if(!moving) s.partLoads.push(b)
+  if(!takeShare(s,w,route,slot,batch,pickup,cartStage(s).units)) return
+  combinePickups(s,m,w,call,b,pickup)
   return deliver(b)
 }
 
@@ -700,9 +754,9 @@ function previousComponent(id,type) {
 // Never accept a duplicate consignment or reserve more stock than exists in a save.
 function validateLoads(s,fail,legacy=false) {
   if(s.partLoads!==undefined&&!Array.isArray(s.partLoads)) fail()
-  const seen=new Set(),moving=new Set()
+  const seen=new Set(),moving=new Map()
   for(const b of s.partLoads||[]) {
-    if(!b||!Number.isSafeInteger(b.to)||!Number.isInteger(b.qty)||b.qty<1||b.qty>cartCapacity+refillAt) fail()
+    if(!b||!Number.isSafeInteger(b.to)||!Number.isInteger(b.qty)||b.qty<1||b.qty>cartLimit(s).units+refillAt) fail()
     if(b.sourceAsset!==undefined&&(!b.carrying||!departments[b.type]||!Number.isSafeInteger(b.sourceAsset)||
       b.sourceAsset<1||b.sourceAsset>s.assetSerial)) fail()
     const slot=b.slot||b.type
@@ -710,12 +764,20 @@ function validateLoads(s,fail,legacy=false) {
     if(seen.has(key)) fail()
     seen.add(key)
     if(b.worker!=null||b.parked!==undefined) {
-      if(!Number.isInteger(b.carrying)||b.carrying<1||b.carrying>Math.min(cartCapacity,b.qty)) fail()
+      if(!Number.isInteger(b.carrying)||b.carrying<1||b.carrying>Math.min(cartLimit(s).units,b.qty)) fail()
       if(b.parked!==undefined) {
         if(b.worker!=null||!Array.isArray(b.parked)||b.parked.length!==2||!b.parked.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<32)) fail()
       } else {
-        if(!Number.isSafeInteger(b.worker)||moving.has(b.worker)) fail()
-        moving.add(b.worker)
+        if(!Number.isSafeInteger(b.worker)) fail()
+        const trip=moving.get(b.worker)||{first:b,qty:0,stops:new Set()}
+        const {first,stops}=trip
+        if(b.stop!=null&&(!Number.isSafeInteger(b.stop)||b.stop<0||b.stop>=cartLimit(s).units)) fail()
+        if(stops.size&&(first.stop==null||b.stop==null||first.type!==b.type||first.product!==b.product||
+          first.sourceAsset!==b.sourceAsset)||stops.has(b.stop)) fail()
+        stops.add(b.stop)
+        trip.qty+=b.carrying
+        if(trip.qty>cartLimit(s).units) fail()
+        moving.set(b.worker,trip)
       }
     } else if(b.carrying!==undefined) fail()
     let product=!b.to?s.product:s.lines.find(l=>l.id===b.to)?.product
@@ -735,7 +797,7 @@ function validateLoads(s,fail,legacy=false) {
   for(const o of s.objects) if(o.cuts!==undefined) {
     const raw=shopMaterials[o.type]
     if(!raw||!Number.isSafeInteger(o.cuts)||o.cuts<0||o.cuts>=raw[1]) fail()
-    if(o.cuts&&inputLoad(s,-cell(o.x,o.y),'blank')?.qty>=cartCapacity+refillAt) fail()
+    if(o.cuts&&inputLoad(s,-cell(o.x,o.y),'blank')?.qty>=cartLimit(s).units+refillAt) fail()
   }
   const totals={}
   for(const o of s.objects) if(o.output!==undefined) {

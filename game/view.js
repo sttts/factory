@@ -13,7 +13,7 @@ const assets={}
 for (const name of ['linde','laster','limousine','busch','schuppen','pritsche','werkswagen','motorrad','sportflugzeug',
                     'kuestenfrachter','schlepper','rangierlok','holzstuhl','werkbank',
                     'kombi-1950','kombi-1980','kombi-2010','kleinlaster','werklaster','spedition','verkehrstechnik','frontlenker','jahrgaenge','strassenverkehr',
-                    'werkflotte','fernverkehr','staplerteile','staplermodelle','bordwaende',
+                    'transportwagen-vorne','transportwagen-hinten','werkflotte','fernverkehr','staplerteile','staplermodelle','bordwaende',
                     'pritsche-pickup',...Object.keys(truckSeries).map(year=>'pritsche-'+year),
                     'radfahrer','radfahrer-ruecken','eroller','abbiegen','rettungsdienst',
                     ...tributes.map(g=>g.art)]) {
@@ -359,11 +359,11 @@ function workerAppearance(s,w,air=workerAir(s,w),mood=workerMood(s,w,air)) {
 
 function workerVariant(w) {return w.serial<9?0:1+w.serial%6}
 
-function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=workerVariant(w),cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,showMood=true,cue}={}) {
+function crewSprite(s,w,x,y,face,pose,{stride=0,reach=0,variant=workerVariant(w),cargo=null,back=false,reverse=false,air=workerAir(s,w),cache=false,rushed=false,feet,grip,showMood=true,cue}={}) {
   const {mood,expression,modern}=workerAppearance(s,w,air)
   const t=cue?.quiet?0:motionTime(s)
   if(cache&&!cue) cachedWorker(w,face,x,y,t,pose,stride,variant,modern,back,expression)
-  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,expression,rushed,cue,feet)
+  else person(w.look,x,y,t,face,pose,stride,reach,pose==='drive'?.315:0,variant,modern,cargo,back,reverse,air,expression,rushed,cue,feet,grip)
   if(showMood&&(!flowFrame?.overview||flowFrame.problemStaff?.has(w.serial))) moodBar(x,y,pose,mood,moodTone(mood),w.notice)
 }
 
@@ -458,12 +458,7 @@ function paintWorker(s,w,index,x,y,bed) {
   const transit=line?driverLoad(s,w):0
   if(pushing) {
     const load=handler?(transit?{transit,product:line.product}:null):partTrip(s,w)
-    const away=!!a.cartBack,dir=away?-1:1
-    const u=(dir+a.face)/2,v=(dir-a.face)/2
-    const cart=()=>partsCart(a,load,x+u*.44,y+v*.44,away)
-    if(away) cart()
-    crewSprite(s,w,x-u*.38,y-v*.38,a.face,'push',{stride,back:away,air})
-    if(!away) cart()
+    partsCart(s,a,load,x,y,!!a.cartBack,w)
   } else {
     const cache=!bed&&!cargo&&w.post<0&&air[0]<coughLevel&&air[1]<sweatLevel&&!focusIDs.has('worker:'+index)&&
       (s.workers.length>60||reducedDetail())
@@ -703,12 +698,27 @@ function drawYard(s,enqueue,sky,fire,tasting) {
       enqueue(depth,()=>crewSprite(s,w,x,y,a.face,pose,{stride:a.distance*5.4,back:a.dx+a.dy<0,cache:true}))
     } else enqueue(depth,()=>paintWorker(s,w,index,x,y,bed))
   }
+  for(const r of s.cart.robots||[]) {
+    const a=r.agent
+    if(!a) continue
+    const [x,y]=staffPoint(s,r)
+    if(!inDistrictView(x,y,75,120,40)) continue
+    if(a.x>=2&&a.x<5) cartsByWall.push(a)
+    const w=workerBySerial(s,r.operatorId)
+    if(!w) continue
+    enqueue(walkingDepth(x,y,edges),()=>{
+      const transit=driverLoad(s,r)
+      const product=r.lineId?s.lines.find(l=>l.id===r.lineId)?.product:s.product
+      partsCart(s,a,transit?{transit,product}:partTrip(s,r),x,y,!!a.cartBack)
+      hitBox('worker:'+s.workers.indexOf(w),x,y,-.28,50,48,w.name,driverTask(s,r)).robot=r.serial
+    })
+  }
   const driver=employee(s,2)
   const parked=driver?!personalCart(driver):!!s.cart.load
   if(parked&&inDistrictView(s.cart.x+.5,s.cart.y+.5,112)) enqueue(depthAt(s.cart.x+.5,s.cart.y+.5),()=>{
     trolley(s)
     hitBox('cart',s.cart.x+.5,s.cart.y+.5,-.1,69,83,driver?.name||'Teilewagen',
-      lineLabel(0)+' · '+(driver?driverTask(s,driver):tr('Fahrer fehlt'))+'\n'+s.cart.load+' / 6 '+tr('Paar'))
+      lineLabel(0)+' · '+(driver?driverTask(s,driver):tr('Fahrer fehlt'))+'\n'+s.cart.load+' / '+cartStage(s).sets+' '+tr('Paar'))
   })
 
   // Each wall segment occludes only people on its far side.

@@ -73,8 +73,14 @@ function flowWalk(s,w,dt) {
   }
   const starts=s.lineMeters?.starts
   if(!starts) return
-  const key=a.activity==='unload'?'arrival':a.activity==='supply'?inputMeterKey(s,0,'blank'):
-    a.activity==='moveParts'?inputMeterKey(s,a.partTo,a.partSlot):null
+  if(a.activity==='moveParts') {
+    for(const b of s.partLoads) if(b.worker===w.serial) {
+      const key=inputMeterKey(s,b.to,b.slot||b.type)
+      if(starts[key]!=null) starts[key+':walk']=(starts[key+':walk']||0)+dt
+    }
+    return
+  }
+  const key=a.activity==='unload'?'arrival':a.activity==='supply'?inputMeterKey(s,0,'blank'):null
   if(key&&starts[key]!=null) starts[key+':walk']=(starts[key+':walk']||0)+dt
 }
 

@@ -1,6 +1,23 @@
 'use strict'
 
 registerLocale(`
+Handwagen|Handcart|Charrette|Carretto|Carro de mano|手押し車|手推车
+Handhubwagen|Hand pallet truck|Transpalette manuel|Transpallet manuale|Transpaleta manual|ハンドリフト|手动托盘车
+Elektrohubwagen|Electric pallet truck|Transpalette électrique|Transpallet elettrico|Transpaleta eléctrica|電動リフト|电动托盘车
+Elektrokarren|Electric platform truck|Chariot électrique|Carrello elettrico|Carro eléctrico|電動台車|电动平板车
+Elektroschlepper|Electric tug|Tracteur électrique|Trattore elettrico|Tractor eléctrico|電動牽引車|电动牵引车
+Fahrerlose Wagen|Driverless carts|Chariots autonomes|Carrelli autonomi|Carros autónomos|無人搬送車|无人搬运车
+Vernetzte Wagen|Networked carts|Chariots connectés|Carrelli connessi|Carros conectados|連携搬送車|联网搬运车
+Schwarmsteuerung|Swarm control|Commande en essaim|Controllo a sciame|Control de enjambre|群制御|集群控制
+Schneller umschlagen|Faster handling|Manutention accélérée|Movimentazione più rapida|Manipulación más rápida|荷役を高速化|加快装卸
+Elektrischer Fahrantrieb|Electric drive|Traction électrique|Trazione elettrica|Tracción eléctrica|電動走行|电力驱动
+Größere Ladefläche|Larger load bed|Plateau agrandi|Pianale più ampio|Plataforma más grande|荷台を拡大|扩大载货平台
+Anhänger für Sammelfahrten|Trailer for combined deliveries|Remorque pour livraisons groupées|Rimorchio per consegne multiple|Remolque para varias entregas|複数配送用トレーラー|多点配送拖车
+Halten Kreuzungen frei|Keep junctions clear|Dégagent les carrefours|Liberano gli incroci|Despejan los cruces|交差点を塞がない|保持路口畅通
+Gemeinsame Durchfahrt|Pass in groups|Passage groupé|Passaggio in gruppo|Paso en grupo|集団通行|分组通行
+Weichen Staus frühzeitig aus|Avoid queues in advance|Anticipent les bouchons|Anticipano gli ingorghi|Evitan atascos con antelación|渋滞を事前に回避|提前避开拥堵
+Wagen pro Transportkraft|Carts per handler|Chariots par agent|Carrelli per addetto|Carros por operario|担当者一人当たりの台車|每名搬运工的车辆
+Je Wagen|Per cart|Par chariot|Per carrello|Por carro|台車1台当たり|每辆车
 Forschungsbaum|Research tree|Arbre de recherche|Albero della ricerca|Árbol de investigación|研究ツリー|科技树
 Forschungsprojekt|Research project|Projet de recherche|Progetto di ricerca|Proyecto de investigación|研究プロジェクト|研究项目
 Projektdetails ablösen|Detach project details|Détacher les détails du projet|Stacca i dettagli del progetto|Separar los detalles del proyecto|プロジェクト詳細を切り離す|在单独窗口显示项目详情

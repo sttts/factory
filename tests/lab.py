@@ -301,6 +301,55 @@ def check_machine_list(page, engine):
     assert js('state.money') == money and js('!state.firstResearch&&!state.presses.some(p=>p.fitting)&&!state.research')
 
 
+def check_cart_research(page, touch):
+    # Buy through the normal catalogue, then follow a loaded automatic cart after a reload.
+    page.set_viewport_size({'width': 360 if touch else 1366, 'height': 810})
+    js = page.evaluate
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.month=77
+        s.time=s.month*MONTH
+        s.money=9500
+        setHints('off')
+        updateUI(true)
+    }""")
+    press(page.locator('#business [data-deal=lab]'), touch=touch)
+    lab = page.locator('#win-lab')
+    lab.locator('.lab-tools input').fill('Handhubwagen')
+    press(lab.locator('.lab-stack [data-action="labPick:73"]'), touch=touch)
+    specs = lab.locator('.lab-sheet .lab-project').inner_text()
+    assert '14 Material / 7 Paar' in specs and '115 %' in specs, specs
+    press(lab.locator('.lab-sheet [data-action="research:73"]'), touch=touch)
+    assert js("state.research?.id===73 && state.money===9350")
+    assert js("()=>{while(state.research)monthEnd(state);return cartStage(state).units===14}")
+    x, y, key = js("""()=>{
+        panels.replaceChildren()
+        const s=state=startShift(state.identity,0,112350)
+        arrangeWorkshop(s,0)
+        s.autoOrder=s.talks=false
+        s.autoBuy=true
+        s.money=9000
+        grantTechnology(s,77)
+        for(let i=0;i<1800&&!s.cart.transit;i++) tick(s,.1,false)
+        state=deserialize(serialize(s))
+        tick(state,.01,false)
+        const r=state.cart.robots.find(c=>driverLoad(state,c))
+        const [x,y]=staffPoint(state,r)
+        updateUI(true)
+        focusMap(...iso(x,y),2.6,false)
+        render(state)
+        const hit=hits.find(h=>h.robot===r.serial),box=world.getBoundingClientRect()
+        return [box.left+camera.x+(hit.u+hit.w/2)*camera.scale,box.top+camera.y+(hit.v+hit.h/2)*camera.scale,r.serial]
+    }""")
+    (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+    cart = page.locator('#win-cart')
+    assert cart.evaluate('w=>w.cartRobot') == key
+    assert cart.evaluate('w=>w.cartDriver===state.posts[2] && w.cartPath==="0:output"')
+    assert '6 / 6' in cart.locator('.haul-now').inner_text()
+
+
 def check(engine):
     with engine.launch() as browser:
         page = browser.new_page(locale='de-DE', viewport={'width': 1366, 'height': 850}, has_touch=True)
@@ -418,7 +467,7 @@ def check(engine):
             if next_page.is_disabled():
                 break
             next_page.click()
-        assert sorted(ids) == list(range(73)), ids
+        assert sorted(ids) == list(range(80)), ids
 
         # Independently derive both ends of each arrow from the prerequisites the lab enforces.
         assert js("""()=>{
@@ -549,8 +598,10 @@ def check(engine):
         check_goal(page)
         check_machine_list(page, engine)
         check_installation_preview(page)
+        for touch in (False, True):
+            check_cart_research(page, touch)
         assert not errors, errors[:2]
-        print(engine.name, 'all 73 research projects, dependencies, pinning and translated touch navigation OK')
+        print(engine.name, 'all 80 research projects, dependencies, pinning and translated touch navigation OK')
 
 
 with sync_playwright() as pw:

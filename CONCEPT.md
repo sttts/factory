@@ -562,7 +562,7 @@ Each stage after the handcart builds on the previous one in the **Processes** br
 | 2015 | Networked transport robots | 12 | 6 | 300% | 6 |
 | 2025 | Autonomous swarm control | 12 | 6 | 400% | 12 |
 
-The illustrated [front views](art/03-spiel/transportwagen-vorne.png) and [rear views](art/03-spiel/transportwagen-hinten.png) follow the table from left to right, then top to bottom. Draw the actual load on the empty forks, deck or trailer.
+The illustrated [front views](game/sprites/transportwagen-vorne.png) and [rear views](game/sprites/transportwagen-hinten.png) follow the table from left to right, then top to bottom. Draw the actual load on the empty forks, deck or trailer.
 
 Each trip carries either supplies or complete sets for packing. Travel speed is relative to the 1950 handcart on the same route, empty or loaded. Apply the current stage once, alongside the existing route and control room effects. Loading and unloading take their own time. The hand pallet truck also speeds up both operations. With automation, smaller vehicles can serve several calls at once.
 

@@ -236,7 +236,7 @@ test('the public release grants every due product and process once without a lab
     const copy=deserialize(serialize(s))
     ;[copy.skills.length,copy.network.upgrades.length,copy.research,copy.ledger.some(l=>l.reason.startsWith('Forschung · '))]
   `)
-  assert.deepEqual([...flags],[62,11,null,false])
+  assert.deepEqual([...flags],[62,18,null,false])
 })
 
 test('a calendar unlock remains public after production, a stale click and a reload',()=>{

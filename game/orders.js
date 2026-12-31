@@ -116,8 +116,11 @@ function mainCartRate(s,id,line,unloadDays) {
   }
   const trip=path/(1.94*(s.travel||1)*secondsPerDay)
   const supply=partTravel(s,id,pickup||feederPoint(s))
-  const load=ruleFor(s,null,'cart')?expectedLoad(s,null):6
-  return transportShare(s,0,id)*load*MONTH/(trip+load*(unloadDays+supply))
+  const load=ruleFor(s,null,'cart')?expectedLoad(s,null):outputLimit(s,null)
+
+  // Extra carts can overlap travel, but all still unload at the same handover point.
+  const rate=transportShare(s,0,id)*load*MONTH/(trip+load*(unloadDays+supply))
+  return cartStage(s).count>1?Math.min(rate,MONTH/unloadDays):rate
 }
 function stageCapacity(s,id,line=forecastLine(s,id),forecast=false) {
   const feed=Math.min(...line.tools.map((p,i)=>feedCapacity(s,id,p,i,forecast)))
@@ -285,7 +288,7 @@ function settlement(s,o,load) {
 // A single pallet cannot hide feeder and dispatch trips behind a steady stream of work.
 // The first lorry supplies the stations directly. Later deliveries travel via the warehouse.
 function smallBatchDelay(s,o,line,slot,pace,buy,blanks) {
-  if(!blanks||o.qty>cartCapacity||o.legacyFinish||productionRecipe(o.product).paired) return 0
+  if(!blanks||o.qty>cartStage(s).units||o.legacyFinish||productionRecipe(o.product).paired) return 0
   const remaining=blanks/o.qty
   const handover=Math.min(palletUnits,o.qty)*MONTH/pace.rate+2*pace.load
   if(!buy||s.lastReceipt<0&&slot.next===s.time) return remaining*handover

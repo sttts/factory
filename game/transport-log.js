@@ -26,15 +26,15 @@ function cartLeg(s,w) {
 }
 function markCartLeg(s,w,kind) {
   const leg=cartLeg(s,w)
-  if(leg) meterDay(s)['leg:'+w.serial+':'+leg+':'+kind]=1
+  if(leg) meterDay(s)['leg:'+cartOperator(w)+':'+leg+':'+kind]=1
 }
 function haulReceipt(s,w,lot,n,done) {
   if(!w||!lot||!n||s.design) return
-  const id=lot.line??lot.id??0,key='drop:'+w.serial+':'+id+':'+lot.product+':'
+  const id=lot.line??lot.id??0,key='drop:'+cartOperator(w)+':'+id+':'+lot.product+':'
   markCartLeg(s,w,'sort')
   countMeter(s,key+'units',n)
   const cart=w.post===2&&!id?s.cart:w
-  cart.cartSorted=Math.min(6,(cart.cartSorted||0)+n)
+  cart.cartSorted=Math.min(cartLimit(s).sets,(cart.cartSorted||0)+n)
   if(!done) return
 
   // Average loads use completed trips only, even when unloading crosses the window edge.
@@ -55,7 +55,8 @@ function haulSupply(s,w,id,to,b) {
   markCartLeg(s,w,'sort')
   w.cartOrigin=supplyStops(s,w,id,to,b)
   const cargo=b.type==='blank'?'blank_'+b.product:b.type??'goods_'+b.product
-  countMeter(s,['supply',w.serial,id,w.cartOrigin[2],cargo,b.carrying].join(':'))
+  const more=b.stop!=null&&partCargo(s,w)>b.carrying
+  countMeter(s,['supply',cartOperator(w),id,w.cartOrigin[2],cargo,b.carrying].join(':')+(more?':stop':''))
 }
 function haulMaterial(cargo) {
   if(Object.hasOwn(departments,cargo)) return departments[cargo][3]
@@ -69,12 +70,21 @@ function measureHaul(s,w,dt,moved,unloading=false) {
   if(!w||s.design||w.plantId||w.post===7||w.sick||w.training||w.onDuty===false) return
   const a=w.agent,parts=a?.partTo!=null
   const id=cartLine(w)
-  const key='haul:'+w.serial+':'
+  const owner=cartOperator(w)
+  const key='haul:'+owner+':'
+  if(s.cart.robots?.length) {
+    // Split a handler's time among concurrent jobs. Unused vehicles earn no extra duty time.
+    const active=mapOf(s).activeCarts?.get(owner)
+    if(active?.length) {
+      if(!active.includes(w)) return
+      dt/=active.length
+    } else if(w.operatorId!=null) return
+  }
   const idle=()=>countMeter(s,key+'idle',dt)
   if(id==null||s.strike||s.incident||a&&!personalCart(w)) return idle()
   const b=parts&&partTrip(s,w)
   const loaded=parts?!!b:!!driverLoad(s,w)
-  const blocked=a?a.wait>0||a.activity==='blockedParts':s.cart.stopped
+  const blocked=a?a.wait>0||a.activity==='blockedParts':s.cart.stopped||s.cart.wait>0
   if(!moved&&!unloading&&!blocked) {
     if(!loaded||parts) return idle()
     const l=id&&s.lines.find(l=>l.id===id)
@@ -112,12 +122,12 @@ function haulSummary(s,days,serial) {
     if(!/^\d+$/.test(who)||serial!=null&&+who!==serial) continue
     if(type==='supply') {
       const material=haulMaterial(from),qty=+a
-      if(!/^\d+$/.test(l)||!kind||!material||!Number.isInteger(qty)||qty<1||qty>cartCapacity) continue
+      if(!/^\d+$/.test(l)||!kind||!material||!Number.isInteger(qty)||qty<1||qty>cartLimit(s).units) continue
       const k=l+':'+kind+':'+material
       if(!supplies.has(k)) supplies.set(k,{id:+l,target:kind,material,units:0,trips:0})
       const r=supplies.get(k)
       r.units+=qty*n
-      r.trips+=n
+      if(b!=='stop') r.trips+=n
       continue
     }
     if(type==='drop') {
@@ -152,7 +162,7 @@ const haulKinds=['loaded','sort','back','switch','change','blocked']
 function cartHistory(s,w,way,port) {
   const end=problemSecond(s.time),rows=s.lineMeters?.days
   if(!rows?.length) return
-  const samples=[],visits=[],key='leg:'+w.serial+':'+way.key+':'
+  const samples=[],visits=[],key='leg:'+cartOperator(w)+':'+way.key+':'
 
   // Old saves already recorded the shared press buffer, but not who visited it.
   const legacy=way.key==='0:output'&&port.metric.endsWith(':out')&&s.floorLog?.at===end?

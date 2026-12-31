@@ -149,8 +149,9 @@ function paintReviewPath(s,content) {
     ctx.translate(83,90)
     if(id==='cart') {
       ctx.translate(0,12)
-      ctx.scale(1.86,1.86)
-      partsCart({face:1,distance:0},null,0,0,false)
+      const zoom=130/cartWidths[cartStage(s).art]
+      ctx.scale(zoom,zoom)
+      partsCart(s,{face:1,distance:0},null,0,0,false)
     } else if(id==='lift') {
       ctx.scale(.95,.95)
       forklift(s,{...liftPosition(s),x:0,y:0})

@@ -182,6 +182,7 @@ function staffGoal(s,w,m) {
   const serial=w.post>=0?w.post:9+w.serial
   const target=(x,y,task,action='idle',face=1)=>({x,y,task,action,face})
   const taskGoal=([x,y,task,action,cargo],face=1)=>({x,y,task,action,face,cargo})
+  if(w.operatorId!=null&&(s.strike||evacuation(s))) return target(w.agent.x,w.agent.y,'Auf Fahrauftrag warten')
   if(s.strike) {
     const [x,y]=picketPoint(s,w,m)
     return target(x,y,'Streik','talk',x%2?1:-1)
@@ -189,6 +190,12 @@ function staffGoal(s,w,m) {
   if(evacuation(s)) return target(4+serial%8,13-Math.floor(serial/8)%2,'Sammelplatz','talk',serial%2?1:-1)
   const transfer=partsRun(s,w,m)
   if(transfer) return transfer
+  if(w.operatorId!=null) {
+    if(w.lineId===0) return target(...cartTarget(s,w),driverLoad(s,w)?'Teile zum Packtisch':'Teile abholen')
+    const task=w.lineId&&lineGoal(s,w)
+    if(task) return task
+    return target(...stockPoint(s),'Auf Fahrauftrag warten','parkCart')
+  }
   if(!w.lineId&&(w.post===2||w.post===7)) {
     const stop=driverStep(s,w,m)
     if(!stop) return target(w.agent.x,w.agent.y,'Wartet auf freien Weg')
@@ -284,6 +291,7 @@ function staffGoal(s,w,m) {
 function personalCart(w) {
   const a=w?.agent
   if(!a||w.post===7) return false
+  if(w.operatorId!=null) return true
 
   // After a walkout the cart is still parked in the hall. Only a line change brings it back.
   if(a.partTo!=null) return shiftTrade(w)==='Transport'
@@ -430,9 +438,128 @@ function liftRetreat(a,m,blocking=false) {
 }
 
 const pedestrianWait=1.3,liftYieldWait=.6
-function nextTile(a,m,handler=false) {
+
+// A straight, single-file section shares one direction until the last cart has cleared it.
+function cartPassage(m,from,to) {
+  const step=to-from,side=Math.abs(step)===1?64:1
+  const inside=i=>m.costs[i]&&!m.costs[i-side]&&!m.costs[i+side]
+  if(!inside(to)||inside(from)) return
+  let exit=to+step
+  while(inside(exit)) exit+=step
+  if(!m.costs[exit]) return
+  return {key:Math.min(to,exit-step),step,exit}
+}
+
+// Consider the exit and any opposing request before entering. Only a real step claims a lane.
+function passageClear(m,from,to,dest,enter=false) {
+  const lane=cartPassage(m,from,to)
+  if(!lane) return true
+  const {step,exit,key}=lane
+  const t=m.traffic
+  let turn=t.gates.get(key)
+  if(!turn) t.gates.set(key,turn={step,n:0})
+  let occupied=false
+  for(let i=to;i!==exit&&i!==dest;i+=step) {
+    if(t.taken.has(i)) occupied=true
+  }
+  // During a convoy leave a passing pocket beyond the exit for carts already in the lane.
+  if(t.group&&(occupied||turn.n<3&&turn.last>t.time-.35)) {
+    const end=turn.step===step?exit:from
+    t.outlets.set(end,turn.step)
+    t.outlets.set(end+turn.step,turn.step)
+  }
+  if(turn.step!==step) {
+    if(occupied||turn.n<3&&turn.last>t.time-.35&&t.group) {
+      turn.waiting=t.time
+      return false
+    }
+  } else if(t.group&&turn.n>=3&&turn.waiting!=null&&turn.waiting>t.time-.5) return false
+  if(t.taken.has(exit)||exit!==dest&&t.crossing.has(exit)) {
+    // At opposite mouths one vehicle holds its place, the other leaves the exit clear.
+    if(t.taken.has(exit)&&turn.step===step&&!occupied) {
+      t.yield.set(exit,{from:exit+step,until:t.time+1})
+      t.hold.add(from)
+    }
+    return false
+  }
+  if(occupied&&(!t.group||turn.step!==step)) return false
+  if(enter) {
+    if(turn.step!==step) Object.assign(turn,{step,n:0,waiting:null})
+    turn.n++
+    turn.last=t.time
+    turn.exit=exit
+  }
+  return true
+}
+
+// Reuse the walkable floor and distance fields. Only swarm routing adds the predicted
+// clearance time of upcoming steps to the cost of an alternative doorway.
+function cartTraffic(s,m,plan) {
+  const t=m.traffic??={gates:new Map(),taken:new Set(),yield:new Map(),hold:new Set(),outlets:new Map()}
+  t.time=s.time
+  t.group=cartStage(s).count>=6
+  t.hold.clear()
+  t.outlets.clear()
+  if(t.group) for(const [key,turn] of t.gates) {
+    if(turn.last<t.time-1.6) {t.gates.delete(key);continue}
+    if(turn.last==null) continue
+    t.outlets.set(turn.exit,turn.step)
+    t.outlets.set(turn.exit+turn.step,turn.step)
+  }
+  t.taken.clear()
+
+  // A staffed workstation is a handover point, not a pedestrian crossing the exit.
+  t.crossing=new Set()
+  for(const w of m.roster||[]) {
+    const a=w.agent
+    if(a&&!atStation(a)) t.crossing.add(cell(a.x+a.dx,a.y+a.dy))
+  }
+  const predict=plan&&cartStage(s).count>=12
+  if(predict) t.plans=[]
+  function occupy(i,j,dest) {
+    t.taken.add(i)
+    t.taken.add(j)
+    if(predict&&m.costs[j]&&j!==dest) t.plans.push({j,dest})
+  }
+  for(const w of m.handlers) if(personalCart(w)) {
+    const a=w.agent
+    occupy(cell(a.x,a.y),cell(a.x+a.dx,a.y+a.dy),cell(a.targetX,a.targetY))
+  }
+  const c=s.cart
+  if(!employee(s,2)?.agent) {
+    const i=cell(Math.round(c.x),Math.round(c.y)),j=c.next?cell(...c.next):i
+    occupy(i,j,cell(...cartTarget(s)))
+    m.busy[i]++
+    if(i!==j) m.busy[j]++
+  }
+
+  if(predict) t.forecasts=new Map()
+}
+
+// Share a forecast across carts heading to the same stop. Never detour around your own route.
+function cartFlow(m,dest,traffic) {
+  if(!(traffic?.plans?.length>1)) return flow(m,dest)
+  if(traffic.forecasts.has(dest)) return traffic.forecasts.get(dest)
+  const costs=m.costs.slice()
+  for(const plan of traffic.plans) {
+    if(plan.dest===dest) continue
+    const field=flow(m,plan.dest)
+    let j=plan.j
+    for(let n=0;n<6&&j!==plan.dest;n++) {
+      costs[j]=Math.min(200,costs[j]+12-n)
+      let best=j
+      for(const d of [64,-64,1,-1]) if(field[j+d]<field[best]) best=j+d
+      if(best===j) break
+      j=best
+    }
+  }
+  return flow({costs,flows:traffic.forecasts},dest)
+}
+
+function nextTile(a,m,handler=false,reserve=false) {
   const dest=cell(a.targetX,a.targetY)
-  const field=flow(m,dest)
+  const traffic=reserve&&a.cargo==='trolley'&&m.traffic
+  const field=cartFlow(m,dest,traffic)
   const from=cell(a.x,a.y)
   let score=65535,best,detour
   for(const [x,y] of cardinal) {
@@ -447,16 +574,29 @@ function nextTile(a,m,handler=false) {
       if(occupied(a.x+x,a.y+y)&&!occupied(a.x,a.y)) continue
     }
 
-    // At a jam allow a sideways step, then finish the detour before trying another.
+    // A queued robot may have to retreat twice to clear an oncoming cart's exit.
     const side=field[i]>=field[from]
-    if(side&&(a.wait<.35||a.detour||i===a.previous||m.busy[i])) continue
-    if(m.busy[i]&&a.wait<(handler?.15:pedestrianWait)) continue
+    if(side&&(a.wait<.35||m.busy[i]||(!traffic||a.wait<.6)&&(a.detour||i===a.previous))) continue
+    if(m.busy[i]&&a.wait<(handler||traffic ? .15 : pedestrianWait)) continue
+    if(traffic&&traffic.outlets.has(i)&&traffic.outlets.get(i)!==i-from&&i!==dest) continue
+    if(traffic) {
+      // Only the cart backing out must wait. The oncoming cart needs that very tile.
+      const back=traffic.yield.get(i)
+      if(traffic.taken.has(i)||back?.from===from&&back.until>traffic.time||!passageClear(m,from,i,dest)) continue
+    }
     const weight=field[i]+m.costs[i]+m.busy[i]*16+(i===a.previous?22:0)
     if (weight<score) {
       best=[x,y]
       detour=side
       score=weight
     }
+  }
+  if(traffic&&traffic.hold.has(from)) return
+  if(best&&traffic) {
+    const to=cell(a.x+best[0],a.y+best[1])
+    passageClear(m,from,to,dest,true)
+    if(detour) traffic.yield.set(from,{from:to,until:traffic.time+.5})
+    traffic.taken.add(to)
   }
   if(best) a.detour=detour?2:Math.max(0,(a.detour||0)-1)
   return best
@@ -466,7 +606,7 @@ function walkingPace(w) {
   return (w.trait===4?2.45:1.75)+(w.serial%5)*.064
 }
 function cartWalkingPace(s,w) {
-  return walkingPace(w)*cartTravelBoost(s)
+  return walkingPace(w.operatorId==null?w:workerBySerial(s,w.operatorId)||w)*cartTravelBoost(s)
 }
 function walk(s,w,m,dt) {
   const a=w.agent
@@ -489,7 +629,7 @@ function walk(s,w,m,dt) {
       a.targetX=a.x+next[0]
       a.targetY=a.y+next[1]
     } else {
-      next=nextTile(a,m,a.partTo!=null&&personalCart(w))
+      next=nextTile(a,m,a.partTo!=null&&personalCart(w),true)
       if(!next&&m.lift&&s.lift.blocked&&a.wait>=liftYieldWait) next=liftRetreat(a,m)?.step
     }
     if (!next) {
@@ -690,6 +830,44 @@ function planRelief(s,m,staff=m.roster) {
   }
 }
 
+// The first cart keeps its established save fields. Further vehicles share the handler's
+// permissions but have their own route and cargo key, outside the employee number space.
+function cartOperator(w) { return w.operatorId??w.serial }
+function robotKey(owner,index) { return -(owner*16+index) }
+function assignVehicles(s,m) {
+  m.handlers=m.roster.filter(w=>shiftTrade(w)==='Transport')
+  m.carriers=m.roster
+  const {count}=cartStage(s)
+  if(count===1||s.design) return
+  const old=new Map((s.cart.robots||[]).map(r=>[r.serial,r]))
+  const robots=[]
+  for(const w of m.handlers) {
+    for(let i=1;i<count;i++) {
+      const serial=robotKey(w.serial,i)
+      const r=old.get(serial)||{serial,operatorId:w.serial,post:-1,job:'Transport'}
+      old.delete(serial)
+      r.assignment=w.assignment
+      r.visitRule=w.visitRule
+      r.slot=robots.length
+      if(r.lineId&&!s.lines.some(l=>l.id===r.lineId)) {
+        delete r.station
+        delete r.lineId
+      }
+      robots.push(r)
+    }
+  }
+
+  // Removing supervision parks the actual load for the next eligible cart.
+  for(const r of old.values()) {
+    parkPartTrip(s,r)
+    const l=r.lineId?s.lines.find(l=>l.id===r.lineId):s.cart
+    if(l?.loads?.[r.serial]) parkCart(l,r.serial,[r.agent.x,r.agent.y],r)
+  }
+  s.cart.robots=robots
+  m.handlers.push(...robots)
+  m.carriers=m.roster.concat(robots)
+}
+
 // Large works run rotating crews. The roster includes off-duty employees, the hall only the active shift.
 function roster(s,m) {
   const size=Math.max(1,Math.floor(m.spots.length*.54))
@@ -750,7 +928,7 @@ function roster(s,m) {
   }
   assignLines(s,m)
   assignDepartments(s,m)
-  m.handlers=m.roster.filter(w=>shiftTrade(w)==='Transport')
+  assignVehicles(s,m)
   if(s.lines.length||s.cart.transit) coverLines(s,m)
 
   // The design reuses the live order, loaded carts and observations. It may only calculate coverage.
@@ -824,7 +1002,7 @@ function advanceStaff(s,dt) {
   const hadCover=m.duties?.size
   roster(s,m)
   handovers(s)
-  const workers=m.roster
+  const workers=m.carriers
 
   // After a shared retreat the returning crew must still walk around the cab during unloading.
   m.lift=s.lift.progress||s.lift.blocked||s.lift.clearing?liftPosition(s):null
@@ -835,7 +1013,7 @@ function advanceStaff(s,dt) {
     if(lineWork) planLineVisits(s,m)
     planParts(s,m)
     planBreak(s,m)
-    encounters(s,workers)
+    encounters(s,m.roster)
     benchTalk(s,m)
     planRelief(s,m)
     planMaintenance(s,m)
@@ -844,6 +1022,17 @@ function advanceStaff(s,dt) {
   m.chatting=s.chatting
   m.busy.fill(0)
   for(const w of workers) {
+    // Spare carts leave and return through the stockroom. Never park in a working aisle.
+    if(w.operatorId!=null) {
+      if(w.agent?.activity==='parkCart'&&atStation(w.agent)) delete w.agent
+      if(!w.agent) {
+        if(w.lineId==null&&!m.partJobs?.has(w.serial)) continue
+        const spot=nearGoal(m,stockPoint(s))
+        if(m.busy[cell(...spot)]) continue
+        w.agent=walkerAt(s,spot)
+        setTask(s,w,m)
+      }
+    }
     if (!evacuation(s)&&!w.lineId&&(w.post===2||w.post===7)&&!m.partJobs?.has(w.serial)&&!(w.agent?.partTo!=null&&!plan)) {
       // A settled strike releases the person first. The vehicle moves once its driver is back.
       const returning=w.entryAt!=null||!!w.agent
@@ -860,6 +1049,17 @@ function advanceStaff(s,dt) {
     if(!m.costs[cell(a.x+a.dx,a.y+a.dy)]) a.dx=a.dy=a.frac=0
     m.busy[cell(a.x,a.y)]++
     if (a.dx||a.dy) m.busy[cell(a.x+a.dx,a.y+a.dy)]++
+  }
+  if(s.cart.robots?.length) {
+    cartTraffic(s,m,plan)
+    const active=m.activeCarts=new Map()
+    for(const w of m.handlers) {
+      const a=w.agent
+      if(!(driverLoad(s,w)||partTrip(s,w)||(a?personalCart(w)&&!atStation(a):w.post===2&&s.cart.next))) continue
+      const id=cartOperator(w)
+      if(!active.has(id)) active.set(id,[])
+      active.get(id).push(w)
+    }
   }
   let friends=0
   for(const w of workers) {

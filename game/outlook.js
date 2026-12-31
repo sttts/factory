@@ -184,6 +184,6 @@ function processOutlook(s,id) {
   }
   if(id===railTech) return {...q,label:'Güterzug',before:0,after:railLoad*(s.rail?.cars||2)}
   const base=processOutput(s,id,type,false),withUpgrade=processOutput(s,id,type,true)
-  const key={9:'pack',10:'lift',14:'cart',16:'pack'}[id]
+  const key=cartStages.some(t=>t.id===id)?'cart':{9:'pack',10:'lift',14:'cart',16:'pack'}[id]
   return {...q,base,withUpgrade,key}
 }

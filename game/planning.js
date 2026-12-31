@@ -102,8 +102,9 @@ function showLinePreview(box,q) {
   canvas.height=128
   setup(canvas.getContext('2d'))
   ctx.translate(80,88)
-  ctx.scale(2.25,2.25)
-  partsCart({face:1,distance:0},{type:null,product:id??s.product},0,0,true)
+  const zoom=135/cartWidths[cartStage(s).art]
+  ctx.scale(zoom,zoom)
+  partsCart(s,{face:1,distance:0},{type:null,product:id??s.product},0,0,true)
   setup(prior)
 }
 

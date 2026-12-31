@@ -14,6 +14,35 @@ const improvements={
   [railTech]:['Gleisanschluss',1960,480,4,10,'Güterbahnhof'],
   [hydraulicTech]:['Hydraulik',1958,220,3,9,'Hydraulikantrieb zum Nachrüsten']
 }
+
+// Research, actual trips, estimates and the illustrated project cards share these values.
+const cartStages=[
+  {name:'Handwagen',units:12,speed:100,count:1},
+  {id:73,name:'Handhubwagen',year:1957,cost:150,months:2,units:14,speed:115,count:1,effect:'Schneller umschlagen'},
+  {id:74,name:'Elektrohubwagen',year:1965,cost:310,months:3,units:16,speed:150,count:1,effect:'Elektrischer Fahrantrieb'},
+  {id:75,name:'Elektrokarren',year:1975,cost:570,months:4,units:20,speed:180,count:1,effect:'Größere Ladefläche'},
+  {id:76,name:'Elektroschlepper',year:1988,cost:1050,months:5,units:24,speed:210,count:1,effect:'Anhänger für Sammelfahrten'},
+  {id:77,name:'Fahrerlose Wagen',year:2005,cost:2150,months:7,units:12,speed:240,count:3,effect:'Halten Kreuzungen frei'},
+  {id:78,name:'Vernetzte Wagen',year:2015,cost:3400,months:9,units:12,speed:300,count:6,effect:'Gemeinsame Durchfahrt'},
+  {id:79,name:'Schwarmsteuerung',year:2025,cost:5000,months:10,units:12,speed:400,count:12,effect:'Weichen Staus frühzeitig aus'}
+]
+for(const [i,t] of cartStages.entries()) {
+  t.art=i
+  t.sets=t.units/2
+  if(i) improvements[t.id]=[t.name,t.year,t.cost,t.months,cartStages[i-1].id??0,t.effect]
+}
+function cartStage(s) {
+  const known=s.network?.upgrades
+  if(Array.isArray(known)) for(let i=cartStages.length-1;i>0;i--) if(known.includes(cartStages[i].id)) return cartStages[i]
+  return cartStages[0]
+}
+
+// Larger loads already in transit or on shelves may finish after automation takes over.
+function cartLimit(s) {
+  const stage=cartStage(s)
+  return stage.count>1?cartStages[4]:stage
+}
+
 const processTechIds=Object.keys(improvements).map(Number)
 const techniques=Object.assign([],improvements)
 for(const [id,project] of research.entries()) techniques[productTech(id)]=project
@@ -50,8 +79,14 @@ function standardsIn(yr) {
 function grantTechnology(s,id) {
   if(hasTech(s,id)) return false
   const product=techProduct(id)
-  if(product===null) s.network.upgrades.push(id)
-  else s.skills.push(product)
+  if(product===null) {
+    s.network.upgrades.push(id)
+    if(cartStages.some(t=>t.id===id)) {
+      for(const product of measuredProducts(s)) resetProductPace(s,product)
+      for(const l of s.lines) resetThroughput(s,{lineId:l.id})
+      s.revision++
+    }
+  } else s.skills.push(product)
   return true
 }
 
@@ -473,13 +508,13 @@ function refreshConveyorPace(s,before) {
 // Both fixed benches share a receiving buffer. Each equipped inlet helps half the load.
 function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
   const inlet=o=>o===bench?rate:o.buildUntil>s.time?1:Math.max(1,hardwareRate(s,o,forecast))
-  return .9/(belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
+  return .9/((cartStage(s).art?1.15:1)*belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
 }
 function liftTripSpeed(s) {
   return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
 }
 function cartTravelBoost(s) {
-  return hasTech(s,14)?1.15:1
+  return cartStage(s).speed/100*(hasTech(s,14)?1.15:1)
 }
 function applyUpgrades(s) {
   s.packSpeed*=conveyorRate(s)

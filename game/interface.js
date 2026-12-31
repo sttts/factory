@@ -543,7 +543,10 @@ function openPanel(id,subject) {
     win.querySelector('.content').replaceChildren()
     delete win.lastText
   }
-  if(id==='cart'&&subject?.path) win.cartPath=subject.path
+  if(id==='cart') {
+    win.cartRobot=subject?.robot
+    if(subject?.path||subject?.robot!=null) win.cartPath=subject.path||cartLeg(state,cartActor(state,win,workerBySerial(state,driver)))
+  }
   const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -1386,7 +1389,7 @@ world.onpointerup=moveHandle.onpointerup=e=>{
   const {id,fold}=pointer.over
   if (id.startsWith('worker:')) {
     const index=+id.slice(7),w=state.workers[index]
-    if(isCartDriver(state,w)) return openPanel('cart',{driver:w.serial})
+    if(isCartDriver(state,w)) return openPanel('cart',{driver:w.serial,robot:pointer.over.robot})
     personIndex=index
     openPanel('worker','talk')
   }

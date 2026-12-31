@@ -118,11 +118,15 @@ function labList(s,b) {
 
 function labProject(s,id,quote) {
   const {name,outcome,year,sector,product}=labIndex[id]
+  const stage=cartStages.find(t=>t.id===id)
+  const specs=stage?'<small>'+tr('Wagen pro Transportkraft')+' · '+stage.count+'<br>'+
+    tr('Je Wagen')+' · '+stage.units+' '+tr('Material')+' / '+stage.sets+' '+tr('Paar')+'<br>'+
+    tr('Tempo')+' · '+stage.speed+' %</small>':''
   const tool=product===null?'':buildables[finishType(product)][0]
   const cost=tool&&finishBudget(s,product)
   const release=quote?'<span><b>'+(quote.missing.length?'Schaltet frei':'Freigeschaltet')+'</b> · '+quote.next+'</span>':''
   return '<div class="lab-project">'+researchSample(id)+'<div><small>'+labSectors[sector]+' · '+year+'</small>'+
-    '<strong>'+name+'</strong>'+(name===outcome||quote&&product===null?'':'<span>'+outcome+'</span>')+release+
+    '<strong>'+name+'</strong>'+(name===outcome||quote&&product===null?'':'<span>'+outcome+'</span>')+specs+release+
     (tool?'<small>'+tool+(cost?' · '+mark(cost):' ✓')+'</small>':'')+'</div></div>'
 }
 function labEdge(s,from,to,forward) {

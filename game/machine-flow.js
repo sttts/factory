@@ -356,7 +356,8 @@ function followStationPerson(s,win,w) {
 function focusDriver(s,win,w) {
   const room=locationRoom(win)
   const scale=Math.min(1.6,(room.bottom-room.top)/128,(room.right-room.left)/125)
-  const point=restingByCart(s,w)||staffPoint(s,w)
+  const actor=cartActor(s,win,w)
+  const point=actor===w&&restingByCart(s,w)||staffPoint(s,actor)
   focusInRoom(room,...iso(...point),Math.max(.32,Math.min(3.2,scale/baseScale())))
   following={win,workerSerial:w.serial}
 }

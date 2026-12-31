@@ -248,7 +248,7 @@ function floorStock(s,d,[feed,exit],issue) {
   }
   const rows=[feed,exit].map((port,out)=>{
     if(!port) return ''
-    const limit=typeof port.limit==='string'?bufferLimit(s,port.limit):port.limit??cartCapacity+refillAt
+    const limit=typeof port.limit==='string'?bufferLimit(s,port.limit):port.limit??cartStage(s).units+refillAt
     const stop=out?issue.outputStop&&limit>0&&port.qty>=limit:issue.inputStop&&!port.qty
     const state=stop?' data-blocker="'+(out?'out':'in')+'"':''
     const level=limit?Math.min(100,port.qty*100/limit):0

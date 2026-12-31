@@ -107,7 +107,7 @@ function retireLine(s,id) {
     delete o.usage
     delete o.observed
   }
-  for(const w of s.workers) if(w.lineId===id) {
+  for(const w of [...s.workers,...s.cart.robots||[]]) if(w.lineId===id) {
     delete w.lineId
     delete w.station
   }
@@ -232,7 +232,7 @@ function transportShare(s,id,product) {
       count+=1/(1+Number(!!main)+otherCalls)
     }
   }
-  return count
+  return count*cartStage(s).count
 }
 function sideCartRate(s,l,product=l.product) {
   const count=transportShare(s,l.id,product)
@@ -282,7 +282,7 @@ function parkLoads(s,l,roster) {
   for(const key in l.loads) {
     const w=roster?.get(+key)
     if(w&&w.station===2&&w.lineId===id&&shiftTrade(w)==='Transport'&&(id||w.post<0)) continue
-    const driver=workerBySerial(s,+key),a=driver?.agent
+    const driver=w||workerBySerial(s,+key)||s.cart.robots?.find(r=>r.serial===+key),a=driver?.agent
     const spot=a?[a.x,a.y]:id?l.points?.[2]:home
     parkCart(l,key,spot||home,driver)
   }
@@ -333,10 +333,13 @@ function validTransportPath(s,key) {
   const shop=/^shop:([1-9]\d*)$/.exec(key)
   return !!shop&&Number.isSafeInteger(+shop[1])&&+shop[1]<=s.assetSerial
 }
+function fleetBusy(s,w) {
+  return onLineTrip(s,w)||s.cart.robots?.some(r=>r.operatorId===w.serial&&onLineTrip(s,r))
+}
 function assignScope(s,w,scope,plant=0) {
   if(!w||!shiftTrade(w)||!validScope(s,scope)||(scope?.routes||scope?.paths)&&shiftTrade(w)!=='Transport'||
     plant&&(!plantAt(s,plant)?.owned||scope)) return false
-  if(onLineTrip(s,w)) {
+  if(fleetBusy(s,w)) {
     w.pendingScope=scope
     w.pendingPlant=plant
     return true
@@ -371,7 +374,7 @@ function plantStaffFactor(s,p) {
 function completeTransfers(s) {
   for(const w of s.workers) {
     if(w.plantId&&!plantAt(s,w.plantId)?.owned) assignScope(s,w,null)
-    if(w.pendingScope!==undefined&&!onLineTrip(s,w)) {
+    if(w.pendingScope!==undefined&&!fleetBusy(s,w)) {
       const target=w.pendingPlant
       if(target&&!plantAt(s,target)?.owned) {
         delete w.pendingScope
@@ -501,7 +504,7 @@ function planLineVisits(s,m) {
     w.station=2
     delete w.arrived
   }
-  for(const w of m.roster) {
+  for(const w of m.carriers||m.roster) {
     if(onLineTrip(s,w)) continue
     const choices=tasks.get(w.serial)||[]
     const rule=shiftTrade(w)==='Transport'&&(w.visitRule||(s.collection?'age':null))
@@ -513,7 +516,7 @@ function planLineVisits(s,m) {
       // Keep the sole handler close to an active side job between pickups.
       const dedicated=homeLine.get(w.serial)?.l||s.lines.find(l=>l.buildUntil>s.time&&l.crew[2]===w.serial)
       const reserved=dedicated&&(dedicated.remaining||s.orderQueue.some(o=>o.routeLine===dedicated.id))
-      const main=!reserved&&coversWorkshop(s,w)&&!!s.job
+      const main=!reserved&&coversWorkshop(s,w)&&!!s.job&&(w.operatorId==null||!!cartBatch(s))
 
       // Send one empty helper to each pickup. Loaded drivers keep travelling independently.
       const canHelp=l=>!waiting.has(l.id)&&coversCrewSlot(s,w,l,'Transport')&&l.crew[2]!==w.serial
@@ -528,7 +531,7 @@ function planLineVisits(s,m) {
         helpMain(w)
         continue
       }
-      if(!choices.length&&!dedicated&&!assistMain) {
+      if(w.operatorId==null&&!choices.length&&!dedicated&&!assistMain) {
         const idle=s.lines.find(l=>l.remaining&&sideStationsReady(s,l)&&canHelp(l))
         if(idle) {
           waiting.add(idle.id)
@@ -688,7 +691,7 @@ function lineSupplyDays(s,l,pace,raw,id) {
   const crew=nextLineCrew(s,l,id)
   const trip=lineRefillTrip(s,l,id,crew)
   if(!Number.isFinite(trip)) return 0
-  const trips=Math.ceil(raw/cartCapacity)
+  const trips=Math.ceil(raw/cartStage(s).units)
 
   // Only refills can overlap production. Leave enough cart time for parts and packing.
   const cycle=MONTH/pace.rate
@@ -894,6 +897,7 @@ function operateLines(s,dt) {
   handlePickups(s,motionSeconds(dt))
   if(!s.lines.length) return
   const employees=new Map(s.workers.filter(w=>w.lineId).map(w=>[w.serial,w]))
+  for(const r of s.cart.robots||[]) if(r.lineId) employees.set(r.serial,r)
   for(const l of s.lines) {
     const press=lineMachine(s,l.id)
     if(l.buildUntil>s.time) {l.state='Umbau';continue}

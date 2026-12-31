@@ -573,41 +573,75 @@ function partBundle(type,qty) {
   goods(type==='steel'?15:componentSource[type],0,0,0)
 }
 
-// Align the wheelbase and handle with the current 120° ground axes. The near wheels
-// cover the axle, while a worker walking away naturally hides the rear of the cart.
-function partsCart(a,b,x,y,away) {
+// Source rectangle, wheel level, deck centre, handle or seat, and axle slope in each painting.
+const cartWidths=[60,60,65,78,101,58,46,48]
+const cartFrames=[
+  [[26,10,453,417,333,252,235,100,48,.40],[526,10,470,419,337,794,306,584,57,.38],
+   [13,374,466,417,715,316,693,86,413,.40],[503,444,500,331,647,650,531,811,561,.38],
+   [6,793,501,335,980,125,858,348,939,.57],[528,752,474,388,1040,750,916,0,0,.47],
+   [21,1171,445,345,1398,243,1277,0,0,.57],[504,1164,495,350,1396,750,1272,0,0,.56]],
+  [[50,57,407,329,272,230,175,369,90,.61],[534,42,419,329,228,700,173,891,84,.66],
+   [36,412,403,344,594,174,537,362,451,.64],[536,390,445,380,621,818,573,690,508,.50],
+   [28,762,451,364,1010,350,987,123,849,.65],[526,772,439,346,1007,753,909,0,0,.65],
+   [28,1130,433,361,1377,235,1236,0,0,.58],[515,1118,458,376,1378,754,1242,0,0,.60]]
+]
+function cartPainting(stage,face,away,operator) {
+  const i=stage.art
+  const [x,y,w,h,ground,u,v,gx,gy,slope]=cartFrames[+away][i]
+  const image=assets[away?'transportwagen-hinten':'transportwagen-vorne']
+  const scale=cartWidths[i]/w,flip=away?-1:1,mid=x+w/2
+  // Match the projected wheelbase and the crosswise edge of the platform in both paintings.
+  const skew=i===3?(away?.24:-.22):0
+  const height=i===3?(away?1.13:1.28):1
+  const rise=dy/dx*(1+skew*slope)-slope*height
+  const point=(a,b)=>[face*flip*(a-mid+skew*(b-ground))*scale,((b-ground)*height+rise*(a-mid))*scale]
+  const seated=i>=3
+  const passenger=()=>{
+    if(!operator||stage.count>1) return
+    const [a,b]=point(gx,gy)
+    if(seated) return local(a,b+36,()=>operator(true))
+    const offset=Math.abs(a)+18
+    const feet=-flip*offset*dy/dx
+    local(-face*offset,feet,()=>operator(false,[a+face*offset,b-feet]))
+  }
+  if(!away&&!seated) passenger()
+  local(0,0,()=>{
+    ctx.transform(face*flip*scale,rise*scale,face*flip*skew*scale,height*scale,0,0)
+    ctx.translate(-mid,-ground)
+
+    // Interlocking silhouettes share a few scan lines between rows.
+    if(!away&&[0,2,3,5].includes(i)) {
+      ctx.beginPath()
+      const [split,bound]=i===0?[178,368]:i===2?[190,438]:i===3?[719,730]:[693,797]
+      const upper=i===0||i===3
+      ctx.rect(x,y,split-x,upper?bound-y:h)
+      ctx.rect(split,upper?y:bound,w-(split-x),h)
+      ctx.clip()
+    }
+    const ratio=image.naturalWidth/1024
+    if(ratio) ctx.drawImage(image,x*ratio,y*ratio,w*ratio,h*ratio,x,y,w,h)
+  })
+  if(away||seated) passenger()
+  return point(u,v)
+}
+
+function partsCart(s,a,b,x,y,away,w,handoff) {
+  const stage=cartStage(s)
+  let deck
   at(x,y,0,()=>{
-    ctx.scale(a.face,1)
-    const sign=away?-1:1
-    const point=(u,v,h)=>[(u-v)*dx,(u+v)*dy*sign-h]
-    oval(0,0,21,9,'#15243442',null)
-    for(const side of [-sign,sign]) for(const u of [-.235,.235]) {
-      const [x,y]=point(u,.18*side,4.6)
-      local(x,y,()=>{
-        ctx.transform(dx/unit,.5*sign,0,1,0,0)
-        dot(0,0,4.8,'#324251',ink,1.1)
-        dot(0,0,3.2,'#b8d2d3',ink,.8)
-        const angle=a.distance*10
-        line([-2*Math.cos(angle),-2*Math.sin(angle),2*Math.cos(angle),2*Math.sin(angle)],'#4c656e',1.4)
-        dot(0,0,1,'#ffb335',null)
-      })
-    }
-    const deck=[[-.32,-.235],[.32,-.235],[.32,.235],[-.32,.235]]
-    poly(deck.flatMap(([u,v])=>point(u,v,8)),'#9b5326',ink,2.4)
-    poly(deck.flatMap(([u,v])=>point(u,v,11)),'#ffc350',ink,1.45)
-    for(const v of [-.12,0,.12]) line([...point(-.3,v,11),...point(.3,v,11)],'#ad622c',.85)
-    const bar=()=>{
-      for(const v of [-.17,.17]) limb([...point(-.3,v,10),...point(-.33,v,21+sign*6),...point(-.41,v,33+sign*9)],'#8babb3',2.2)
-      limb([...point(-.41,-.19,33+sign*9),...point(-.41,.19,33+sign*9)],'#8e4832',2.75)
-    }
-    if(!away) bar()
-    if(b) local(0,-12,()=>{
+    oval(0,0,cartWidths[stage.art]*.38,9,'#15243442',null)
+    const driver=(seated,grip)=>crewSprite(s,w,0,0,a.face,seated?'drive':handoff?'pack':'push',
+      {grip:handoff?null:grip,stride:a.distance*5.4,reach:Math.sin((handoff||0)*Math.PI*2)**2,back:away})
+    const [u,v]=cartPainting(stage,a.face,away,w&&driver)
+    deck=[u/(2*dx),-u/(2*dx),-v/unit]
+    if(b) local(u,v,()=>{
+      if(!b.transit) ctx.scale(.77,.77)
       if(b.transit) {
-        for(let i=0;i<Math.min(6,b.transit);i++) blankPair(b.product,0,0,i*.085,13)
+        for(let i=0;i<b.transit;i++) blankPair(b.product,0,0,i*.075,13)
       } else if(b.type===null) industryProduct(b.product,0)
       else if(b.type==='blank') materialLot(b.product)
       else partBundle(b.type,b.carrying)
     })
-    if(away) bar()
   })
+  return deck
 }
