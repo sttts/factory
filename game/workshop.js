@@ -86,7 +86,7 @@ function infrastructure(s) {
     const {x,y,w,d,type}=o
     if(!yardSurfaces.includes(type)||!inDistrictView(x+w/2,y+d/2,145)) continue
     const busy=o.buildUntil>s.time
-    if(busy) assemblePart(type==='hall'?{...o,height:1.52}:o,assemblyProgress(s,o),()=>paintPaving(s,o))
+    if(busy) assemblePart(type==='hall'?{...o,height:hallEdgeHeight}:o,assemblyProgress(s,o),()=>paintPaving(s,o))
     else paintPaving(s,o)
     hitBox('obj:'+i,x+w/2,y+d/2,-.4,65,41,buildables[type][0],busy?workDetails(s,o):'Verkauf · '+mark(valueOf(s,o)))
   }
@@ -127,7 +127,7 @@ function loadingBay(o,ready) {
   })
 }
 
-function paintPaving(s,o,sample=false) {
+function paintPaving(s,o) {
   const {x,y,w,d,type}=o
   if(type==='dock') return loadingBay(o,dockReady(s,o))
   if(type==='path') {
@@ -144,12 +144,6 @@ function paintPaving(s,o,sample=false) {
   if(type==='hall') {
     tile(x,y,.005,w,d,'#fae9bb','#b99b6f',1.25)
     for(const a of [.08,.92]) for(const b of [.08,.92]) at(x+a,y+b,.01,()=>oval(0,0,1.5,.9,'#a99269',null))
-    if(sample) return
-    const {inside,edges}=hallGeometry(s)
-    for(const rot of [0,1]) {
-      const [a,b]=acrossEdge[rot],k=edgeKey(x,y,rot)
-      if(!inside(x+a,y+b)&&!edges.has(k)) wall(x,y,1,rot?-1:1,1.52,false,machineEra(o))
-    }
   }
 }
 

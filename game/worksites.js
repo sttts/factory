@@ -57,17 +57,19 @@ function pressAssembly(o,f,paint) {
 }
 
 // Reveal the actual sprite from its footing upward. The translucent remainder shows the order.
-function assemblePart(o,f,paint) {
+function assemblePart(o,f,paint,markSite=true) {
   const {x,y,w=2,d=2,type}=o
   const ground=type==='path'||type==='road'
   const h=o.height??planHeight(o)
   const [u,v]=iso(x,y)
   const base=(w+d)*dy
   const cut=v+base-(base+h*unit+12)*Math.min(1,f*1.12)
-  ctx.save()
-  ctx.setLineDash([6,4])
-  tile(x,y,.025,w,d,'#ffc25159','#c76a1b',2)
-  ctx.restore()
+  if(markSite) {
+    ctx.save()
+    ctx.setLineDash([6,4])
+    tile(x,y,.025,w,d,'#ffc25159','#c76a1b',2)
+    ctx.restore()
+  }
   if(assemblyStep(o,f).part) return pressAssembly(o,f,paint)
   if(!ground) {
     ctx.save()

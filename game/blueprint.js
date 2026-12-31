@@ -151,6 +151,7 @@ function wallCorners(parts,exterior) {
 // Floor tiles and wall edges share a revision. All derived panels stay out of the building ledger.
 const hallCache=new WeakMap()
 const facadeHeight=3
+const hallEdgeHeight=1.52
 function hallGeometry(s) {
   const prior=hallCache.get(s)
   if(prior&&prior.revision===s.revision) return prior
@@ -160,7 +161,7 @@ function hallGeometry(s) {
   const covered=(x,y)=>inside(Math.floor(x),Math.floor(y))
   const panels=s.objects.filter(o=>isWallPanel(o.type))
   const fixed=fixedWallPanels(s)
-  const geometry=hallEdges(s,inside,panels,fixed)
+  const geometry=hallEdges(s,inside,panels,fixed,floors)
   Object.assign(geometry,{revision:s.revision,floors,inside,covered})
   hallCache.set(s,geometry)
   return geometry
@@ -169,7 +170,7 @@ function hallGeometry(s) {
 // Each direction selects the neighbouring floor across that edge, in saved rotation order.
 const acrossEdge=[[0,-1],[-1,0],[0,1],[1,0]]
 function edgeKey(x,y,rot) {return 4*cell(x,y)+rot}
-function hallEdges(s,inside,panels,fixed) {
+function hallEdges(s,inside,panels,fixed,floors) {
   const edges=new Map(),outside=new Set(),returns=new Map()
   const id=o=>edgeKey(o.x,o.y,o.rot||0)
   const parts=panels.concat(fixed)
@@ -228,7 +229,21 @@ function hallEdges(s,inside,panels,fixed) {
   }
   const exterior=o=>outside.has(id(o))
   const corners=wallCorners(parts,exterior)
-  return {edges,returns,exterior,straight,corners}
+
+  // The cutaway keeps just the rear edges of added floor tiles without a panel.
+  const lowWalls=[]
+  for(const hallFloor of floors) {
+    const {x,y}=hallFloor
+    for(const rot of [0,1]) {
+      const [a,b]=acrossEdge[rot]
+      if(!inside(x+a,y+b)&&!edges.has(edgeKey(x,y,rot)))
+        lowWalls.push({...wallPanelBox({x,y,rot}),hallFloor})
+    }
+  }
+  return {edges,returns,exterior,straight,corners,lowWalls}
+}
+function drawHallEdge(o) {
+  wall(o.x,o.y,1,o.rot?-1:1,hallEdgeHeight,false,machineEra(o.hallFloor))
 }
 function workshopCorners(s) {return hallGeometry(s).corners}
 function drawWallCorner({x,y,w,height,panels},s) {
@@ -298,6 +313,9 @@ function fixedWallPanels(s) {
   }
   return parts
 }
+function blueprintDepth(o) {
+  return ['road','path','hall'].includes(o.type)?-100:o.x+o.y+((o.w||2)+(o.d||2))/2
+}
 function buildParts(s,doorsAdded) {
   const parts=[...s.presses,...s.fittings,...s.objects]
   for(const y of doorsAdded) parts.push(footprint('door',wallX,y,1))
@@ -306,8 +324,7 @@ function buildParts(s,doorsAdded) {
     const x=Math.floor(a),y=Math.floor(b)
     if(owned(s,x,y)&&plotClear(s,a,b)) parts.push({...footprint('tree',x,y,0),wild:true})
   }
-  const depth=o=>['road','path','hall'].includes(o.type)?-100:o.x+o.y+((o.w||2)+(o.d||2))/2
-  return parts.sort((a,b)=>depth(a)-depth(b))
+  return parts.sort((a,b)=>blueprintDepth(a)-blueprintDepth(b))
 }
 function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
   at(o.x+(o.w||2)/2,o.y+(o.d||2)/2,h,()=>{
@@ -423,7 +440,13 @@ function drawBlueprint(s) {
     tile(o.x,o.y,planHeight(o),o.w||2,o.d||2,null,'#c14330',2)
     ctx.setLineDash([])
   }
-  for(const o of floorPlan.parts) {
+  const {lowWalls}=hallGeometry(previewSite)
+  const parts=lowWalls.length?floorPlan.parts.concat(lowWalls).sort((a,b)=>blueprintDepth(a)-blueprintDepth(b)):floorPlan.parts
+  for(const o of parts) {
+    if(o.hallFloor) {
+      drawHallEdge(o)
+      continue
+    }
     // Show the replacement on its own, especially when opening a gate in a glazed wall.
     if(wallPreview?.length&&!moving&&!target&&isWallPanel(o.type)&&wallPreview.some(p=>p.x===o.x&&p.y===o.y)) continue
     const hot=hover===o||selection===o||target===o
@@ -489,7 +512,7 @@ function previewWalls(s,panels,moved) {
   const keep=o=>!covered.has(cell(o.x,o.y))
   const existing=s.objects.filter(o=>isWallPanel(o.type)&&keep(o))
   const preview={...s},base=hallGeometry(s)
-  hallCache.set(preview,{...base,...hallEdges(s,base.inside,[...existing,...panels],fixedWallPanels(s).filter(keep))})
+  hallCache.set(preview,{...base,...hallEdges(s,base.inside,[...existing,...panels],fixedWallPanels(s).filter(keep),base.floors)})
   return preview
 }
 function cornerJoint(joints,time=Infinity) {

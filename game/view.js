@@ -818,7 +818,21 @@ function drawYard(s,enqueue,sky,fire,tasting) {
       ctx.restore()
     })
   }
-  for(const {joints,...corner} of workshopCorners(s)) {
+  const {lowWalls,corners}=hallGeometry(s)
+  for(const o of lowWalls) {
+    const {x,y,w,d,hallFloor}=o,u=x+w/2,v=y+d/2
+    if(!inDistrictView(u,v,145)) continue
+    enqueue(depthAt(u,v),()=>{
+      ctx.save()
+      if(obscuresFocus(u,v,dx*(w+d)/2,hallEdgeHeight*unit)) ctx.globalAlpha*=.3
+      // The ground pass already marks the site.
+      if(hallFloor.buildUntil>s.time)
+        assemblePart({...hallFloor,height:hallEdgeHeight},assemblyProgress(s,hallFloor),()=>drawHallEdge(o),false)
+      else drawHallEdge(o)
+      ctx.restore()
+    })
+  }
+  for(const {joints,...corner} of corners) {
     const {x,y,w}=corner,u=x+w/2,v=y+w/2
     if(!inDistrictView(u,v,140)) continue
     const join=cornerJoint(joints,s.time)

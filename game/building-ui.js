@@ -31,7 +31,7 @@ function buildOption(s,type) {
 function paintBuildSample(s,o) {
   // New purchases use today's catalogue. A moved piece keeps its original date.
   if(o.age==null) o={...o,age:s.month}
-  if(yardSurfaces.includes(o.type)) return paintPaving(s,o,true)
+  if(yardSurfaces.includes(o.type)) return paintPaving(s,o)
   if(o.type==='door') return passageFrame(o.x+.38,o.y,true,machineEra(o),false)
   equipment(s,-1,o)
 }

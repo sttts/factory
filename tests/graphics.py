@@ -598,6 +598,45 @@ def check(engine):
             } finally {Object.assign(camera,old)}
         }""")
 
+        # A cutaway wall belongs in front of the adjacent shed and chimney in both views.
+        js("""()=>{
+            const previous=state,oldCamera={...camera},paintWall=wall,paintProp=paintFitting
+            const s=state=startShift(state.identity),calls=[]
+            const [u,v]=iso(-2.8,3.8,1.1)
+            s.parcels.push(3)
+            s.plots++
+            s.money=1000
+            for(let y=1;y<=6;y++) for(const x of [-2,-1]) installBuilding(s,footprint('hall',x,y,0))
+            Object.assign(s.fittings.find(o=>o.type==='shed'),{x:-6,y:3})
+            Object.assign(s.fittings.find(o=>o.type==='boiler'),{x:-3,y:1})
+            Object.assign(camera,{u,v,zoom:1.75})
+            try {
+                wall=(x,y,n,side,h,...args)=>{
+                    if(x===-2&&y>=1&&y<=6&&side===-1&&h===1.52) calls.push(y)
+                    paintWall(x,y,n,side,h,...args)
+                }
+                paintFitting=(s,o,...args)=>{
+                    if(o.type==='shed'||o.type==='boiler') calls.push(o.type)
+                    paintProp(s,o,...args)
+                }
+                for(const planning of [false,true]) {
+                    if(planning) initPlan()
+                    calls.length=0
+                    render(s)
+                    if(calls.filter(Number.isInteger).join()!=='1,2,3,4,5,6'||
+                       calls.indexOf('boiler')>=calls.indexOf(1)||calls.indexOf('shed')>=calls.indexOf(4)||
+                       !calls.includes('boiler')||!calls.includes('shed'))
+                        throw Error('Wrong hall edge order '+planning+' '+calls.join())
+                }
+            } finally {
+                wall=paintWall
+                paintFitting=paintProp
+                if(floorPlan) closePlanner(false)
+                state=previous
+                Object.assign(camera,oldCamera)
+            }
+        }""")
+
         check_benches(page)
 
         # The rollers and a queued pallet must both stay behind the adjacent wooden crate.
