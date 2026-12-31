@@ -72,6 +72,13 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [x] CART16 Show the painted vehicles and their actual remaining loads on the map. Open the supervising handler’s existing Transport cart window on the clicked route. Verify that Transport analysis, bottleneck attribution and forecasts reflect real delays and deliveries across lines.
 - [x] CART17 Verify all generations in the packaged game on desktop and touch. Check both directions, turns, zoom, load placement, worker positions and autonomous traffic. Test research and standard adoption, navigation and all seven languages. Run the artwork budget checks and obtain independent review before integration.
 
+## Isometric freight vehicles
+
+- [x] ISO01 Check the loading-bay truck, cab, bed and boxes against both 30° map axes. Include the older 1950 and 1990 artwork in the check.
+- [x] ISO02 Align the shipping pickups and larger outbound trucks for 1960, 1970, 1980, 2000, 2010, 2020 and 2030. Keep the wheels on the road and cargo on the bed.
+- [x] ISO03 Apply the same projection to all three sizes of works truck in both directions. Check the front and rear views, mirrored roads and turns.
+- [x] ISO04 Verify the vehicle geometry in the packaged game with empty and loaded runs, multiple zoom levels, desktop and touch. Check existing vehicle families sharing the projection for regressions.
+
 ## Shared fleet and inter-plant routes
 
 [Design and save compatibility](CONCEPT.md#shared-fleet-for-transfers-between-plants)

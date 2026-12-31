@@ -119,8 +119,7 @@ function openWorksTruck(t,pose,frame) {
 
     // The tricycle's steering tyre touches the road centre, on a separate track.
     if(pivot) {
-      const shift=rearView?-.49:.49
-      local(dx*shift,-dy*shift,()=>{
+      local(dx*.49,-dy*.49,()=>{
         alignVehicle(frame,scale,track)
         contact(pivot)
       })

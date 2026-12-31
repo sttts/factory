@@ -228,6 +228,28 @@ def check_motor_art(page):
                 }
                 return slope
             }
+
+            // Both the painted rim and the footprint used for the load must follow the roads.
+            function checkBed(frame,deck,detail,rail=frame.rail) {
+                const slope=roadSlope(frame,detail)
+                function edge(x,y,a,b,expected) {
+                    const start=matrix.transformPoint({x,y}),end=matrix.transformPoint({x:a,y:b})
+                    const actual=(end.y-start.y)/(end.x-start.x)
+                    if(!Number.isFinite(actual)||Math.abs(actual-expected)>.00001)
+                        throw Error('Bed outside 30 degree road axis '+detail)
+                }
+                if(deck) {
+                    const [x,y,a,b,c,d]=deck
+                    edge(x,y,a,b,-slope)
+                    edge(x,y,c,d,slope)
+                }
+                if(rail) {
+                    const [x,y,a,b,c,d]=rail
+                    edge(x,y,a,b,slope)
+                    if(rail.length===6) edge(a,b,c,d,-slope)
+                }
+                return slope
+            }
             let matrix,dropSides
             const paint=ctx.drawImage.bind(ctx)
             ctx.drawImage=(img,...args)=>{
@@ -268,11 +290,12 @@ def check_motor_art(page):
                 ctx.translate(300,300)
                 const n=motorLoad('truck',model)
                 freightTruck(0,0,290,year,{n,id:0,total:n},model)
-                if(roadSlope(shippingDeck(model).frame,detail)>=0) throw Error('Reversed loading bay '+detail)
+                const {frame,deck,rail}=shippingDeck(model)
+                if(checkBed(frame,deck,detail,rail)>=0) throw Error('Reversed loading bay '+detail)
                 // Front and rear bumper centres in the painted views, measured on the road axis.
                 const [tail,nose]=bumpers[year][size]
                 const longitudinal=x=>Math.abs(matrix.transformPoint({x,y:0}).x-300)/dx
-                const [left,near,right,far]=shippingDeck(model).deck
+                const [left,near,right,far]=deck
                 const rear=matrix.transformPoint({x:(left+right)/2,y:(near+far)/2})
                 if(Math.abs(rear.y-300+(rear.x-300)*dy/dx+truckDeckHeight(model)*unit)>.001)
                     throw Error('Crane hook misses truck bed '+detail)
@@ -323,6 +346,28 @@ def check_motor_art(page):
                 gate(undefined,false,0)
             }
 
+            // Measure the gold visor itself. The 1970 cab used to sit at 11 degrees
+            // even with both axles correctly aligned to the loading bay.
+            ctx.resetTransform()
+            ctx.clearRect(0,0,600,600)
+            ctx.setTransform(2,0,0,2,300,300)
+            freightTruck(0,0,290,1970,{n:0},{year:1970,size:2})
+            function visor(x) {
+                const pixels=ctx.getImageData(x,100,1,150).data
+                let sum=0,count=0
+                for(let i=0;i<pixels.length;i+=4) {
+                    const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+                    if(r>160&&g>122&&g-b>56&&r-b>72&&pixels[i+3]>190) {
+                        sum+=i/4
+                        count++
+                    }
+                }
+                if(count<6) throw Error('Missing painted visor at '+x)
+                return sum/count
+            }
+            const rise=visor(232)-visor(152)
+            if(Math.abs(rise-80*dy/dx)>3) throw Error('Cab outside 30 degree road axis '+rise)
+
             // Read the full painted vehicle and its margins. WebKit occasionally
             // rounds a handful of edge channels differently on identical empty runs.
             function checkEmpty(pixels,unloaded,detail) {
@@ -363,7 +408,7 @@ def check_motor_art(page):
                             if(pose.turn>0?Math.abs(b-y)>.001||a>=x:Math.abs(a-x)>.001||b>=y)
                                 throw Error('Turn crossed road '+detail)
                         } else {
-                            const slope=roadSlope(frame,detail)
+                            const slope=checkBed(frame,frame.deck,detail)
                             if(Math.abs(Math.abs(slope)-dy/dx)>.00001||Math.abs((a-x)*slope-(b-y))>.001)
                                 throw Error('Wheelbase crossed road '+detail)
                         }
