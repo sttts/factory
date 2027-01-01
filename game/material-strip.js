@@ -182,11 +182,12 @@ function materialOverview(s,rows,host,id,order) {
   const card='<div class="material-table"><div class="material-row"><strong>'+count+'</strong>'+
     heading('Unterwegs')+heading('Lager')+heading('Maschinen')+'</div>'+contents+
     '<div class="stock-mode"><span>'+modes.join('</span><span>')+'</span></div></div>'
-  const key=[card,year(s),s.product].join('|')
+  const vintage=supplierYear(s,nextSupplierTruck(s))
+  const key=[card,year(s),vintage,s.product].join('|')
   if(host.firstElementChild?.stockKey!==key) {
     host.innerHTML=card
     const line=rows.find(row=>row.stock.id===s.product)||rows[0]
-    supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0])
+    supplyPictures(s,line,host.querySelectorAll('canvas'),[0,12,0],vintage)
     host.firstElementChild.stockKey=key
   }
   for(const [i,entry] of host.querySelectorAll('[data-material]').entries()) {

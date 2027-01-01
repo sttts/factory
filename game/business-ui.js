@@ -213,7 +213,7 @@ function supplyMargin(item) {
 }
 
 // Place a real pallet in front of the matching vehicle and machine, as on the shop floor.
-function supplyPictures(s,item,canvases,quantities) {
+function supplyPictures(s,item,canvases,quantities,vintage) {
   const id=item.stock.id
   const side=s.lines.find(l=>l.product===id&&l.remaining)
   const active=id===s.product?activeFinisher(s)||s.presses[0]:side&&lineMachine(s,side.id)
@@ -228,7 +228,7 @@ function supplyPictures(s,item,canvases,quantities) {
       if(i===0) local(n?63:85,n?85:98,()=>{
         ctx.scale(-.51,.51)
         if(item.source==='Güterzug') sprite('rangierlok',0,0,244,.71)
-        else deliveryTruck(0,0,year(s))
+        else supplierTruck(0,0,vintage)
       })
       if(i===2&&machine&&!machine.removed) {
         const portrait=document.createElement('canvas')
@@ -279,13 +279,14 @@ function supplyDiagram(s,item,host) {
       '<u aria-hidden="true"></u><small></small>'+hoverShipmentList+'</div>':'')+
     '<div class="stock-mode">'+carrier+failure+(mode?'<span>'+mode+'</span>':'')+coverage+'</div>'
   const description=tr('Verfügbar')+' '+(hover?item.available:stock.qty)+' · '+stockLedger(locations)
-  const key=[card,id,year(s),item.source,description].join('|')
+  const vintage=supplierYear(s,shipment)
+  const key=[card,id,year(s),vintage,item.source,description].join('|')
 
   // The shared help bubble may have shown another control since the previous visit.
   if(host.firstElementChild?.stockKey!==key) {
     host.innerHTML=card
     host.querySelector('.stock-route').setAttribute('aria-label',description)
-    supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines])
+    supplyPictures(s,item,host.querySelectorAll('canvas'),[inbound,stored,machines],vintage)
     host.firstElementChild.stockKey=key
   }
   if(hover) {

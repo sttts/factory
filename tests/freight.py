@@ -346,6 +346,45 @@ def check_motor_art(page):
                 gate(undefined,false,0)
             }
 
+            // Both receiving lanes reverse on the same axis. Compare the visible cab and side with the empty return.
+            for(const vintage of years) for(const eastGate of [false,true]) {
+                const month=releaseMonth(vintage,11),time=month*MONTH+10
+                const order={qty:120,product:0,vendor:0,ordered:time-8,arrives:time+.8}
+                const s={...state,eastGate,month,time,lastReceipt:time,unloadYear:vintage}
+                const [u,v]=iso(...receivingBay(null,s).slice(0,2)),zoom=eastGate?1.6:.85
+                Object.assign(camera,{u,v,zoom})
+                projectCamera()
+                function receipt(purchase) {
+                    s.purchase=purchase
+                    matrix=null
+                    ctx.resetTransform()
+                    ctx.clearRect(0,0,600,600)
+                    ctx.setTransform(zoom,0,0,zoom,300-u*zoom,300-v*zoom)
+                    receiving(s,(_,draw)=>draw(),()=>1)
+                    return ctx.getImageData(0,0,600,600).data
+                }
+                const detail=[vintage,eastGate].join(' ')
+                const {frame,deck,rail}=shippingDeck({year:vintage,size:1})
+                const empty=receipt(null),loaded=receipt(order)
+                if(!matrix||checkBed(frame,deck,detail,rail)>=0) throw Error('Wrong receiving axis '+detail)
+                let changed=0
+                for(let i=0;i<loaded.length;i+=4) if(Math.abs(loaded[i]-empty[i])>30) changed++
+                if(changed<250*zoom*zoom) throw Error('Missing supplier cargo '+detail)
+                const rim=i=>matrix.transformPoint({x:rail[i],y:rail[i+1]})
+                for(let i=0;i<rail.length-2;i+=2) {
+                    const a=rim(i),b=rim(i+2),w=b.x-a.x,h=b.y-a.y
+                    const inward=3*zoom/Math.hypot(w,h)
+                    for(let j=1;j<10;j++) {
+                        const x=Math.floor(a.x+w*j/10+h*inward),y=Math.floor(a.y+h*j/10-w*inward)
+                        const p=4*(x+600*y)
+                        if(Math.abs(loaded[p]-empty[p])+Math.abs(loaded[p+1]-empty[p+1])>32)
+                            throw Error('Load painted over cab or side '+[detail,i,j])
+                    }
+                }
+            }
+            Object.assign(camera,{u,v,zoom:1.5})
+            projectCamera()
+
             // Measure the gold visor itself. The 1970 cab used to sit at 11 degrees
             // even with both axles correctly aligned to the loading bay.
             ctx.resetTransform()

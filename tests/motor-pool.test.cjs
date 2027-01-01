@@ -70,6 +70,30 @@ test('the forklift finishes its old trip before taking four pallets on the next 
   assert.deepEqual([...values],[12,12,24,36,0,0,0])
 })
 
+test('a supplier keeps the booked model over New Year, unloading and reload',()=>{
+  const values=model(workshop+`
+    advance(1999)
+    s.month=releaseMonth(2000)-1
+    s.time=(s.month+1)*MONTH-1
+    Object.assign(s,{purchase:null,lastReceipt:0,autoBuy:false,talks:false})
+    s.available[0]=120
+    s.stock.fill(0)
+    if(!orderMaterials(s,12,0)) throw Error('December order missing')
+    for(let i=0;i<500&&year(s)<2000;i++) tick(s,step/secondsPerDay,false)
+    reload()
+    const first=supplierYear(s,s.purchase)
+    s.available[0]=120
+    if(!orderMaterials(s,12,0)) throw Error('January order missing')
+    for(let i=0;i<5000&&s.lastReceipt===0;i++) tick(s,step/secondsPerDay,false)
+    reload()
+    const leaving=s.unloadYear,next=supplierYear(s,s.purchaseQueue[0])
+    delete s.unloadYear
+    reload()
+    ;[first,leaving,next,motorYear(s)]
+  `)
+  assert.deepEqual([...values],[1990,1990,2000,2000])
+})
+
 test('a truck in traffic keeps its load, geometry and clock until the next departure',()=>{
   const values=model(workshop+`
     advance(1996)

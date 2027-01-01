@@ -439,7 +439,7 @@ function flatbed() {
   },2)
 }
 
-// The deed and the first shipment use the same truck and contact shadow.
+// Carriers for finished vehicles and oversized machinery.
 function deliveryTruck(x,y,period) {
   shade(x-.9,y-1.5,1.7,3.8)
   at(x,y,0,()=>{
@@ -448,29 +448,44 @@ function deliveryTruck(x,y,period) {
   })
 }
 
+// Supplier lorries use the fleet's medium drop-side model, facing the receiving road.
+function supplierMotor(year) {return {year,size:1}}
+function supplierTruck(x,y,vintage) {
+  shade(x-.9,y-1.9,1.8,3.8)
+  freightTruck(x,y,290,vintage,{n:0},supplierMotor(vintage))
+}
+
 // Unload by hoist. The suspended load arrives at the stockpile when its stock entry is booked.
 function receiving(s,enqueue,depthAt) {
   if(roadVehicleAside(s,'receipt')) return
   const pose=receivingPosition(s)
   if(!pose) return
   const order=s.purchase
+  const vintage=order?supplierYear(s,order):s.unloadYear??motorYear(s)
   const {x,y,dock,left,east}=pose
   if(inDistrictView(x,y,200)) enqueue(depthAt(x,y),()=>{
-    deliveryTruck(x,y,year(s))
+    supplierTruck(x,y,vintage)
     if(order) hitBox('market',x,y,-1.2,192,166,'Wareneingang',deliveryCargo(order))
   })
   if(!order) return
   const progress=atWork(employee(s,8),'receive')?Math.min(1,Math.max(0,1-left/1.48)):0
-  const f=progress*progress*(3-2*progress)
+
+  // Lift vertically until the load clears the near side and cab.
+  const travel=Math.max(0,(progress-.32)/.68)
+  const f=travel*travel*(3-2*travel)
   const lift=Math.sin(progress*Math.PI)
 
   // After a move the hoist hands off beside the lorry. The receiver carries the load to the new bays.
-  const vintage=year(s)<1980,bedX=x-(vintage?.44:.11),bedY=y-.94
+  const model=supplierMotor(vintage)
+  const platform=shippingDeck(model)
+  const {frame,deck,scale,rail}=platform
+  const bedY=y+((deck[2]+deck[4])/2-frame.center)*scale/dx
   const area=stockArea(s)
   const [targetX,targetY]=dock?[x+1.2,y-1.9]:area.drop?[x+(east?-1:1),y+.5]:stockPallet(area,0)
-  const a=bedX+(targetX-bedX)*f
+  const a=x+(targetX-x)*f
   const b=bedY+(targetY-bedY)*f
-  const z=.1+(vintage?1.76:1.51)*(1-f)+.97*lift
+  const bedHeight=truckDeckHeight(model)-platform.sill/unit
+  const z=bedHeight+(.1-bedHeight)*f+1.2*lift
   enqueue(depthAt(x,y)+.48,()=>{
     const [u,v]=iso(a,b,z)
     if(lift>.01) {
@@ -480,10 +495,19 @@ function receiving(s,enqueue,depthAt) {
       dot(u,v-66,4,gold[1])
     }
     local(u,v,()=>{
+      if(!f) {
+        const transform=ctx.getTransform()
+        ctx.translate(...iso(x-a,y-b,-z))
+        ctx.scale(-1,1)
+        alignTruckDeck(model,platform)
+        clipBed(rail)
+        ctx.setTransform(transform)
+      }
       if(!order.qty&&order.parts) return partBundle(order.parts[0].type,order.parts[0].qty)
       const count=Math.min(4,Math.ceil(order.qty/24))
-      for(let i=0;i<count;i++) at((i%2-.5)*.64,(Math.floor(i/2)-.5)*.64,0,()=>{
-        ctx.scale(.84,.84)
+      const columns=count>2?2:1,rows=Math.ceil(count/columns)
+      for(let i=0;i<count;i++) at((i%columns-(columns-1)/2)*.56,(Math.floor(i/columns)-(rows-1)/2)*.7,0,()=>{
+        ctx.scale(.74,.74)
         materialLot(order.product)
       })
     })

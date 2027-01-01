@@ -120,7 +120,7 @@ function layoutPreview(canvas,s,layout) {
     }
     receivingApron(s,true)
     const [x,y]=receivingBay(null,s)
-    if(!east) deliveryTruck(x,y,year(s))
+    if(!east) supplierTruck(x,y,motorYear(s))
     for(let x=0;x<13;x++) for(let y=back;y<10;y++) {
       tile(x,y,0,1,1,(x+y)%2?'#f8e9ca':'#f1dfbf','#b6a384',1.8)
     }
@@ -135,7 +135,7 @@ function layoutPreview(canvas,s,layout) {
       else if(o.type) industryStation(o)
       else drawPress(o,0,false,s.product)
     }
-    if(east) deliveryTruck(x,y,year(s))
+    if(east) supplierTruck(x,y,motorYear(s))
     if(corner) freightTruck(...shippingBay(s).slice(0,2),285,year(s),{id:s.product,n:0})
   } finally {
     ctx=prior

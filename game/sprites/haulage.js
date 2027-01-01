@@ -53,7 +53,7 @@ const truckSeries={
      rear:{crop:[69,334,265,273],lamps:[25,-6,54,-22],axles:[[96,491],[172,564]],radius:35,rail:[128,438,234,517,323,477]},
      side:{crop:[47,639,296,225],rail:[190,743,331]},tail:{crop:[93,901,195,328],bed:[1008,1112]}},
     {front:{crop:[424,23,320,284],lamps:[28,-6,79,-35],axles:[[478,183],[594,262]],radius:39,
-      nose:[615,.25],deck:[436,76,534,35,553,159],rail:[428,74,548,159,559,153,568,105,601,86]},
+      nose:[615,.25],deck:[436,76,534,35,553,159],rail:[428,69,548,154,555,153,560,112,570,91,590,79,618,68,648,49]},
      rear:{crop:[403,319,336,304],lamps:[33,3,75,-22],axles:[[456,514],[570,577]],radius:40,rail:[486,433,613,521,723,478]},
      side:{crop:[379,633,362,227],rail:[534,730,731]},tail:{crop:[442,890,220,339],bed:[995,1105]}},
     {front:{crop:[809,20,412,299],lamps:[40,8,84,-16],axles:[[856,167],[905,197],[1044,275]],radius:38,
@@ -68,7 +68,7 @@ const truckSeries={
      rear:{crop:[48,345,297,288],lamps:[24,3,53,-12],axles:[[103,522],[179,591]],radius:35,rail:[128,459,245,524,331,487]},
      side:{crop:[29,675,324,234],rail:[191,780,334]},tail:{crop:[105,937,184,291],bed:[1026,1110]}},
     {front:{crop:[394,34,340,280],lamps:[38,2,75,-20],axles:[[451,201],[573,268]],radius:40,
-      nose:[605,.28],deck:[411,81,510,45,539,156],rail:[403,78,536,160,543,154,551,109,593,90]},
+      nose:[605,.28],deck:[411,81,510,45,539,156],rail:[403,78,536,160,543,154,549,117,564,103,590,86,612,77,633,58]},
      rear:{crop:[405,330,347,316],lamps:[30,4,76,-20],axles:[[455,533],[572,598]],radius:41,rail:[483,455,630,535,737,490]},
      side:{crop:[386,670,363,238],rail:[532,782,737]},tail:{crop:[465,930,220,299],bed:[1017,1109]}},
     {front:{crop:[786,28,423,300],lamps:[38,6,83,-19],axles:[[838,189],[888,218],[1010,282]],radius:40,
@@ -85,7 +85,7 @@ const truckSeries={
      rear:{crop:[48,338,285,291],lamps:[20,-1,52,-21],axles:[[100,515],[154,586]],radius:34,rail:[117,461,223,532,320,498]},
      side:{crop:[31,669,297,227],rail:[179,772,309]},tail:{crop:[82,921,197,304],bed:[1016,1092]}},
     {front:{crop:[372,25,365,295],lamps:[41,1,76,-21],axles:[[431,202],[563,275]],radius:40,
-      nose:[609,.26],deck:[383,75,495,36,508,152],rail:[375,70,508,157,516,148,530,93,564,77]},
+      nose:[609,.26],deck:[383,75,495,36,508,152],rail:[375,70,508,157,515,148,525,100,542,85,564,72,610,60,633,51]},
      rear:{crop:[376,325,359,313],lamps:[32,1,76,-26],axles:[[426,518],[536,590]],radius:40,rail:[463,443,602,533,718,495]},
      side:{crop:[354,669,387,222],rail:[523,769,724]},tail:{crop:[432,912,244,314],bed:[1003,1090]}},
     {front:{crop:[768,19,472,310],lamps:[46,27,85,3],mask:[740,0,1248,0,1248,331,990,331,990,318,740,318],
@@ -102,7 +102,7 @@ const truckSeries={
      rear:{crop:[58,342,276,276],lamps:[24.5,-3,56.5,-22.5],axles:[[103,533],[188,578]],radius:36,rail:[146,458,232,506,320,480]},
      side:{crop:[31,667,299,218],rail:[197,768,317]},tail:{crop:[80,936,195,292],bed:[1043,1107]}},
     {front:{crop:[385,59,349,251],lamps:[39,0,82,-24],axles:[[439,196],[588,270]],radius:37,
-      nose:[618,.26],deck:[401,103,488,73,520,166],rail:[393,97,521,168,533,125,547,90,581,72]},
+      nose:[618,.26],deck:[401,103,488,73,520,166],rail:[393,97,521,168,527,135,535,103,548,85,583,67,630,58]},
      rear:{crop:[390,342,339,276],lamps:[37,11,79,-15],axles:[[445,520],[572,578]],radius:35,rail:[478,457,615,515,714,484]},
      side:{crop:[358,673,374,213],rail:[523,769,716]},tail:{crop:[424,929,233,299],bed:[1022,1107]}},
     {front:{crop:[770,7,445,303],lamps:[44,20,91,-6],mask:[740,0,1248,0,1248,312,988,312,988,294,740,294],
@@ -120,7 +120,7 @@ const truckSeries={
      rear:{crop:[43,369,277,267],lamps:[18,1,56,-21],axles:[[86,548],[153,599]],radius:33,rail:[136,496,213,548,307,513]},
      side:{crop:[25,697,288,203],rail:[192,794,298]},tail:{crop:[93,949,183,281],bed:[1058,1132]}},
     {front:{crop:[370,42,352,289],lamps:[39,1,81,-23],axles:[[424,208],[558,292]],radius:37,
-      nose:[601,.31],deck:[386,103,481,57,502,182],rail:[380,97,507,185,518,164,534,122,579,98]},
+      nose:[601,.31],deck:[386,103,481,57,502,182],rail:[380,97,507,185,515,164,521,137,546,118,573,104,603,94,630,75]},
      rear:{crop:[357,341,375,313],lamps:[34,14,76,-12],axles:[[414,532],[548,613]],radius:37,rail:[455,478,601,562,714,516]},
      side:{crop:[343,698,392,202],rail:[504,789,716]},tail:{crop:[435,939,219,294],bed:[1033,1132]}},
     {front:{crop:[764,36,449,303],lamps:[46,15,87,-8],mask:[740,0,1248,0,1248,341,982,341,982,316,740,316],
@@ -138,7 +138,7 @@ const truckSeries={
      rear:{crop:[62,344,266,262],lamps:[24,-6,56,-27],axles:[[100,524],[163,567]],radius:34,rail:[144,458,226,507,314,478]},
      side:{crop:[31,684,304,200],rail:[202,773,313]},tail:{crop:[95,929,205,301],bed:[1035,1109]}},
     {front:{crop:[419,43,337,260],lamps:[28,2,72,-23],axles:[[470,193],[588,265]],radius:36,
-      nose:[623,.26],deck:[435,92,522,55,550,169],rail:[427,87,549,164,558,155,569,107,608,88]},
+      nose:[623,.26],deck:[435,92,522,55,550,169],rail:[427,87,549,164,558,155,564,113,578,97,597,85,625,76,650,57]},
      rear:{crop:[399,319,373,304],lamps:[39,4,76,-18],axles:[[471,514],[588,584]],radius:37,rail:[499,447,644,527,755,489]},
      side:{crop:[390,664,376,214],rail:[542,766,744]},tail:{crop:[473,904,225,326],bed:[1021,1107]}},
     {front:{crop:[819,22,422,296],lamps:[44,-3,81,-17],mask:[740,0,1248,0,1248,321,1023,321,1023,302,740,302],
@@ -156,7 +156,7 @@ const truckSeries={
      rear:{crop:[54,341,274,281],lamps:[24,-4,55,-20],axles:[[84,517],[165,580]],radius:34,rail:[119,455,223,527,310,490]},
      side:{crop:[17,657,320,212],rail:[190,756,317]},tail:{crop:[93,898,209,326],bed:[1003,1106]}},
     {front:{crop:[397,39,343,279],lamps:[49,17,79,-3],axles:[[443,184],[594,275]],radius:38,
-      nose:[649,.25],deck:[416,93,509,52,530,169],rail:[406,86,533,168,542,156,552,115,606,102]},
+      nose:[649,.25],deck:[416,93,509,52,530,169],rail:[406,86,533,168,542,156,549,125,566,110,596,95,626,86,651,93]},
      rear:{crop:[380,326,360,296],lamps:[35,7,74,-15],axles:[[423,490],[560,580]],radius:37,rail:[482,448,610,530,722,484]},
      side:{crop:[364,657,382,207],rail:[547,757,724]},tail:{crop:[459,899,243,325],bed:[1003,1104]}},
     {front:{crop:[799,29,400,300],lamps:[64,27,88,14],axles:[[838,164],[881,194],[1030,279]],radius:36,
@@ -208,7 +208,7 @@ function prepareTruckSeries(year,{pickup,fleet}) {
     frame.body={axles,radius:frame.radius,rise:frame.rise,width:1,cross,
       profile:[x,rail[1],end,rail[1]+along*(end-x)]}
     if(deck) {
-      // The cab masks the front row of cases along the same projected surface.
+      // Follow the cab up to the roof so a rising load emerges behind its full silhouette.
       for(let i=4;i<rail.length;i+=2) {
         const depth=Math.min(c-p,(rail[1]+along*(rail[i]-x)-rail[i+1])/(along+cross))
         rail[i+1]+=depth*(cross-frame.cross)
@@ -337,7 +337,7 @@ function openFleetAtlas(model) {
 const shippingDecks=[
   [
     {art:'kleinlaster',frame:fleetSheets[0].front,span:174,deck:[65,141,203,70,202,234],rail:[53,132,195,234,222,230,240,154,281,140]},
-    {art:'werklaster',frame:fleetSheets[1].front,span:204,deck:[88,139,255,52,331,281],rail:[75,123,342,274,350,240,360,196,429,172]},
+    {art:'werklaster',frame:fleetSheets[1].front,span:204,deck:[88,139,255,52,331,281],rail:[75,123,342,274,351,236,361,197,397,173,463,147,498,145]},
     {frame:oldHaulage.heavy.front,span:215,deck:[489,98,619,43,683,217]}
   ],
   [
@@ -358,9 +358,12 @@ for(const {rear} of cabOverSheets) levelBed(rear)
 
 function shippingDeck(model) {
   const series=truckSeries[model.year]
-  if(!series) return shippingDecks[Number(model.year>=1990)][model.size]
-  const frame=model.size?series.fleet[model.size].front:series.pickup
-  return {frame,deck:frame.deck,span:[158,177,200][model.size]}
+  const view=series&&(model.size?series.fleet[model.size].front:series.pickup)
+  const {art,frame,deck,span,rail=frame.rail}=view?
+    {frame:view,deck:view.deck,span:[158,177,200][model.size]}:shippingDecks[Number(model.year>=1990)][model.size]
+  const scale=span/(frame.crop?.[2]||fleetSheets[model.size].width)
+  const gate=[13,16,16][model.size]
+  return {art,frame,deck,span,scale,rail,gate,sill:gate*.7}
 }
 
 // The hook and the centre line of the illustrated flatbed use the same height above the road.
@@ -402,27 +405,32 @@ function dropSide(model,rail,scale,height,body) {
   return [x,y+h,a,b+h,...rail.slice(4)]
 }
 
+// The receiving hoist and the shipping manifest use the same projected deck and foreground contour.
+function alignTruckDeck(model,{frame,deck,scale}) {
+  const [x,y,a,b]=deck
+  alignVehicle(frame,scale,-truckDeckHeight(model),[(x+a)/2,(y+b)/2])
+}
+
 function openTruck(model,load,sideDown) {
-  const {art,frame,deck,span,rail=frame.rail}=shippingDeck(model)
+  const platform=shippingDeck(model)
+  const {art,frame,deck,scale,rail,gate}=platform
   const img=frame.art?assets[frame.art]:art?assets[art]:model.size===2?openFleetAtlas(model):assets.frontlenker
   if(!img.naturalWidth) return
   const sheet=fleetSheets[model.size]
-  const scale=span/(frame.crop?.[2]||sheet.width)
   const [x,y,a,b,c,d]=deck
-  alignVehicle(frame,scale,-truckDeckHeight(model),[(x+a)/2,(y+b)/2])
+  alignTruckDeck(model,platform)
   function body() {
     if(!art) return truckPainting(img,frame)
     const w=img.naturalWidth,h=img.naturalHeight
     ctx.drawImage(img,0,h/2,w/2,h/2,0,0,sheet.width,sheet.height)
   }
   body()
-  const gate=[13,16,16][model.size]
   const edge=sideDown&&assets.bordwaende.naturalWidth?dropSide(model,rail,scale,gate,body):rail
   if(!load.n) return
   clipBed(edge)
 
   // Fit the manifest to the open planks, with the back row drawn first.
-  const point=(u,v,h)=>[x+(a-x)*u+(c-x)*v,y+(b-y)*u+(d-y)*v+gate*.7/scale-h]
+  const point=(u,v,h)=>[x+(a-x)*u+(c-x)*v,y+(b-y)*u+(d-y)*v+platform.sill/scale-h]
   const height=26/scale
   const cases=truckCases(load).map((id,i)=>({id,u:(2-i%3)/3,v:Math.floor(i/3)/3}))
   cases.sort((a,b)=>point(a.u,a.v,0)[1]-point(b.u,b.v,0)[1])

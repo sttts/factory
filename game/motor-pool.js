@@ -55,8 +55,9 @@ function buyMotor(s,token) {
 }
 
 function validateMotors(s,fail) {
-  const valid=m=>m&&Number.isInteger(m.year)&&m.year>=1950&&m.year%10===0&&m.year<=motorYear(s)&&
-    Number.isInteger(m.size)&&m.size>=0&&m.size<=2
+  const validYear=y=>Number.isInteger(y)&&y>=1950&&y%10===0&&y<=motorYear(s)
+  const valid=m=>m&&validYear(m.year)&&Number.isInteger(m.size)&&m.size>=0&&m.size<=2
+  if(s.unloadYear!==undefined&&!validYear(s.unloadYear)) fail()
   if(!Array.isArray(s.network?.trips)) fail()
   if(s.motorPool!==undefined&&(!s.motorPool||typeof s.motorPool!=='object'||Array.isArray(s.motorPool)||
     Object.entries(s.motorPool).some(([k,m])=>!Object.hasOwn(motorTypes,k)||!valid(m)))) fail()

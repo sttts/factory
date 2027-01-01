@@ -310,6 +310,15 @@ function deliveryDays(vendor,dock) {
   return (vendor==null?4:[9,6,3][vendor])-(dock!=null?1:0)
 }
 
+// Older delivery slips only recorded the arrival date.
+function supplierDeparture(p) {
+  return p.ordered??Math.max(0,p.arrives-deliveryDays(p.vendor,p.dock))
+}
+
+function supplierYear(s,p) {
+  return p?.arrives!=null?motorYear({month:Math.floor(supplierDeparture(p)/MONTH)}):motorYear(s)
+}
+
 const receivingApproach=5.5,receivingDeparture=4,receivingDockPause=1.6
 
 // The head is the only truck allowed to approach the factory. All booked loads reserve stock.
@@ -552,6 +561,7 @@ function handleMarket(s) {
     }
     if(p.qty) s.reorderProduct=p.product
     s.unloadAt=p.dock
+    s.unloadYear=supplierYear(s,p)
     s.purchase=null
     const quote=p.alternative
     if(quote&&quote.until>=s.time&&Number.isSafeInteger(quote.cost)&&quote.cost>p.cost&&vendors[quote.vendor]) {

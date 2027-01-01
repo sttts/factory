@@ -552,8 +552,7 @@ function supplierLoads(s,amount) {
     const incoming=amount(p)
     if(!incoming) return []
     const nominal=deliveryDays(p.vendor,p.dock)
-    const start=p.ordered??Math.max(0,p.arrives-nominal)
-    const timing=dealTiming(s,p.arrives,start)
+    const timing=dealTiming(s,p.arrives,supplierDeparture(p))
 
     // Queued trucks wait before the approach. At the bay the remaining clock is already a stop.
     const onRoute=p===s.purchase&&(timing.left>receivingApproach||receivingPosition(s))
