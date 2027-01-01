@@ -885,11 +885,13 @@ function rollerFrame(era,layer) {
   }
 }
 
-// A purely visual return stroke must never reserve the next load or hold the departing truck.
+// The pallet clears the tailgate before the trolley starts crossing the bed.
+const rollerClear=.62
 const craneReturn=new WeakMap()
 function rollerGantry(s,o,layer) {
   const era=machineEra(o)
-  cached('rollers:'+era+layer,-132,-184,275,305,()=>rollerFrame(era,layer),2)
+  const frame=side=>cached('rollers:'+era+side,-132,-184,275,305,()=>rollerFrame(era,side),2)
+  if(layer!=='front') frame('rear')
   if(layer==='rear') return
 
   // Return empty, grip at the existing ownership boundary, lift clear, then lower behind the cab.
@@ -897,29 +899,35 @@ function rollerGantry(s,o,layer) {
   const p=active?s.lift.progress:0
   const ease=(a,b,t=p)=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,(t-a)/(b-a))))
   const model=loadingTruck(s),platform=shippingDeck(model)
-  const {deck,scale}=platform
-  const start=palletStand.y-trolleyStand[1]
+  const {deck,scale,rail}=platform
+  const start=palletStand.y-trolleyStand[1],tail=rearStop-trolleyStand[1]
   const length=(deck[4]-deck[0])*scale/dx
   const used=active?loadingList(s).n/truckLimit(s):0
-  const end=rearStop-trolleyStand[1]+length*(5-2*Math.min(2,Math.floor(used*3)))/6
+  const end=tail+length*(5-2*Math.min(2,Math.floor(used*3)))/6
+
+  // The return stroke must never reserve another load or hold the departing truck.
   if(active&&p>=.87) craneReturn.set(o,{end,at:motionTime(s)+(1-p)*directSeconds})
   const last=craneReturn.get(o)
   const elapsed=last?motionTime(s)-last.at:1
   const rest=1.85
   const from=last?last.end+(rest-last.end)*ease(.18,.55,elapsed):rest
-  const y=start+(from-start)*(1-ease(0,.35))+(end-start)*ease(.62,.87)
+  const y=start+(from-start)*(1-ease(0,.35))+(end-start)*ease(rollerClear,.87)
   const n=active&&onHook(s)?loadingUnits(s):0
   const height=truckDeckHeight(model)+.08
   const drop=p>=.87?ease(.87,1):1-ease(0,.18,elapsed)
-  const z=1.42-(1.42-height)*drop-(1.42-.34)*(ease(.35,.5)-ease(.5,.62))
+  const z=1.42-(1.42-height)*drop-(1.42-.34)*(ease(.35,.5)-ease(.5,rollerClear))
   const x=1.5
   ctx.save()
-  if(drop>0) {
+
+  // The suspended load passes behind the cab before it starts descending.
+  if(y>=tail&&(active||elapsed<.55)) {
     const before=ctx.getTransform()
-    ctx.translate(...iso(x,rearStop-trolleyStand[1]))
+    ctx.translate(...iso(x,tail))
     ctx.scale(-1,1)
     alignShippingDeck(model,platform,true)
-    clipBed(platform.rail)
+
+    // Let the hook straddle the tailgate while entering the bed from the rollers.
+    clipBed([rail[0]-dx/scale,rail[1],...rail])
     ctx.setTransform(before)
   }
   if(n) {
@@ -947,6 +955,9 @@ function rollerGantry(s,o,layer) {
     dot(...wheel,2,steel[1],ink,.7)
   }
   dot(...iso(x+.23,y+.14,2.52),2.4,n?'#66ffa7':gold[1],ink,.9)
+
+  // The moving trolley, cables and grab all run behind the visible face of the beam.
+  frame('front')
 }
 function portalCrane(s,era,o,layer) {
   const color=[gold,brick,gold,enamelMint][era]

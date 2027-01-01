@@ -815,7 +815,10 @@ function drawYard(s,enqueue,sky,fire,tasting) {
       shade(pose.x,pose.y,o.w,o.d)
       drawGantry(s,pose,'rear')
     })
-    const depth=rollerCrane(o)?depthAt(palletStand.x,rearStop+rearLength/2)+.02:depthAt(x+(split?.86:0),y)
+
+    // At pickup the closed tailgate still hides the load. Once clear, it travels above the bed.
+    const overBed=rollerCrane(o)&&(!s.lift.hoist||s.lift.progress>=rollerClear)
+    const depth=overBed?depthAt(palletStand.x,rearStop+rearLength/2)+.02:depthAt(x+(split?.86:0),y)
     enqueue(depth,()=>{
       ctx.save()
       if(o.type!=='tree'&&obscuresFocus(x,y,dx*(o.w+o.d)/2,planHeight(o,s)*unit)) ctx.globalAlpha*=.3

@@ -433,6 +433,25 @@ def check_motor_art(page):
                 gate(undefined,false,0)
             }
 
+            // Watch the painted roof and the side of the beam as the first load crosses the cab.
+            const portal=craneSite()
+            const crane={...state,objects:state.objects.concat(portal),motorPool:{truck:{size:2,year:1970}}}
+            function suspended(progress) {
+                crane.lift={...state.lift,load:6,progress,targetDock:portal.x,hoist:'direct'}
+                ctx.setTransform(2,0,0,2,310,320)
+                ctx.clearRect(-180,-190,360,540)
+                rollerGantry(crane,portal,'rear')
+                outgoingVehicle(crane,1.5,rearStop-portal.y+rearLength/2,{id:0,n:0},false)
+                rollerGantry(crane,portal,'front')
+                const sample=(x,y)=>ctx.getImageData(x,y,12,8).data
+                return [sample(122,414),sample(164,275),sample(166,366)]
+            }
+            const parked=suspended(.42),crossing=suspended(.86)
+            const changed=k=>parked[k].some((v,i)=>Math.abs(v-crossing[k][i])>15)
+            if(!changed(2)) throw Error('Missing suspended load')
+            if(changed(0)) throw Error('Pallet obscured cab')
+            if(changed(1)) throw Error('Trolley obscured beam')
+
             // Both receiving lanes reverse on the same axis. Compare the visible cab and side with the empty return.
             for(const vintage of years) for(const eastGate of [false,true]) {
                 const month=releaseMonth(vintage,11),time=month*MONTH+10
