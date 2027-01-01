@@ -227,6 +227,13 @@ function machineFlow(s,target,overview=false) {
   return {nodes,links,queues}
 }
 
+// Every rectangle beside an obstruction is a possible place to frame the map.
+function roomsOutside(room,{left,right,top,bottom}) {
+  if(left>=right||top>=bottom||left>=room.right||right<=room.left||top>=room.bottom||bottom<=room.top) return [room]
+  return [{...room,right:left},{...room,left:right},{...room,bottom:top},{...room,top:bottom}]
+    .filter(r=>r.left<r.right&&r.top<r.bottom)
+}
+
 // Frame the chain once, leaving the player free to pan and zoom afterwards.
 function flowRoom(win) {
   const {width,height}=camera
@@ -253,47 +260,34 @@ function flowRoom(win) {
   const note=win.id==='win-constraints'&&win.querySelector('.meter-note:not([hidden])')
   if(note?.offsetHeight) {
     const box=note.getBoundingClientRect(),origin=world.getBoundingClientRect()
-    const [left,right,top,bottom]=[box.left-6,box.right+6,box.top-origin.top-6,box.bottom-origin.top+6]
-    if(left<room.right&&right>room.left&&top<room.bottom&&bottom>room.top) {
-      const area=r=>Math.max(0,r.right-r.left-36)*Math.max(0,r.bottom-r.top-36)
-      const spaces=[{...room,right:left},{...room,left:right},{...room,bottom:top},{...room,top:bottom}]
-      const best=spaces.reduce((a,b)=>area(b)>area(a)?b:a)
-      if(area(best)) return best
-    }
+    const area=r=>Math.max(0,r.right-r.left-36)*Math.max(0,r.bottom-r.top-36)
+    const spaces=roomsOutside(room,{left:box.left-6,right:box.right+6,top:box.top-origin.top-6,bottom:box.bottom-origin.top+6})
+    const best=spaces.sort((a,b)=>area(b)-area(a))[0]
+    if(best&&area(best)) return best
   }
   return room
 }
 
 function locationRoom(win,w=0) {
-  const room=flowRoom(win)
-
-  // Two neighbouring sheets can leave the driver hidden behind the second one.
+  // Use the exposed space around each sheet, including beneath just one sheet in landscape.
   if(win.dataset.kind==='cart'||personnelMapSerial(win)!=null) {
-    const sheets=[...panels.children].filter(other=>!other.classList.contains('stowed'))
-    const left=Math.min(...sheets.map(w=>w.offsetLeft))-8
-    const right=Math.max(...sheets.map(w=>w.offsetLeft+w.offsetWidth))+8
-    if(Math.max(left,camera.width-right)>135) {
-      room.top=deskTop()
-      room.bottom=camera.height
-      if(camera.width-right>=left) {
-        room.left=right
-        room.right=camera.width-8
-      } else {
-        room.left=8
-        room.right=left
-      }
-    } else {
-      room.left=8
-      room.right=camera.width-8
-      const top=Math.min(...sheets.map(w=>w.offsetTop))-6
-      const bottom=Math.max(...sheets.map(w=>w.offsetTop+w.offsetHeight))+6
-      const header=$('header').getBoundingClientRect().bottom-world.getBoundingClientRect().top
-      room.top=top>camera.height-bottom?Math.max(deskTop(),header):bottom
-      room.bottom=top>camera.height-bottom?top:camera.height
+    const map=world.getBoundingClientRect()
+    const screen={left:8,right:map.width-8,top:Math.max(8,$('header').getBoundingClientRect().bottom-map.top),
+      bottom:Math.min(map.height-8,$('body > footer').getBoundingClientRect().top-map.top)}
+    const covers=[...panels.querySelectorAll(':scope > .window:not(.stowed)'),$('#tools'),$('.zoom'),notificationShelf]
+    let rooms=[screen]
+    for(const cover of covers) {
+      const box=cover.getBoundingClientRect()
+      if(!box.width||!box.height) continue
+      rooms=rooms.flatMap(room=>roomsOutside(room,{left:box.left-map.left-6,right:box.right-map.left+6,
+        top:box.top-map.top-6,bottom:box.bottom-map.top+6}))
     }
-    return room
+    const size=r=>Math.min(r.right-r.left,r.bottom-r.top)
+    const best=rooms.reduce((a,b)=>a&&size(a)>=size(b)?a:b,null)
+    return best||screen
   }
 
+  const room=flowRoom(win)
   if(camera.width>760) {
     room.top=deskTop()
     room.bottom=camera.height

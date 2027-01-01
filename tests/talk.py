@@ -329,15 +329,20 @@ def check_floor_talk(page, touch):
     assert js("render(state);flowFrame?.personnel?.id==='win-workerTalk' && flowFrame.target.serial===0")
     if touch:
         viewport = page.viewport_size
-        page.set_viewport_size({'width': 568, 'height': 320})
-        page.wait_for_function('camera.width===innerWidth')
-        assert js("""()=>{
-            arrangeDesk();render(state)
-            return ['#win-workerTalk','#win-staffScope'].every(id=>{
-                const title=document.querySelector(id+' .title > span'),box=title.getBoundingClientRect()
-                return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('.window')===title.closest('.window')
-            })
-        }""")
+        for width, height in [(568, 320), (844, 390)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            page.wait_for_function('camera.width===innerWidth')
+            assert js("""()=>{
+                arrangeDesk();render(state)
+                const h=hits.findLast(hit=>hit.id==='worker:0'&&!hit.flow&&hit.robot==null)
+                const [u,v]=h?[h.u+h.w/2,h.v+h.h/2]:iso(...staffPoint(state,flowFrame.target))
+                const map=world.getBoundingClientRect()
+                if(document.elementFromPoint(map.left+camera.x+u*camera.scale,map.top+camera.y+v*camera.scale)!==world) return false
+                return ['#win-workerTalk','#win-staffScope'].every(id=>{
+                    const title=document.querySelector(id+' .title > span'),box=title.getBoundingClientRect()
+                    return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('.window')===title.closest('.window')
+                })
+            }"""), (width, height)
         page.set_viewport_size(viewport)
         page.wait_for_function('camera.width===innerWidth')
     activate(assignment.locator('.title > span'))
