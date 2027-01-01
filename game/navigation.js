@@ -523,7 +523,13 @@ function cartTraffic(s,m,plan) {
   t.station=new Set()
   for(const w of m.roster||[]) {
     const a=w.agent
-    if(a) (atStation(a)?t.station:t.crossing).add(cell(a.x+a.dx,a.y+a.dy))
+    if(!a) continue
+    const here=cell(a.x,a.y)
+    if(atStation(a)) t.station.add(here)
+    else {
+      t.crossing.add(here)
+      if(a.dx||a.dy) t.crossing.add(cell(a.x+a.dx,a.y+a.dy))
+    }
   }
   const predict=plan&&cartStage(s).count>=12
   if(plan) {

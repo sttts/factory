@@ -228,12 +228,14 @@ test('an empty cart can reverse through a staffed handover but never into a pede
     const result=[retreat()]
     m.roster.push({agent:{...operator,y:3,dy:-1}})
     result.push(retreat())
+    m.roster[1].agent={...operator,dy:1,frac:.15,targetY:3}
+    result.push(retreat())
     m.roster.pop()
     m.handlers.push({operatorId:3,agent:{...operator,cargo:'trolley'}})
     result.push(retreat())
     result
   `)
-  assert.deepEqual([...results],['0,1','-','-'])
+  assert.deepEqual([...results],['0,1','-','-','-'])
 })
 
 test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{
