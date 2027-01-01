@@ -1147,10 +1147,12 @@ function tributePanel(s,gift) {
 
 // Selling the machine is a separate decision from selling its current output.
 function saleReview(s,o) {
+  const drain=o.type==='buffer'&&rackLoad(s,o,true)
   return '<section class="sale-review"><strong>'+buildables[o.type][0]+' wirklich verkaufen?</strong>'+
-    paragraph(departments[o.type]?'Die Maschine verlässt das Werk. Fertige Teile bleiben im Lager.':'Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+
+    paragraph(drain?'Das Regal wird zuerst geräumt. Danach erhältst du den dann gültigen Verkaufswert.':
+      departments[o.type]?'Die Maschine verlässt das Werk. Fertige Teile bleiben im Lager.':'Der Verkauf entfernt die Funktion für alle folgenden Aufträge.')+
     (o.lineId?paragraph('Die Produktionslinie wird getrennt.'):'')+
-    group(button('Abbrechen','cancelSale'),button('Jetzt verkaufen · '+mark(valueOf(s,o)),'sell'))+'</section>'
+    group(button('Abbrechen','cancelSale'),button(tr(drain?'Räumen und verkaufen':'Jetzt verkaufen')+' · '+mark(valueOf(s,o)),'sell'))+'</section>'
 }
 
 function finishMachinePanel(s,o) {
@@ -1178,8 +1180,8 @@ function objectPanel(s,o,d) {
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+
     (o.type==='seat'?link('Werkskantine','canteen'):'')+
     lineInfo(s,o)+equipmentDetails(s,o)+(d||o.type==='buffer'?'':machineUpgrades(s,o))+(d?.part?machineLinks(o.type):'')+
-    '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel||!!o.fitting):'',
-      button(sale+' · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||o.type==='buffer'&&rackLoad(s,o)>0))
+    '<hr>'+group(movable(o)?button('Versetzen','relocate',!!s.remodel||!!o.fitting||!!o.drain):'',
+      button(sale+' · '+mark(valueOf(s,o)),'reviewSale',!!o.fitting||!!o.drain))
 }
 
 function panelText(id,s,win) {
@@ -1618,6 +1620,7 @@ function refreshPanel(win) {
   }
 }
 function refreshPanelContent(win) {
+  if(win.objectTarget?.drain?.target==='sell'&&win.owner===state&&!state.objects.includes(win.objectTarget)) return win.remove()
   const route=win.upgradeGoal===undefined?'':upgradePath(state,win.upgradeGoal)
   if(win.dataset.kind==='object'&&win.owner!==state&&state.objects.includes(selected)) {
     if(win.pinned) return win.remove()

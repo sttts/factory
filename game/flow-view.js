@@ -454,11 +454,12 @@ function rackHistory(s,rack) {
 }
 function bufferChoices(s,rack) {
   const {queue,assigned}=queueMap(s).links.get(rack)
-  const port=rackPort(rack,queue),locked=!!rackLoad(s,rack,true)
+  const port=rackPort(rack,queue),load=rackLoad(s,rack,true),drain=rack.drain
   const picks=rackOptions(s,rack,port),keys=selectedRackKeys(s,rack,port,picks)
   const good=rack.good||assigned[0]?.good,goods=rackGoods(s,good)
+  const other=port==='in'?'out':'in',reachable=rackOptions(s,rack,other).length
   const switcher=['in','out'].map(id=>'<button data-action="rackPort:'+id+'" aria-pressed="'+(id===port)+'"'+
-    (locked||id!==port&&!rackOptions(s,rack,id).length?' disabled':'')+'>'+tr(id==='in'?'Eingang':'Ausgang')+'</button>').join('')
+    (drain||id===other&&!reachable?' disabled':'')+'>'+tr(id==='in'?'Eingang':'Ausgang')+'</button>').join('')
   // Start with the machine. Only a station that handles several goods needs a second choice.
   const stations=new Map()
   for(const p of picks) {
@@ -479,17 +480,20 @@ function bufferChoices(s,rack) {
     if(!good&&ports.length>1) return '<details data-fold="rack-'+key+'"><summary class="rack-choice"><i aria-hidden="true">▸</i>'+icon+
       '<span>'+title+'</span>'+distance+'</summary>'+ports.map((p,i)=>button(items[i],'rackPick:'+p.key)).join('')+'</details>'
     const reason=incompatible?'<small>'+tr(port==='in'?'Benötigt {0}':'Gibt {0} aus').replace('{0}',items.join(' / '))+'</small>':''
-    return '<button class="rack-choice" data-action="rackPick:'+key+'" role="checkbox" aria-checked="'+checked+'"'+(locked&&checked||incompatible?' disabled':'')+'>'+
+    return '<button class="rack-choice" data-action="rackPick:'+key+'" role="checkbox" aria-checked="'+checked+'"'+(drain||load&&checked||incompatible?' disabled':'')+'>'+
       '<i aria-hidden="true">'+(checked?'✓':'')+'</i>'+icon+'<span>'+title+reason+'</span>'+distance+'</button>'
   }).join('')
   const material=goods?'<img src="'+floorStockArt(goods)+'" alt=""><b>'+tr(goods.name)+'</b>':'<b>'+tr('Maschine wählen')+'</b>'
   const stale=keys.some(key=>!picks.some(p=>p.key===key&&(!good||p.q.good===good)))
+  const pending=drain&&tr(drain.target==='sell'?'Verkauf':drain.target==='in'?'Eingang':'Ausgang')
   return '<section class="rack-sheet"><div class="rack-goods">'+material+'</div>'+
     '<div class="rack-ports"><b>'+tr('Anschluss')+'</b>'+switcher+'</div><strong>'+tr(port==='in'?'Versorgt':'Nimmt Ware an von')+'</strong>'+
     '<div class="rack-picks">'+options+'</div>'+
-    (!picks.length?paragraph('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.'):
-    locked?paragraph('Erst leeren lassen, dann umwidmen oder verkaufen.'):'')+
-    (stale&&!locked?button('Anschluss lösen','rackClear'):'')+rackHistory(s,rack)+link(titles.production,'production')+'</section>'
+    (drain?group('<b>'+tr('Wird geräumt')+' · '+load+' / '+rackSize+' → '+pending+'</b>',button('Abbrechen','cancelDrain')):
+    !picks.length||!reachable?paragraph((picks.length?tr(other==='in'?'Eingang':'Ausgang')+' · ':'')+
+      tr('Kein Anschluss. Die Übergabe muss über höchstens vier begehbare Felder erreichbar sein.')):
+    load?paragraph('Vor dem Wechsel oder Verkauf wird das Regal automatisch geräumt.'):'')+
+    (stale&&!load&&!drain?button('Anschluss lösen','rackClear'):'')+rackHistory(s,rack)+link(titles.production,'production')+'</section>'
 }
 
 function flowAdvice(s,id) {

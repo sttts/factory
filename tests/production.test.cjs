@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const model = require('./model.cjs')
 
-test('a rack only protects the connected step and cannot be reassigned or sold while in use', () => {
+test('a rack only protects the connected step and stays in place until cleared', () => {
   const values=model(`
     const s=startShift()
     s.talks=false
@@ -228,13 +228,14 @@ test('a prefabrication input rack receives parts beyond the local stock limit an
     const stored=s.objects.find(o=>o.type==='buffer')
     assignRack(s,stored,output)
     sellBuilding(s,stored)
-    const preserved=[stored.station,s.objects.includes(stored),shopInputStock(s,receiver)]
+    const preserved=[stored.station,s.objects.includes(stored),shopInputStock(s,receiver),stored.drain?.target]
+    cancelRackDrain(s,stored)
     receiver.health=100
     s.revision++
     for(let i=0;i<9000&&!receiver.output;i++) tick(s)
     ;[...arrival,...preserved,receiver.output,s.network.parts.stamp,shopInputStock(s,receiver)]
   `)
-  assert.deepEqual([...results],[28,24,8,36,'in-4',true,24,1,35,23])
+  assert.deepEqual([...results],[28,24,8,36,'in-4',true,24,'sell',1,35,23])
 })
 
 test('the default rack buffers raw material and existing output assignments survive reload',()=>{
@@ -432,4 +433,81 @@ test('upgraded carts fill one shared rack above the assembly buffer and keep the
     ;[...initial,...full,copy.partLoads[0].qty,cartStage(copy).units,!!partBatch(copy,route,'blank',true)]
   `)
   assert.deepEqual([...results],[24,40,0,12,28,40,12,false])
+})
+
+test('a stopped feeder clears its rack before switching ports and can be cancelled after reload',()=>{
+  const results=model(`
+    let s=startShift(null,0,112350)
+    s.purchase=s.job=null
+    s.stock[0]=100
+    let r=installBuilding(s,{...footprint('buffer',3,2,0),connections:[],port:'in'})
+    changeRack(s,r,'in','feed')
+    s.feeder.qty=34
+    changeRack(s,r,'out')
+    const start=[r.port,r.drain?.target,rackLoad(s,r),bufferLimit(s,'feed')]
+    for(let i=0;i<60;i++) tick(s)
+    s=deserialize(serialize(s))
+    r=s.objects[0]
+    const left=rackLoad(s,r)
+    cancelRackDrain(s,r)
+    const cancelled=[left>0&&left<10,r.port,bufferLimit(s,'feed'),s.stock[0]]
+    changeRack(s,r,'out')
+    for(let i=0;i<600;i++) tick(s)
+    ;[...start,...cancelled,r.port,r.connections.length,!!r.drain,s.feeder.qty,s.stock[0]]
+  `)
+  assert.deepEqual([...results],['in','out',10,24,true,'in',36,100,'out',0,false,24,100])
+})
+
+test('selling a shared rack returns both side-line reservations and pays once after reload',()=>{
+  const result=model(sharedLineRack+`
+    s.purchase=s.job=null
+    s.partLoads=[first,second].map(l=>({to:l.id,type:'blank',product:0,qty:22}))
+    const cash=s.money,price=valueOf(s,rack)
+    sellBuilding(s,rack)
+    const initial=[s.money===cash,rackLoad(s,rack),...s.lines.map(l=>bufferLimit(s,'slot-'+l.id+'-blank'))]
+    const copy=deserialize(serialize(s)),r=copy.objects.at(-1)
+    for(let i=0;i<600;i++) tick(copy)
+    sellBuilding(copy,r)
+    ;[...initial,copy.objects.includes(r),copy.money===cash+price,copy.stock[0],...copy.lines.map(l=>inputLoad(copy,l.id,'blank')?.qty)]
+  `)
+  assert.deepEqual([...result],[true,12,16,16,false,true,120,16,16])
+})
+
+test('a loaded delivery keeps its reservation and clears only after handover',()=>{
+  const results=model(`
+    let s=startShift(null,1,112350)
+    s.money=1000
+    const press=s.objects[0]
+    const rack=installBuilding(s,{...footprint('buffer',1,2,0),station:shopInputQueue(press)})
+    s.stock[1]=60
+    s.partLoads=[{to:-cell(press.x,press.y),type:'blank',product:1,qty:24,carrying:24,worker:4}]
+    grantTechnology(s,76)
+    sellBuilding(s,rack)
+    s.time+=1
+    advanceRackDrain(s,rack)
+    const result=[s.objects.includes(rack),s.partLoads[0].carrying,rackLoad(s,rack),rackLoad(s,rack,true)]
+    delete s.partLoads[0].worker
+    delete s.partLoads[0].carrying
+    s.time+=6
+    advanceRackDrain(s,rack)
+    ;[...result,s.objects.includes(rack),s.partLoads[0].qty,s.stock[1]]
+  `)
+  assert.deepEqual([...results],[true,24,0,8,false,16,60])
+})
+
+test('clearing an output rack leaves the same parts available for collection after a reload',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    const press=s.objects[0]
+    const rack=installBuilding(s,{...footprint('buffer',1,2,0),connections:[],port:'out'})
+    changeRack(s,rack,'out','part-stamp@'+press.assetId)
+    s.network.parts.stamp=press.output=44
+    changeRack(s,rack,'in')
+    const before=[rackLoad(s,rack),bufferLimit(s,'part-stamp')]
+    s.time+=4.5
+    advanceRackDrain(s,rack)
+    const copy=deserialize(serialize(s)),r=copy.objects.at(-1)
+    ;[...before,r.port,r.connections.length,copy.objects[0].output,freeParts(copy,'stamp')]
+  `)
+  assert.deepEqual([...results],[8,36,'in',0,36,44])
 })

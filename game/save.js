@@ -817,6 +817,9 @@ function validateState(s,fail) {
   }
   const validRackGood=id=>typeof id==='string'&&(/^raw-\d+$/.test(id)?!!products[+id.slice(4)]:validRackKey(id)&&!id.includes('@'))
   for(const rack of s.objects) if(rack.type==='buffer') {
+    const d=rack.drain
+    if(d!==undefined&&(!d||!['in','out','sell'].includes(d.target)||!Number.isFinite(d.at)||d.at<0||d.at>s.time||
+      !Number.isInteger(d.left)||d.left<1||d.left>rackSize)) fail()
     if(rack.station!=null&&!validRackKey(rack.station)) fail()
     if(rack.good!=null&&!validRackGood(rack.good)) fail()
     if(rack.movements!==undefined&&(!Array.isArray(rack.movements)||rack.movements.length>20000||

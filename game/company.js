@@ -749,7 +749,7 @@ function sellBuilding(s,o) {
     c.type==='crane'&&o.x>=c.x&&o.x<c.x+c.w&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
     return announce(s,'Erst den Portalkran versetzen oder verkaufen.')
   }
-  if(o.type==='buffer'&&rackLoad(s,o,true)) return announce(s,'Erst das Zwischenlager leeren.')
+  if(o.type==='buffer'&&requestRackDrain(s,o,'sell')) return
   if(o.type==='hall'&&s.objects.some(it=>it!==o&&onMap(it,o.x,o.y))) return announce(s,'Erst die Einrichtung verkaufen.')
   if(o.type==='store'&&storage(s).free<120) return announce(s,'Zuerst das Lager leeren.')
   const belts=conveyorLines(s)

@@ -228,6 +228,31 @@ def play(engine):
         assert drum.input_value() == 'pack' and js("state.productionMode==='rope'")
         run(days=15)
         shot('jit')
+
+        # A stopped line can release its input stock without spending or duplicating a sheet.
+        js("""()=>{
+            panels.replaceChildren()
+            const s=state=startShift(null,0,112350)
+            s.stock[0]=100
+            s.purchase=s.job=null
+            selected=installBuilding(s,{...footprint('buffer',3,2,0),connections:[],port:'in'})
+            changeRack(s,selected,'in','feed')
+            s.feeder.qty=34
+            render(s);openPanel('object');updateUI(true)
+        }""")
+        money = js('state.money')
+        click('rackPort:out')
+        assert js("selected.drain.target==='out'&&selected.port==='in'&&bufferLimit(state,'feed')===24")
+        click('cancelDrain')
+        assert js("!selected.drain&&bufferLimit(state,'feed')===36")
+        click('reviewSale')
+        click('sell')
+        assert js("selected.drain.target==='sell'&&state.money") == money
+        price = js('valueOf(state,selected)')
+        js("()=>{for(let i=0;i<600;i++)tick(state);updateUI(true)}")
+        assert js("!state.objects.includes(selected)&&state.stock[0]===100&&state.feeder.qty===24")
+        assert js('state.money') == money + price
+
         # A filled side-line input retains its stock and map marker after reload.
         assert js("""(()=>{
             const s=startShift(null,0,112350)

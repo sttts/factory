@@ -288,8 +288,8 @@ function queueMap(s) {
     const connected=assigned.filter(q=>options.includes(q)&&keys.some(key=>rackKeyReachable(s,m,rack,q,key)))
     for(const q of assigned) {
       q.racks.push(rack)
-      if(connected.includes(q)) q.limit+=rackSize
-      if(assigned.length>1) grouped.add(q.id)
+      if(!rack.drain&&connected.includes(q)) q.limit+=rackSize
+      if(assigned.length>1||rack.drain) grouped.add(q.id)
     }
     links.set(rack,{options,queue:connected[0],assigned,connected})
   }
@@ -304,12 +304,14 @@ function rackKeyReachable(s,m,rack,q,key) {
 }
 
 // Place each queue's overflow once, first in dedicated racks, then in shared racks.
-function rackShares(s,reserved) {
+function rackShares(s,reserved,sources) {
   const {links}=queueMap(s),loads=new Map(),placed=new Map(),stockByMachine=new Map()
-  const ordered=[...links].sort((a,b)=>a[1].assigned.length-b[1].assigned.length)
+  const ordered=[...links].sort((a,b)=>Number(!!a[0].drain)-Number(!!b[0].drain)||a[1].assigned.length-b[1].assigned.length)
   for(const [rack,{assigned}] of ordered) {
     const amounts=new Map()
-    let free=rackSize
+
+    // Input reservations must always be accounted for, including late arrivals.
+    let free=assigned[0]?.slot?rackSize:rack.drain?.left??rackSize
     for(const q of assigned) {
       const used=placed.get(q)||0
       let available=queueStock(s,q.id,reserved)
@@ -321,6 +323,7 @@ function rackShares(s,reserved) {
         for(const o of producers) if(rack.connections.includes(q.id+'@'+o.assetId)) {
           const prior=stockByMachine.get(o)||0
           const add=Math.min(n-placedHere,Math.max(0,(o.output||0)-prior))
+          if(add&&sources&&!sources.has(rack)) sources.set(rack,o)
           stockByMachine.set(o,prior+add)
           placedHere+=add
         }
@@ -342,7 +345,7 @@ function outputRoom(s,o) {
   const loads=rackShares(s,false)
   let usable=q.base
   for(const rack of q.racks) {
-    const link=links.get(rack),open=link.connected.includes(q)&&
+    const link=links.get(rack),open=!rack.drain&&link.connected.includes(q)&&
       (!rack.connections||rack.connections.includes(id+'@'+o.assetId)&&rackKeyReachable(s,mapOf(s),rack,q,id+'@'+o.assetId))
     usable+=open?rackSize:loads.get(rack).get(q)||0
   }
@@ -353,7 +356,7 @@ function bufferLimit(s,id) {
   if(!grouped.has(id)) return q.limit
   const loads=rackShares(s,true)
   let limit=q.base
-  for(const rack of q.racks) if(links.get(rack).connected.includes(q)) {
+  for(const rack of q.racks) if(!rack.drain&&links.get(rack).connected.includes(q)) {
     limit+=rackSize
     for(const [other,n] of loads.get(rack)) if(other!==q) limit-=n
   }
@@ -381,7 +384,9 @@ function queueStock(s,id,reserved=false) {
 function rackLoad(s,rack,reserved=false) {
   const {links,grouped}=queueMap(s)
   const link=links.get(rack),q=link?.assigned[0]
-  if(q?.output&&rack.connections||link?.assigned.some(item=>grouped.has(item.id))) return [...rackShares(s,reserved).get(rack).values()].reduce((a,b)=>a+b,0)
+  if(q?.output&&rack.connections||link?.assigned.some(item=>grouped.has(item.id))) {
+    return [...rackShares(s,reserved).get(rack).values()].reduce((a,b)=>a+b,0)
+  }
   const index=q?.racks.indexOf(rack)??-1
   if(index<0) return 0
   const overflow=queueStock(s,q.id,reserved)-q.base-index*rackSize
@@ -390,7 +395,7 @@ function rackLoad(s,rack,reserved=false) {
 function assignRack(s,rack,id) {
   const link=queueMap(s).links.get(rack)
   const q=link?.options.find(q=>q.id===id)
-  if(!q||rackLoad(s,rack,true)) return
+  if(!q||rack.drain||rackLoad(s,rack,true)) return
   delete rack.connections
   delete rack.good
   rack.station=id
@@ -428,10 +433,11 @@ function selectedRackKeys(s,rack,port,picks) {
   return picks.filter(p=>p.q===queue).map(p=>p.key)
 }
 function changeRack(s,rack,port,key) {
-  if(!['in','out'].includes(port)||!s.objects.includes(rack)||rack.type!=='buffer') return
+  if(!['in','out'].includes(port)||!s.objects.includes(rack)||rack.type!=='buffer'||rack.drain) return
   const picks=rackOptions(s,rack,port)
-  const keys=port===rackPort(rack,queueMap(s).links.get(rack).queue)?
-    [...selectedRackKeys(s,rack,port,picks)]:[]
+  const current=rackPort(rack,queueMap(s).links.get(rack).queue)
+  if(!key&&port!==current&&(!picks.length||requestRackDrain(s,rack,port))) return
+  const keys=port===current?[...selectedRackKeys(s,rack,port,picks)]:[]
   if(rackLoad(s,rack,true)&&(!key||keys.includes(key)||!keys.length)) return
   if(key) {
     const pick=picks.find(p=>p.key===key)
@@ -444,11 +450,68 @@ function changeRack(s,rack,port,key) {
       keys.push(key)
     }
   }
+  setRackConnections(s,rack,port,keys)
+}
+function setRackConnections(s,rack,port,keys) {
   rack.connections=keys
   rack.port=port
   rack.station=keys[0]?.split('@')[0]
   rack.good=keys.length?(rack.good||queueMap(s).queues[rack.station]?.good):undefined
   s.revision++
+}
+
+// Withdraw the extension from all replenishment plans while keeping existing consignments intact.
+function requestRackDrain(s,rack,target) {
+  const left=rackLoad(s,rack,true)
+  if(!left) return false
+  if(!rack.drain) {
+    rack.drain={target,left,at:s.time}
+    s.revision++
+  }
+  return true
+}
+function cancelRackDrain(s,rack) {
+  if(!rack?.drain) return
+  delete rack.drain
+  s.revision++
+}
+
+function rackInput(s,q) {
+  return q.id==='feed'?s.feeder:inputLoad(s,q.to,q.slot)
+}
+
+// Inputs already belong to inventory. Return the reservation and its clock, never a second unit.
+function takeRackInput(s,q,dest) {
+  const b=rackInput(s,q)
+  const store=q.slot==='blank'?'raw:'+b.product+':issued':b.type===null?'kit:'+b.product:null
+  const clock=flowInput(s,q.to,q.slot)
+  if(dest) flowPut(s,inputMeterKey(s,dest.to,dest.slot),1,clock)
+  else if(store) flowPut(s,store,1,{...clock,at:s.time})
+  if(!--b.qty&&b!==s.feeder) s.partLoads.splice(s.partLoads.indexOf(b),1)
+}
+
+// Clear one place per simulation second. Work in progress stays with its original job, just
+// as when a disconnected rack leaves a station over capacity until the next collection.
+function advanceRackDrain(s,rack) {
+  const d=rack.drain
+  while(true) {
+    const sources=new Map(),amounts=rackShares(s,true,sources).get(rack)
+    if(![...amounts.values()].some(Boolean)) break
+    if(motionSeconds(s.time-d.at)<1) return
+    d.at+=1/secondsPerDay
+    const q=[...amounts.keys()].find(q=>amounts.get(q)&&(!q.slot||readyQty(rackInput(s,q))))
+    if(!q) return
+    if(q.slot) takeRackInput(s,q)
+    else d.left--
+    const source=sources.get(rack)||(q.output&&!rack.connections&&s.objects.find(o=>'part-'+o.type===q.id&&o.output))
+    if(source) source.output--
+    noteRackMovement(s,rack,-1,q.good,source||q.machine)
+  }
+  if(d.target==='sell') sellBuilding(s,rack)
+  else {
+    cancelRackDrain(s,rack)
+    if(rackOptions(s,rack,d.target).length) setRackConnections(s,rack,d.target,[])
+  }
 }
 
 // Reassign one delivered unit from shared overflow to a connected, empty working bin.
@@ -465,8 +528,8 @@ function shareRackInputs(s) {
       const bin=inputLoad(s,dst.to,dst.slot)
       const src=connected.find(q=>{
         if(q===dst||!amounts.get(q)) return false
-        const batch=q.id==='feed'?s.feeder:inputLoad(s,q.to,q.slot)
-        if(q.id!=='feed'&&!readyQty(batch)) return false
+        const batch=rackInput(s,q)
+        if(!readyQty(batch)) return false
         const type=q.id==='feed'?'blank':batch.type
         if(bin&&(bin.type!==type||bin.product!==batch.product)) return false
 
@@ -480,10 +543,7 @@ function shareRackInputs(s) {
       if(!src) continue
       const from=src.id==='feed'?null:inputLoad(s,src.to,src.slot)
       const type=from?from.type:'blank',product=from?from.product:s.product
-      const sourceKey=inputMeterKey(s,src.to,src.slot),destKey=inputMeterKey(s,dst.to,dst.slot)
-      flowTake(s,sourceKey,src.id==='feed'?s.feeder.qty:readyQty(from),1,(n,clock)=>flowPut(s,destKey,n,clock))
-      if(src.id==='feed') s.feeder.qty--
-      else if(!--from.qty) s.partLoads.splice(s.partLoads.indexOf(from),1)
+      takeRackInput(s,src,dst)
       if(dst.id==='feed') s.feeder.qty++
       else if(bin) bin.qty++
       else (s.partLoads??=[]).push({to:dst.to,type,product,qty:1,...(dst.slot!==type?{slot:dst.slot}:{})})

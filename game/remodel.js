@@ -264,7 +264,7 @@ function reviewRemodel(plan) {
   const q=remodelingChanges(plan)
   const fail=(issue,o)=>({...q,issue,problem:o})
   if(q.empty) return fail('')
-  const busy=[...q.sales,...q.moves].find(change=>change.before.fitting)
+  const busy=[...q.sales,...q.moves].find(change=>change.before.fitting||change.before.drain)
   if(busy) return fail('Umbau',busy.before)
   const lifting=[...q.sales,...q.moves].find(change=>hoisting(s,change.before))
   if(lifting) return fail('Nicht verfügbar',lifting.before)

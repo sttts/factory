@@ -799,7 +799,10 @@ function tick(s, dt = step, observe=true) {
   }
   ship(s,dt)
   sampleProduction(s,dt)
-  if(suppliedRacks) recordRackChanges(s,suppliedRacks,rackSnapshot(s))
+  if(suppliedRacks) {
+    recordRackChanges(s,suppliedRacks,rackSnapshot(s))
+    for(const rack of suppliedRacks.amounts.keys()) if(rack.drain) advanceRackDrain(s,rack)
+  }
   observeProblems(s,observe)
   observeIntervention(s,observe)
   if(Math.floor(s.time*2)!==Math.floor(before*2)) advanceClimate(s)

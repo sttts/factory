@@ -244,7 +244,7 @@ function bufferProposals(s,cause,rows) {
   if(!queues[station]||!bufferPressure(s,cause,station,queues[station].limit)) return
   const note='Der Puffer nimmt zwölf Teile auf. Der Maschinentakt bleibt gleich.'
   for(const [rack,{options,queue}] of links) {
-    if(queue?.id===station||rack.buildUntil>s.time||rackLoad(s,rack)||!options.some(q=>q.id===station)) continue
+    if(queue?.id===station||rack.drain||rack.buildUntil>s.time||rackLoad(s,rack,true)||!options.some(q=>q.id===station)) continue
     rows.push({key:'reuse',rack,station,from:queue?.name,note})
     break
   }
