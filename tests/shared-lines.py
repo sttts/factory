@@ -601,7 +601,8 @@ def check_transport_analysis(page, click, photo):
     page.set_viewport_size({'width': 320, 'height': viewport['height']})
     portrait = team.locator('.title [data-action="meterPick:toggle"]')
     options = team.locator('.title [data-action=windowOptions]')
-    assert options.is_visible() and options.get_attribute('aria-expanded') == 'false'
+    options.wait_for(state='visible')
+    assert options.get_attribute('aria-expanded') == 'false'
     portrait.focus()
     js("""()=>{
         setSpeed(0)
@@ -1216,7 +1217,6 @@ def check(engine, width, touch):
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_meter(page, click)
-        check_refill_navigation(page, click)
         check_transport_analysis(page, click, photo)
         check_carts(page, photo)
 
@@ -1520,6 +1520,8 @@ def check(engine, width, touch):
             total = len(details.get_attribute('data-route-tip').splitlines())
             assert names[-1] == f'… +{total - len(names) + 1} · Einsatz ändern'
             assert tip.evaluate('e=>e.scrollHeight<=e.clientHeight && e.getBoundingClientRect().bottom<=innerHeight')
+        page.set_viewport_size({'width': width, 'height': 820})
+        check_refill_navigation(page, click)
         assert not errors, errors
         print(engine.name, width, 'OK')
 
