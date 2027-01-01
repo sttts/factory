@@ -511,3 +511,35 @@ test('clearing an output rack leaves the same parts available for collection aft
   `)
   assert.deepEqual([...results],[8,36,'in',0,36,44])
 })
+
+test('after selling the last output rack only the goods actually cleared may exceed the original capacity',()=>{
+  const results=model(`
+    const results=[]
+    for(const product of [0,1]) {
+      const s=startShift(null,product,112350)
+      s.money=1000
+      s.purchase=s.job=null
+      s.autoOrder=s.autoBuy=false
+      for(const shop of s.objects) shop.stopped=true
+      const [x,y]=product?[1,2]:[3,2]
+      const r=installBuilding(s,{...footprint('buffer',x,y,0),connections:[],port:'out'})
+      changeRack(s,r,'out',product?'part-stamp@'+s.objects[0].assetId:'cart')
+      if(product) s.network.parts.stamp=s.objects[0].output=44
+      else for(const p of s.presses) p.buffer=p.made=14
+      sellBuilding(s,r)
+      for(let i=0;i<800&&s.objects.includes(r);i++) tick(s,step/secondsPerDay,false)
+      const text=serialize(s),copy=deserialize(text)
+      results.push(s.objects.includes(r),copy.money,product?copy.network.parts.stamp:copy.presses[0].buffer)
+      const edited=JSON.parse(text)
+      if(product) edited.state.network.parts.stamp++
+      else edited.state.presses[0].buffer++
+      try {deserialize(JSON.stringify(edited));results.push(false)} catch {results.push(true)}
+      if(product) copy.network.parts.stamp=36
+      else for(const p of copy.presses) p.buffer=6
+      tick(copy)
+      results.push(copy.rackReturns===undefined)
+    }
+    results
+  `)
+  assert.deepEqual([...results],[false,993,14,true,true,false,993,44,true,true])
+})

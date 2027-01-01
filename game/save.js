@@ -202,7 +202,7 @@ function validateFinishing(s,fail) {
   if(!run.legacy&&run.pickup&&!hallTile(s,...run.pickup)) delete run.revision
   for(const [i,p] of run.steps.entries()) {
     if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
-       p.buffer>stages.cart.base+count(s,'buffer')*rackSize||!Number.isSafeInteger(p.made)||p.made<p.buffer||
+       p.buffer>savedOutputLimit(s,'cart',stages.cart.base)||!Number.isSafeInteger(p.made)||p.made<p.buffer||
        !Number.isFinite(p.health)||p.health<0||p.health>100||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||
        p.access!==undefined&&!point(p.access)) fail()
   }
@@ -359,6 +359,7 @@ function decodeSave(text) {
   restoreHilde(data.state)
   restoreRivalOffices(data.state)
   restoreStations(data.state)
+  if(data.state.rackReturns) reconcileRackReturns(data.state)
   const incoming=data.state.feeder?.incoming
   if(incoming!=null&&(!data.state.restock||!Number.isInteger(incoming)||incoming<0||incoming>24)) delete data.state.feeder.incoming
   restoreStreetLanes(data.state)
@@ -467,6 +468,10 @@ function restoreUnion(s,fail) {
   if(s.union||s.strike) electRepresentative(s)
 }
 
+// A sold rack can leave a bounded, already produced batch awaiting collection.
+function savedOutputLimit(s,id,base) {
+  return base+count(s,'buffer')*rackSize+(s.rackReturns?.[id]||0)
+}
 function validateState(s,fail) {
   validateIdentity(s.identity,fail)
   validateBank(s,fail)
@@ -646,6 +651,14 @@ function validateState(s,fail) {
   }
   restoreUnion(s,fail)
   validateAssetRegister(s,fail)
+  if(s.rackReturns!==undefined) {
+    if(!s.rackReturns||typeof s.rackReturns!=='object'||Array.isArray(s.rackReturns)) fail()
+    for(const [id,n] of Object.entries(s.rackReturns)) {
+      if(!['cart','pack','lift'].includes(id)&&!/^line-[1-9]\d*$/.test(id)&&
+        !(id.startsWith('part-')&&Object.hasOwn(departments,id.slice(5)))) fail()
+      if(!Number.isSafeInteger(n)||n<=0||n>800*rackSize) fail()
+    }
+  }
   validateFinishing(s,fail)
   for(const o of [...s.presses,...s.objects]) {
     if(o.grime!==undefined&&(!Number.isFinite(o.grime)||o.grime<0||o.grime>1)) fail()
@@ -737,8 +750,8 @@ function validateState(s,fail) {
   if(Array.isArray(s.fittings)&&[5,7].includes(s.fittings.length)) {
     s.fittings.push(...originalFurniture(s.eastGate).slice(s.fittings.length))
   }
-  const extra=count(s,'buffer')*rackSize
-  if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=stages.cart.base+extra)) fail()
+  const pressLimit=savedOutputLimit(s,'cart',stages.cart.base)
+  if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=pressLimit)) fail()
 
   // Legacy side lines stored only the total. New saves must account for every moving or parked load.
   for(const line of [s.cart,...s.lines]) {
@@ -818,8 +831,7 @@ function validateState(s,fail) {
   const validRackGood=id=>typeof id==='string'&&(/^raw-\d+$/.test(id)?!!products[+id.slice(4)]:validRackKey(id)&&!id.includes('@'))
   for(const rack of s.objects) if(rack.type==='buffer') {
     const d=rack.drain
-    if(d!==undefined&&(!d||!['in','out','sell'].includes(d.target)||!Number.isFinite(d.at)||d.at<0||d.at>s.time||
-      !Number.isInteger(d.left)||d.left<1||d.left>rackSize)) fail()
+    if(d!==undefined&&(!d||!['in','out','sell'].includes(d.target)||!Number.isFinite(d.at)||d.at<0||d.at>s.time)) fail()
     if(rack.station!=null&&!validRackKey(rack.station)) fail()
     if(rack.good!=null&&!validRackGood(rack.good)) fail()
     if(rack.movements!==undefined&&(!Array.isArray(rack.movements)||rack.movements.length>20000||
@@ -924,7 +936,7 @@ function validateDistrict(s,fail) {
   if(s.extendedHall!==undefined&&(s.extendedHall!==true||!deedParcels(s).every(i=>s.parcels.includes(i)))) fail()
   if(!s.parcels.every(i=>natural(i)&&plots[i])||s.plots!==s.parcels.length||new Set(s.parcels).size!==s.plots) fail()
   for(const [key,qty] of Object.entries(n.parts)) {
-    if(!Object.hasOwn(departments,key)||!natural(qty)||qty>partCapacity+count(s,'buffer')*rackSize) fail()
+    if(!Object.hasOwn(departments,key)||!natural(qty)||qty>savedOutputLimit(s,'part-'+key,partCapacity)) fail()
   }
   for(const [type,qty] of Object.entries(n.supplied||{})) {
     if(!Object.hasOwn(departments,type)||!natural(qty)) fail()

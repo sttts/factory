@@ -303,21 +303,38 @@ function rackKeyReachable(s,m,rack,q,key) {
   return o&&nearbyQueues(m,rack,[{access:workSpots(m,o,new Set()).map(p=>cell(...p))}]).length>0
 }
 
+// Cleared output remains part of its lot until collected. It cannot fill another shelf
+// or allow a new stroke above the station's reduced capacity.
+function queueExcess(s,q,reserved) {
+  const stock=q.id==='cart'?Math.max(...activeStations(s).map(p=>p.buffer)):queueStock(s,q.id,reserved)
+  return Math.max(0,stock-q.base)
+}
+function rackSurplus(s,q,reserved) {
+  return queueExcess(s,q,reserved)-(s.rackReturns?.[q.id]||0)
+}
+function reconcileRackReturns(s) {
+  const {queues}=queueMap(s)
+  for(const [id,n] of Object.entries(s.rackReturns)) {
+    const remaining=queues[id]&&Math.min(n,queueExcess(s,queues[id]))
+    if(remaining) s.rackReturns[id]=remaining
+    else delete s.rackReturns[id]
+  }
+  if(!Object.keys(s.rackReturns).length) delete s.rackReturns
+}
+
 // Place each queue's overflow once, first in dedicated racks, then in shared racks.
 function rackShares(s,reserved,sources) {
   const {links}=queueMap(s),loads=new Map(),placed=new Map(),stockByMachine=new Map()
   const ordered=[...links].sort((a,b)=>Number(!!a[0].drain)-Number(!!b[0].drain)||a[1].assigned.length-b[1].assigned.length)
   for(const [rack,{assigned}] of ordered) {
     const amounts=new Map()
-
-    // Input reservations must always be accounted for, including late arrivals.
-    let free=assigned[0]?.slot?rackSize:rack.drain?.left??rackSize
+    let free=rackSize
     for(const q of assigned) {
       const used=placed.get(q)||0
-      let available=queueStock(s,q.id,reserved)
+      let available=rackSurplus(s,q,reserved)
       const producers=q.output&&rack.connections?s.objects.filter(o=>'part-'+o.type===q.id):null
-      if(producers) available=producers.reduce((sum,o)=>sum+(o.output||0),0)
-      let n=Math.max(0,Math.min(free,available-q.base-used))
+      if(producers) available=Math.min(available,producers.reduce((sum,o)=>sum+(o.output||0),0)-q.base)
+      let n=Math.max(0,Math.min(free,available-used))
       if(producers) {
         let placedHere=0
         for(const o of producers) if(rack.connections.includes(q.id+'@'+o.assetId)) {
@@ -389,7 +406,7 @@ function rackLoad(s,rack,reserved=false) {
   }
   const index=q?.racks.indexOf(rack)??-1
   if(index<0) return 0
-  const overflow=queueStock(s,q.id,reserved)-q.base-index*rackSize
+  const overflow=rackSurplus(s,q,reserved)-index*rackSize
   return Math.min(rackSize,Math.max(0,overflow))
 }
 function assignRack(s,rack,id) {
@@ -462,10 +479,9 @@ function setRackConnections(s,rack,port,keys) {
 
 // Withdraw the extension from all replenishment plans while keeping existing consignments intact.
 function requestRackDrain(s,rack,target) {
-  const left=rackLoad(s,rack,true)
-  if(!left) return false
+  if(!rackLoad(s,rack,true)) return false
   if(!rack.drain) {
-    rack.drain={target,left,at:s.time}
+    rack.drain={target,at:s.time}
     s.revision++
   }
   return true
@@ -502,7 +518,10 @@ function advanceRackDrain(s,rack) {
     const q=[...amounts.keys()].find(q=>amounts.get(q)&&(!q.slot||readyQty(rackInput(s,q))))
     if(!q) return
     if(q.slot) takeRackInput(s,q)
-    else d.left--
+    else {
+      const returns=s.rackReturns??={}
+      returns[q.id]=(returns[q.id]||0)+1
+    }
     const source=sources.get(rack)||(q.output&&!rack.connections&&s.objects.find(o=>'part-'+o.type===q.id&&o.output))
     if(source) source.output--
     noteRackMovement(s,rack,-1,q.good,source||q.machine)

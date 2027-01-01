@@ -799,6 +799,7 @@ function tick(s, dt = step, observe=true) {
   }
   ship(s,dt)
   sampleProduction(s,dt)
+  if(s.rackReturns) reconcileRackReturns(s)
   if(suppliedRacks) {
     recordRackChanges(s,suppliedRacks,rackSnapshot(s))
     for(const rack of suppliedRacks.amounts.keys()) if(rack.drain) advanceRackDrain(s,rack)
