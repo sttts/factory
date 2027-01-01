@@ -16,6 +16,7 @@ function assignReliefTables(s,m,staff) {
   if(!s.objects.some(reliefTable)) return
   const pool=reservePackers(s).slice(0,2)
   const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
+  reserveDispatch(s,m,reserved)
   for(const l of s.lines) for(const point of l.points) if(point) reserved.add(cell(...point))
   for(const w of staff) if(w.department) reserved.add(cell(...w.department.spot))
   m.relief=new Map()
@@ -419,6 +420,7 @@ function lineHeadcount(line) {
 // Each slot is covered by one qualified person. Only an actual visit can perform work.
 function assignLines(s,m) {
   const reserved=new Set(stationPoints(s).map(point=>cell(...point)))
+  if(s.lines.length) reserveDispatch(s,m,reserved)
   for(const l of s.lines) {
     l.points=lineWorkplaces(m,lineMachine(s,l.id),lineBench(s,l.id),reserved)
   }

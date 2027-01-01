@@ -88,11 +88,43 @@ function infrastructure(s) {
     const busy=o.buildUntil>s.time
     if(busy) assemblePart(type==='hall'?{...o,height:hallEdgeHeight}:o,assemblyProgress(s,o),()=>paintPaving(s,o))
     else paintPaving(s,o)
-    hitBox('obj:'+i,x+w/2,y+d/2,-.4,65,41,buildables[type][0],busy?workDetails(s,o):'Verkauf · '+mark(valueOf(s,o)))
+    hitBox('obj:'+i,x+w/2,type==='dock'&&rearDock(s,x)?y-.75:y+d/2,-.4,65,41,buildables[type][0],busy?workDetails(s,o):'Verkauf · '+mark(valueOf(s,o)))
   }
 }
 
-// Ribbed steel leveler, rubber buffers and a raised shutter keep the bay open to reversing trucks.
+// The slope ends at the tailgate. Keep the entire truck on private paving.
+function dispatchSlope(o,model) {
+  const x=rearCenter(o.x),y=o.y-10,h=truckDeckHeight(model)
+  const pt=(a,b,z=0)=>iso(x+a,y+b,z+h*Math.min(1,Math.max(0,(b-rearFoot)/(rearCrest-rearFoot))))
+  const {w}=o
+  tile(o.x,o.y-2,.01,w,2,'#afa890','#e8d095',1)
+  tile(o.x,o.y,0,w,1,'#696a71','#ffeab7',1.8)
+  for(const a of [-.71,.71]) {
+    const foot=pt(a,rearFoot),top=pt(a,rearLanding)
+    poly([...foot,...pt(a,rearCrest),...top,...iso(x+a,y+rearLanding)],darkSteel[1],ink)
+    for(let i=1;i<=5;i++) {
+      const b=rearFoot+i*(rearCrest-rearFoot)/5
+      line([...iso(x+a,y+b),...pt(a,b)],ink,1.3)
+      dot(...pt(a,b,-.05),1.2,steel[0],null)
+    }
+  }
+  block(x-.71,y+rearCrest,0,1.42,rearLanding-rearCrest,h,darkSteel)
+  tile(x-.71,y+rearCrest,h,1.42,rearLanding-rearCrest,'#c4c6bc',ink)
+  poly([...pt(-.71,rearFoot),...pt(.71,rearFoot),...pt(.71,rearCrest),...pt(-.71,rearCrest)],steel[1],ink)
+  for(const a of [-.44,.44]) line([...pt(a,rearFoot+.06),...pt(a,rearCrest-.02)],'#707b7e88',7)
+  for(let i=0;i<130;i++) dot(...pt((i*37%127)/100-.63,rearFoot+(rearCrest-rearFoot)*(i*i*31%151)/151),.5,i%2?steel[0]:steel[2],null)
+  for(const a of [-.67,.67]) {
+    for(let i=0;i<12;i++) {
+      const b=rearFoot+i*(rearLanding-rearFoot)/12
+      line([...pt(a,b),...pt(a,b+.13)],i%2?ink:gold[1],4)
+    }
+    line([...pt(a,rearLanding),...pt(a,rearLanding,.25)],ink,5)
+    line([...pt(a,rearLanding),...pt(a,rearLanding,.25)],gold[1],2.7)
+    dot(...pt(a,rearLanding,.25),3.7,'#35cfb0',ink,1.2)
+  }
+  for(const b of [rearFoot+.22,rearFoot+.52]) line([...pt(-.17,b),...pt(0,b+.15),...pt(.17,b)],'#fff9e0',2.4)
+}
+
 function loadingBay(o,ready) {
   const era=machineEra(o)
   const c=[wood,green,enamelBlue,enamelMint][era]
@@ -129,7 +161,10 @@ function loadingBay(o,ready) {
 
 function paintPaving(s,o) {
   const {x,y,w,d,type}=o
-  if(type==='dock') return loadingBay(o,dockReady(s,o))
+  if(type==='dock') {
+    if(o.mode!=='Eingang'&&(!s.objects.includes(o)||rearDock(s,o.x))) return dispatchSlope(o,ownedMotor(s,'truck'))
+    return loadingBay(o,dockReady(s,o))
+  }
   if(type==='path') {
     tile(x,y,.005,w,d,'#e1a34b','#ad7139',.9)
     for(const i of [0,1]) for(const j of [0,1]) tile(x+.5*i+.025,y+.5*j+.025,.01,.45,.45,'#ffd484',null)
@@ -326,9 +361,7 @@ function floorMarkings(s) {
     }
   }
   if(overlay==='Verkehr'||hazards) {
-    const points=s.lift.route?.points||[[liftRamp(s),liftLane],[liftBay,liftLane]]
-    const aisle=s.lift.route&&s.lift.load?[...points].reverse():points
-    const trail=[...aisle,...pickupCurve,[forkStop,handoverLane]].flatMap(([x,y])=>iso(x,y,.06))
+    const trail=dispatchTrail(s).flatMap(([x,y])=>iso(x,y,.06))
     line(trail,'#52382599',7)
     line(trail,s.lift.blocked?'#ff6436':'#ffce38',4)
     if(s.lift.blocked&&!floorPlan) {

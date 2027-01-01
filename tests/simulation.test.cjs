@@ -292,12 +292,12 @@ test('road access activates a ramp, and fences outside the forklift lane give no
   const a=model(`
     const s=startShift()
     addBuilding(s,footprint('dock',9,10,0))
-    const blocked=!!activeDock(s,'Eingang')
+    const blocked=!!activeDock(s,'Versand')
     for(const o of layout(s,'road',[9,11],[9,14]).cells)addBuilding(s,o)
     for(const o of layout(s,'fence',[5,12],[7,12]).cells)addBuilding(s,o)
     const outside=protection(s)
     for(const o of layout(s,'fence',[5,9],[7,9]).cells)addBuilding(s,o)
-    ;[blocked,activeDock(s,'Eingang').x,!!activeDock(s,'Versand'),outside,protection(s),problems(s).Gewerbeaufsicht]
+    ;[blocked,activeDock(s,'Versand').x,!!activeDock(s,'Eingang'),outside,protection(s),problems(s).Gewerbeaufsicht]
   `)
   assert.deepEqual([...a],[false,9,false,0,3,''])
 })

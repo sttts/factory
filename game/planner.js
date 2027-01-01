@@ -203,7 +203,7 @@ function queueChange(edit,{placement=false}={}) {
   const narrow=camera.width<800||camera.height<510
   const rack=placement&&building==='buffer'&&floorPlan.chooseRackMachine&&pointer.touch&&narrow&&edit.cells?.[0]
   if(placement&&!tool) {
-    floorPlan.catalogue=!rack
+    floorPlan.catalogue=!rack&&!(narrow&&building==='dock')
     floorPlan.category??=Object.keys(toolGroups).find(key=>toolGroups[key].includes(building))||'all'
   } else if(narrow) floorPlan.catalogue=false
   floorPlan.folded=false
@@ -642,6 +642,28 @@ function planBoard() {
     panel.lastHTML=html
   }
 }
+function plannedDock({result:q}) {
+  return q.added.find(o=>o.type==='dock')||q.moves.find(m=>m.after.type==='dock')?.after
+}
+
+// A controlled test drive has no street traffic or queue time. The ordinary
+// monthly plan comparison below continues to include both.
+function tripSeconds(t) {
+  return t.toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2})+' s'
+}
+function dockComparison(plan,measure=false) {
+  const o=plannedDock(plan)
+  if(!o||plan.result.issue||!rearDock(plan.draft,o.x)) return ''
+  const old=liftCycle(plan.base),next=liftCycle(plan.draft,o.x)
+  const value=(s,x,route)=>measure?dockTrial(s,x):route.seconds
+  const a=value(plan.base,0,old),b=value(plan.draft,o.x,next)
+  const reading=(key,route,t)=>'<br>'+tr(key)+' · '+(Number.isFinite(t)?
+    tr('{0} Felder').replace('{0}',route.tiles.toLocaleString(language,{maximumFractionDigits:1}))+' · '+tripSeconds(t):tr('Wartet auf freien Weg'))
+  const difference=Number.isFinite(b-a)?' · '+(b>a?'+':'')+tripSeconds(b-a):''
+  return '<p class="plan-time"><b>'+tr(measure?'Probefahrt':'Prognose')+' · '+tr('Staplerfahrt')+difference+'</b>'+
+    reading('Alter Ladeplatz',old,a)+reading('Laderampe',next,b)+'<br>'+tr('Ohne Wartezeit')+'</p>'
+}
+
 function planContents() {
   if(floorPlan.confirmExit) return '<strong>'+tr('Entwurf verwerfen?')+'</strong><div class="plan-buttons">'+
     planControl('resume','Weiterplanen')+planControl('discard','Verwerfen')+'</div>'
@@ -667,7 +689,7 @@ function planContents() {
     tr('Stillstand der betroffenen Stationen')+' · '+countdown(stopped?q.duration:0)+' s</p>'
   const totals=[['Kaufen',q.purchase],['Verkauf',q.resale],['Umbau',q.fees]].map(([k,v])=>'<span>'+tr(k)+'<b>'+tr(mark(v))+'</b></span>').join('')
   const name=handlePreview()?.cells[0]||(target?shiftPart(target,target.x,target.y,worksite().rot):o)
-  const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.d||2)+'</b>':''
+  const details=name?'<b>'+partName(name)+' · '+(name.w||2)+' × '+(name.type==='dock'?6:name.d||2)+'</b>':''
   const hint=o?.type==='receiving'?'Für Lieferungen nötig. Zum Versetzen am Pfeilkreuz ziehen.':'Pfeilkreuz ziehen oder antippen.'
   const prompt=o&&!placementError?(movable(o)?'<br>'+tr(hint):''):(name?'<br>':'')+tr(tip)
   const action=o?(o.type&&o.fixture===undefined?planControl('cut',o.type==='tree'?'Baum fällen':'Abreißen'):''):
@@ -682,7 +704,7 @@ function planContents() {
     purpose+'<div class="plan-cost">'+totals+'</div><p>'+details+prompt+'</p>'+
     (reason?'<p class="plan-error">'+reason+'</p>'+(q.problem?planControl('problem','Problem zeigen'):''):'')+
     '<div class="plan-buttons">'+action+planControl('undo','Rückgängig',!history.length)+'</div>'+
-    servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+forecast+work+actions))
+    (compare?'':dockComparison(floorPlan))+servicePanel(worksite())+(!compare&&!q.empty?investmentPreview(floorPlan.base,q.added,q):'')+forecast+work+actions))
 }
 
 // The same fixed timestep as the live game keeps trolley handoffs and break times comparable.
@@ -706,7 +728,7 @@ async function comparePlans(plan) {
   const {results,months,holiday,month}=sample.value
   plan.choices=month?{holiday,month,months,picked:1}:null
   const caption=plan.choices?'<b class="plan-investment">'+tr('Investition')+' · '+tr(singlePassage(base)?'Zweite Tür':'Tür')+'</b>':''
-  plan.compare=trialTable(results,months)+caption+investmentPreview(base,q.added,q,results)
+  plan.compare=dockComparison(plan,true)+trialTable(results,months)+caption+investmentPreview(base,q.added,q,results)
   planBoard()
   $('#planner .holiday-trial, #planner .projection')?.scrollIntoView({block:plan.choices?'start':'nearest'})
 }

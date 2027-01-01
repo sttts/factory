@@ -15,6 +15,8 @@ function ownedMotor(s,key) {
 function motorTime(model=foundingMotor) { return .92**((model.year-1950)/10) }
 function motorLoad(key,model=foundingMotor) { return motorTypes[key].loads[model.size] }
 function liftModel(s) { return s.lift.motor||ownedMotor(s,'lift') }
+function truckDeckHeight(model=foundingMotor) {return [.64,.7,.77][model.size]}
+function liftRearAxle(model) {return [.45,.54,.5,.34,.29][Math.floor((model.year-1950)/20)]}
 function liftLimit(s) { return motorLoad('lift',liftModel(s)) }
 function truckLimit(s) { return motorLoad('truck',ownedMotor(s,'truck')) }
 function tripLimit(t) { return t.type===1?motorLoad('fleet',t.motor):vehicles[t.type].lot }

@@ -265,7 +265,7 @@ function planHeight(o,s) {
   if(isFinisher(o.type)) return o.w+o.d>=4||o.type==='finish-wood'?2.55:2.22
   if(o.raised) return 2.18
   if(o.type==='receiving') return o.w===1?2.16:1.18
-  return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:2.13,tree:2.75,wall:1.9,
+  return ({office:4.54,shed:3.3,boiler:2.7,cartons:2.24,crates:1,bench:1.04,path:.06,road:.06,hall:.035,door:1.9,dock:o.rear?.88:2.13,tree:2.75,wall:1.9,
     gate:2.06,pane:2.18,duct:.45,fence:.87,stack:2.58,buffer:1.6,fan:1.16,seat:.87,crane:3.43})[o.type]||1.7
 }
 
@@ -275,7 +275,7 @@ function blueprintPick() {
   const [x,y]=unproject(...screenToMap(pointer.x,pointer.y))
 
   // A proposed passage is part of the wall, not a movable item in the inventory.
-  const inside=o=>o.type!=='door'&&onMap(o,x,y)
+  const inside=o=>o.type!=='door'&&onMap(planFootprint(o,worksite()),x,y)
   const front=floorPlan.parts.findLast(inside)
 
   // When swapping positions, the part left under a moved part must still be reachable.
@@ -339,11 +339,15 @@ function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
   })
 }
 // Transparent cuboids keep the actual factory art visible. Only hidden rear edges are dashed.
+function planFootprint(o,s) {
+  if(o.type==='dock'&&o.rear&&!dockCrane(s,o)) return {...o,y:o.y-2,d:3}
+  return o
+}
 function wireBox(o,color,hot=false,s=worksite()) {
   const h=planHeight(o,s)
   if(isWallPanel(o.type)) {
     for(const box of panelFaces(s,o)) wireFrame(box,h,color,hot)
-  } else wireFrame(o,h,color,hot)
+  } else wireFrame(planFootprint(o,s),h,color,hot)
 }
 function wireFrame({x,y,w=2,d=2},h,color,hot) {
   const bottom=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]]
@@ -363,7 +367,7 @@ function wireFrame({x,y,w=2,d=2},h,color,hot) {
   }
   ctx.restore()
 }
-function blueprintPiece(o,hot,ghost=false,s=worksite()) {
+function blueprintPiece(o,hot,ghost=false,s=worksite(),separateCrates=false) {
   const {x,y,w=2,d=2}=o
   ctx.save()
   if(ghost) ctx.globalAlpha=.68
@@ -372,7 +376,9 @@ function blueprintPiece(o,hot,ghost=false,s=worksite()) {
   if(o.fixed) {
     drawWallPanel(outerWall(s,x,y)?{...o,type:'pane'}:o,s)
   } else if(o.type==='door') passageFrame(x,y,true,shopEra(s),false)
-  else if(o.fixture!==undefined) paintFitting(s,o,floorPlan.tier)
+  else if(o.fixture!==undefined) {
+    if(!separateCrates) paintFitting(s,o,floorPlan.tier)
+  }
   else if(!o.type) {
     const t=motionTime(s)
     drawPress(o,t,false,homeTooling(s))
@@ -387,6 +393,70 @@ function blueprintPiece(o,hot,ghost=false,s=worksite()) {
   }
   if(!hot) wireBox(o,ghost?'#a7ffd8':'#8af0faab',false,s)
 }
+// Both the warning layer and the blueprint use the swept path of the driver.
+function dispatchTrail(s,dock=shippingDock(s)) {
+  const {outbound,path}=liftCycle(s,dock)
+  if(path) return path.points
+  const route=!floorPlan&&s.lift.route?.points
+  const aisle=route?(liftCargo(s)?route:route.slice().reverse()):outbound
+  if(!aisle) return [[forkStop,handoverLane],[forkBay(dock),liftLane]]
+  return [[forkStop,handoverLane],...pickupCurve.slice().reverse(),...aisle]
+}
+
+function planDispatch(s,preview) {
+  const stand={x:palletStand.x-.5,y:palletStand.y-.5,w:1,d:1}
+  const bay={x:2,y:10,w:2,d:4}
+  tile(2,10,.06,2,4,'#a8a398','#ffdd8f',3)
+  for(const a of [2.4,3.54]) tile(a,10.15,.07,.08,3.68,'#736d65',null)
+  for(let i=0;i<12;i++) tile(3.84,10+i*.33,.08,.14,.33,i%2?ink:gold[1],null)
+  const target=preview?.cells?.[0]
+  const dock=target?.type==='dock'?target:plannedDock(floorPlan)
+  const previewing=dock&&target===dock
+  const site=previewing?{...s,objects:s.objects.filter(o=>o!==floorPlan.selection&&o!==floorPlan.target)
+    .concat({...dock,rear:true},preview.driveway||[])}:s
+  const draw=(s,x,color)=>{
+    const points=dispatchTrail(s,x)
+    const trail=points.flatMap(([a,b])=>iso(a,b,.12))
+    line(trail,ink,5)
+    line(trail,color,2.7)
+    for(const [a,b] of [points[0],points.at(-1)]) dot(...iso(a,b,.12),4,color,ink,1.3)
+  }
+  if(building==='dock'||dock) {
+    draw(floorPlan.base,0,'#ffd366')
+    if(dock&&dock.y===10&&!dock.rot&&dock.x>=6&&dock.x<=13) {
+      const {obstacle,path}=liftCycle(site,dock.x)
+      const bad=obstacle||(previewing?preview.issue:floorPlan.result.issue)
+      tile(dock.x,8,.05,2,6,null,bad?'#ff785f':'#9affce',2)
+      if(!bad&&path) {
+        const [x,y]=[rearCenter(dock.x),rearStop]
+        ctx.save()
+        ctx.globalAlpha=.72
+        const model=ownedMotor(s,'truck')
+        freightTruck(x,y,290,model.year,{n:0},model,false,{open:true})
+        ctx.restore()
+      }
+      if(path) {
+        const color=bad?'#ff644e':'#55f3bf'
+        draw(site,dock.x,color)
+        if(obstacle) {
+          const {x,y,w,d}=obstacle
+          tile(x-w,y-d,.08,2*w,2*d,'#ee442c88',color,2.4)
+          const [u,v]=iso(x,y,.23)
+          line([u-6,v-6,u+6,v+6,u,v,u+6,v-6,u-6,v+6],ink,4)
+        }
+        if(!bad||obstacle) planLabel({...dock,y:8},tr(bad?'Zu wenig Platz zum Rangieren':'Staplerweg frei'),bad?'#a02e24':'#146246',1.8)
+      }
+    }
+    planLabel(bay,tr('Alter Ladeplatz'),'#68451d',.25)
+    planLabel(stand,tr('Abholung'),'#176852',.22)
+    planLabel({...stand,y:stand.y-rollerRun},tr('Versand'),'#176852',1.22)
+  }
+  const p=(a,b)=>iso(palletStand.x+a,palletStand.y-b,.48)
+  line([...p(0,1.15),...p(0,.15)],ink,6)
+  line([...p(0,1.15),...p(0,.15)],'#fff4aa',3)
+  poly([...p(-.18,.43),...p(.18,.43),...p(0,.08)],'#fff4aa',ink,1.3)
+}
+
 function drawBlueprint(s) {
   const {result:q,selection,target}=floorPlan
   const moving=handlePreview()
@@ -419,7 +489,7 @@ function drawBlueprint(s) {
   }
   for(const y of floorPlan.base.doors) tile(wallX,y,.02,1,1,'#87dacf','#14736c',2)
   for(const [x,y,w,d] of [[-6,-1,22,16],...s.parcels.map(i=>plots[i])]) tile(x,y,.01,w,d,null,'#fcdb77',3)
-  for(const [x,y] of [home,deliveryPoint(s),[9,9],officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
+  for(const [x,y] of [home,deliveryPoint(s),dispatchSpot(s),officeExit(s)]) tile(x+.1,y+.1,.03,.8,.8,'#ffcc4c8a','#c37c24',2)
   if(building==='plot') plotPreview(s)
   else if(building&&!target) drawBuildSites(s)
   if(building==='fence') {
@@ -427,7 +497,7 @@ function drawBlueprint(s) {
     for(const row of [9,11]) tile(4,row,.06,8,1,'#45e88e38','#1a9968',2)
   }
   if(building==='door') for(const y of doors) if(fixedWall(s,5,y)) tile(5,y,.04,1,1,'#96edb9','#137558',2)
-  for(const [x,y,w,d] of [[2,10,2,4],[13,3,2,4]]) {
+  for(const [x,y,w,d] of [[13,3,2,4]]) {
     tile(x,y,.04,w,d,'#081d33a6','#9dc6cb',1.25)
     for(let i=.25;i<w+d;i+=.45) {
       line([...iso(x+Math.max(0,i-d),y+Math.min(i,d)),...iso(x+Math.min(i,w),y+Math.max(0,i-w))],'#bfebee36',2)
@@ -440,11 +510,14 @@ function drawBlueprint(s) {
     tile(o.x,o.y,planHeight(o),o.w||2,o.d||2,null,'#c14330',2)
     ctx.setLineDash([])
   }
+  // Share the map's depth order for the roller bed and the individual crates.
   const {lowWalls}=hallGeometry(previewSite)
-  const parts=lowWalls.length?floorPlan.parts.concat(lowWalls).sort((a,b)=>blueprintDepth(a)-blueprintDepth(b)):floorPlan.parts
-  for(const o of parts) {
+  const layers=[]
+  const layer=(depth,draw)=>layers.push({depth,draw})
+  layer(rollerDepth(),()=>loadingCart(s,{}))
+  for(const o of [...floorPlan.parts,...lowWalls]) {
     if(o.hallFloor) {
-      drawHallEdge(o)
+      layer(blueprintDepth(o),()=>drawHallEdge(o))
       continue
     }
     // Show the replacement on its own, especially when opening a gate in a glazed wall.
@@ -452,8 +525,10 @@ function drawBlueprint(s) {
     const hot=hover===o||selection===o||target===o
     const ghost=o.type==='door'||q.replacements.some(i=>s.presses[i]===o)||q.added.includes(o)||
       q.moves.some(m=>m.after===o)||o===target||moving&&o===selection
-    blueprintPiece(o,hot,ghost,isWallPanel(o.type)?previewSite:s)
+    layer(blueprintDepth(o),()=>blueprintPiece(o,hot,ghost,isWallPanel(o.type)?previewSite:s,o.type==='crates'))
+    if(o.type==='crates') shippingCrates(o,layer)
   }
+  for(const item of layers.sort((a,b)=>a.depth-b.depth)) item.draw()
   for(const {joints,...corner} of corners) {
     const join=cornerJoint(joints)
     if(wallPreview?.length&&join.panels.some(o=>wallPreview.includes(o))) previewCorners.push({...corner,...join})
@@ -511,6 +586,7 @@ function drawBlueprint(s) {
     for(const corner of previewCorners) drawWallCorner(corner,s)
     if(preview.driveway&&!issue) planLabel(cells[0],mark(preview.cost),'#126950',2.7)
   }
+  planDispatch(s,preview)
   ctx.restore()
 }
 

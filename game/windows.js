@@ -1174,7 +1174,8 @@ function objectPanel(s,o,d) {
     row(buildables[o.type][0],dateAt(o.age))+row('Zustand',Math.ceil(o.health)+' %')
   return (!d&&o.buildUntil>s.time?paragraph(workDetails(s,o)):'')+details+
     (o.type==='dock'?choices(['Eingang','Versand','Beides'],o.mode,'dock')+
-      paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.'): '')+
+      paragraph(dockReady(s,o)?'Straße angeschlossen.':'Ziehe eine Straße vom linken Rampenfeld bis zum unteren Straßenrand.')+
+      (o.lastTrip?row('Letzte Fahrt',tripSeconds(o.lastTrip.drive))+row('Wartezeit',tripSeconds(o.lastTrip.wait)):''): '')+
     (rescueGear.includes(o.type)?paragraph(actionHelp('construct',o.type))+link('Arbeitsschutz','safety'):'')+
     (isFinisher(o.type)?finishMachinePanel(s,o):'')+
     (o.type==='store'?row('Zusätzlicher Platz','120 Einheiten'):'')+

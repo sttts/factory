@@ -137,7 +137,7 @@ function dispatchPicture(s,key) {
       ctx.translate(25,27)
       ctx.scale(2,2)
       ctx.translate(-x,-y)
-      loadingCart(s,liftPosition(s),1.16)
+      loadingCart(s,liftPosition(s))
     }
   })
 }

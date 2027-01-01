@@ -366,9 +366,6 @@ function shippingDeck(model) {
   return {art,frame,deck,span,scale,rail,gate,sill:gate*.7}
 }
 
-// The hook and the centre line of the illustrated flatbed use the same height above the road.
-function truckDeckHeight(model=foundingMotor) {return [.64,.7,.77][model.size]}
-
 // A lowered drop side hangs from the sill. The hinge shares the near edge of
 // the deck so the opposite wall, cab and cargo stay fixed when the gate moves.
 function dropSide(model,rail,scale,height,body) {
@@ -411,20 +408,43 @@ function alignTruckDeck(model,{frame,deck,scale}) {
   alignVehicle(frame,scale,-truckDeckHeight(model),[(x+a)/2,(y+b)/2])
 }
 
-function openTruck(model,load,sideDown) {
+function openTruck(model,load,sideDown,rear) {
   const platform=shippingDeck(model)
   const {art,frame,deck,scale,rail,gate}=platform
   const img=frame.art?assets[frame.art]:art?assets[art]:model.size===2?openFleetAtlas(model):assets.frontlenker
   if(!img.naturalWidth) return
   const sheet=fleetSheets[model.size]
   const [x,y,a,b,c,d]=deck
+
+  // Register the rear sill at the edge of the lowered gate, independently of cab size.
+  const u=(x+a)/2
+  if(rear) {
+    const center=frame.center??((frame.axles[0][0]+frame.axles.at(-1)[0])/2-truckDeckHeight(model)*dx/scale)
+    const along=wheelSlope(frame),{height}=vehicleProjection(along,frame.cross,frame.rise)
+    const offset=(u-center)*scale
+    ctx.translate(-offset,-offset*dy/dx-platform.sill*height)
+  }
   alignTruckDeck(model,platform)
   function body() {
     if(!art) return truckPainting(img,frame)
     const w=img.naturalWidth,h=img.naturalHeight
     ctx.drawImage(img,0,h/2,w/2,h/2,0,0,sheet.width,sheet.height)
   }
-  body()
+  if(rear?.open) {
+    // Clip only the rear panel. The painted cab and both side boards stay upright.
+    const z=platform.sill/scale
+    const end=[a,b+z]
+    ctx.save()
+    path([-1000,-1000,x,-1000,x,y+z,...end,end[0],-1000,3000,-1000,3000,3000,-1000,3000])
+    ctx.clip()
+    body()
+    ctx.restore()
+    const length=(rearStop-rearLanding)*dx/scale
+    const plank=k=>[x-k*length,y+z-k*length*wheelSlope(frame),end[0]-k*length,end[1]-k*length*wheelSlope(frame)]
+    const [l,t,r,h]=plank(1)
+    poly([...plank(0),r,h,l,t],wood[1],ink,1.8/scale)
+    for(let i=1;i<=5;i++) line(plank(i/5),i===5?ink:wood[2],1.2/scale)
+  } else body()
   const edge=sideDown&&assets.bordwaende.naturalWidth?dropSide(model,rail,scale,gate,body):rail
   if(!load.n) return
   clipBed(edge)
@@ -432,7 +452,7 @@ function openTruck(model,load,sideDown) {
   // Fit the manifest to the open planks, with the back row drawn first.
   const point=(u,v,h)=>[x+(a-x)*u+(c-x)*v,y+(b-y)*u+(d-y)*v+platform.sill/scale-h]
   const height=26/scale
-  const cases=truckCases(load).map((id,i)=>({id,u:(2-i%3)/3,v:Math.floor(i/3)/3}))
+  const cases=truckCases(load).map((id,i)=>({id,u:(rear?i%3:2-i%3)/3,v:(rear?2-Math.floor(i/3):Math.floor(i/3))/3}))
   cases.sort((a,b)=>point(a.u,a.v,0)[1]-point(b.u,b.v,0)[1])
   for(const {id,u,v} of cases) {
     const [paper,base,shade]=truckInk(id)

@@ -12,7 +12,7 @@ function listedForConstruction(s,type) {
 }
 function sizeLabel(type,rot=0) {
   const {w,d}=footprint(type,0,0,rot)
-  return w+' × '+d
+  return type==='dock'?'2 × 6':w+' × '+d
 }
 
 // The left palette and the safety window share prices, dimensions, art and action labels.

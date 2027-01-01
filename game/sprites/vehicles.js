@@ -343,11 +343,11 @@ function cargoBay(period,load) {
   }))
 }
 
-function freightTruck(x,y,width,period,load,model,sideDown=false) {
+function freightTruck(x,y,width,period,load,model,sideDown=false,rear=false) {
   at(x,y,0,()=>{
     if(model) {
       ctx.scale(-width/290,width/290)
-      return openTruck(model,load,sideDown)
+      return openTruck(model,load,sideDown,rear)
     }
     local(0,0,()=>{
       if(period>=1980) return modernTruck(false,period,width)
@@ -370,15 +370,15 @@ function modernTruck(flat,period,width=260) {
 
 // Bodywork, mast and cab geometry in the original tyre and pallet coordinate system.
 const liftBodies=[
-  {enamel:gold,mast:2.03,back:.45,hood:.8,roof:2.29,length:.7,rake:0,
+  {enamel:gold,mast:2.03,hood:.8,roof:2.29,length:.7,rake:0,
     side:[22,493,576,300],grille:[650,477,579,333],lid:[42,841,548,397]},
-  {enamel:['#e2ee95','#829720','#395716'],mast:2.28,back:.54,hood:.93,roof:2.46,length:.65,rake:.02,
+  {enamel:['#e2ee95','#829720','#395716'],mast:2.28,hood:.93,roof:2.46,length:.65,rake:.02,
     side:[20,28,551,209],grille:[607,15,560,230],lid:[1201,22,562,219]},
-  {enamel:['#ffcd72','#f37716','#94321c'],mast:2.5,back:.5,hood:.86,roof:2.19,length:.84,rake:.1,
+  {enamel:['#ffcd72','#f37716','#94321c'],mast:2.5,hood:.86,roof:2.19,length:.84,rake:.1,
     side:[20,251,551,215],grille:[607,251,560,215],lid:[1201,251,562,211]},
-  {enamel:['#93dedc','#148384','#114459'],mast:1.9,back:.34,hood:.64,roof:2.02,length:.66,rake:.23,
+  {enamel:['#93dedc','#148384','#114459'],mast:1.9,hood:.64,roof:2.02,length:.66,rake:.23,
     side:[20,481,551,200],grille:[607,478,560,203],lid:[1201,476,562,205]},
-  {enamel:['#faf6f6','#8c4ac1','#39214d'],mast:2.15,back:.29,hood:.59,roof:2.29,length:.48,rake:.31,
+  {enamel:['#faf6f6','#8c4ac1','#39214d'],mast:2.15,hood:.59,roof:2.29,length:.48,rake:.31,
     side:[20,695,551,183],grille:[607,686,560,191],lid:[1201,690,562,186]}
 ]
 
@@ -387,20 +387,22 @@ const liftBodies=[
 function forklift(s,pose=liftPosition(s)) {
   const {x,y,d,angle,gear}=pose
   const c=Math.cos(angle),v=Math.sin(angle)
-  const point=(a,b,h)=>iso(a*c-b*v,a*v+b*c,h)
+  const C=Math.cos(pose.pitch||0),S=Math.sin(pose.pitch||0)
+  const point=(a,b,h)=>iso((a*C+h*S)*c-b*v,(a*C+h*S)*v+b*c,h*C-a*S)
   const near=c-v>=0?1:-1,front=c+v<0
   const reach=pose.reach
   const turn=pose.steer||0
-  const spin=pose.roll===undefined?d*20:pose.roll*3.8
+  const travel=pose.roll??(liftBay-liftHome)*d
   const operator=employee(s,7)
   const driver=operator?.agent?null:operator
   const {size,year}=liftModel(s)
   const era=Math.floor((year-1950)/20),electric=era>=3
   const heavy=size===2
-  const moving=s.lift.progress&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
+  const moving=(s.lift.progress||s.lift.withdraw)&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
-  const {enamel,mast,back,hood,roof:roofHeight,length,rake,side:sideCover,grille,lid:roofPanel}=liftBodies[era]
+  const back=liftRearAxle(liftModel(s))
+  const {enamel,mast,hood,roof:roofHeight,length,rake,side:sideCover,grille,lid:roofPanel}=liftBodies[era]
   const rear=hood+(heavy?(electric?.09:.17):0)
   const [light,mid,dark]=enamel
   const finish=[
@@ -421,15 +423,17 @@ function forklift(s,pose=liftPosition(s)) {
     const [u,v]=side?point(a+w,b,h):point(a,b+w,h)
     if(Math.abs(x-u)<1) return
     local(x,y,()=>{
-      ctx.transform((u-x)/unit,(v-y)/unit,0,d,0,0)
+      const [l,t]=point(a,b,h-d)
+      ctx.transform((u-x)/unit,(v-y)/unit,(l-x)/unit,(t-y)/unit,0,0)
       ctx.globalAlpha*=opacity
       detail(crop,0,0,unit,unit)
     })
   }
   function lid(a,b,h,w,d,crop=roofPanel) {
-    floor(0,0,h,()=>{
-      ctx.rotate(angle)
-      detail(crop,a*unit,b*unit,w*unit,d*unit)
+    const [x,y]=point(a,b,h),[u,v]=point(a+w,b,h),[p,q]=point(a,b+d,h)
+    local(x,y,()=>{
+      ctx.transform((u-x)/unit,(v-y)/unit,(p-x)/unit,(q-y)/unit,0,0)
+      detail(crop,0,0,unit,unit)
     })
   }
 
@@ -453,6 +457,7 @@ function forklift(s,pose=liftPosition(s)) {
     const b=side*track
     const r=(a>0?(electric?9.8:11.2):era===2?14.5:13)+(heavy?1.5:0)
     const [px,py]=point(a,b,r/unit)
+    const spin=travel*unit/r
     const width=Math.abs(u-w)*dx/unit
     const outer=u+w
     const faceSide=u-w>=0?1:-1
@@ -478,9 +483,14 @@ function forklift(s,pose=liftPosition(s)) {
     }
   }
   function forks() {
-    for(const b of [-.26,.2]) {
-      stripe(-1.81,b,reach,-.92,b,reach,ink,5.6)
-      stripe(-1.79,b,reach+.036,-.92,b,reach+.036,'#96acb7',2.7)
+    const carriage=()=>{
+      shell(-1.01,-.36,reach+.07,.07,.75,.49,steel)
+      for(const b of [-.26,.2]) {
+        stripe(-1.81,b,reach,-1.03,b,reach,ink,5.6)
+        stripe(-1.79,b,reach+.036,-1.03,b,reach+.036,'#96acb7',2.7)
+        stripe(-1.03,b,reach,-1.03,b,reach+.48,ink,5.6)
+        stripe(-1.03,b,reach+.036,-1.03,b,reach+.47,steel[1],2.7)
+      }
     }
     const cargo=()=>{
       const count=liftCargo(s)
@@ -490,13 +500,14 @@ function forklift(s,pose=liftPosition(s)) {
       if(pose.inserting&&!count) return local(...iso(-x,-y),()=>waitingPallet(s))
       if(!count) return
       const lot=liftCargoLot(s)||s,last=finalLiftPallet(s,lot,count)
-      if(pose.inserting) return pallet(-1.78,-.41,reach+.07,count,lot.product,last,lot.modelKey)
-      for(const b of [-.395,-.075,.245]) shell(-1.78,b,reach,.77,.1,.07,wood)
-      shell(-1.78,-.41,reach+.07,.77,.77,.083,wood)
-      local(...point(-1.395,-.025,reach+.157),()=>printedCarton(lot.product,count,last,angle,shell,lot.modelKey))
+      for(const b of [-.37,-.05,.27]) shell(-1.755,b,reach,.77,.1,.07,wood)
+      shell(-1.755,-.385,reach+.07,.77,.77,.083,wood)
+      local(...point(-1.37,0,reach+.157),()=>printedCarton(lot.product,count,last,angle,shell,lot.modelKey,pose.pitch))
     }
-    if(!front) cargo()
-    shell(-1.01,-.36,reach+.07,.07,.75,.49,steel)
+    if(!front) {
+      carriage()
+      cargo()
+    }
     for(const b of [-.38,.29]) {
       const rail=b+.05
       shell(-.94,b,.12,.087,.1,mast-.09,darkSteel)
@@ -516,7 +527,10 @@ function forklift(s,pose=liftPosition(s)) {
     }
     pipe([...point(-.91,.05,.23),...point(-.91,.05,1.89)],2)
     stripe(-.93,.05,reach+.3,-.93,.05,1.89,'#ffebbb',1.4)
-    if(front) cargo()
+    if(front) {
+      carriage()
+      cargo()
+    }
   }
   // The earlier guards use straight steel uprights. The two electric bodies
   // have a raked frame and a shorter roof without moving the driver or forks.
@@ -601,7 +615,7 @@ function forklift(s,pose=liftPosition(s)) {
     shell(.15,-.35,.67,.15,.7,.54,darkSteel,.055)
     panel([735,20,410,431],front?.15:.3,-.35,1.23,.7,.55)
   }
-  at(x,y,0,()=>{
+  at(x,y,pose.z||0,()=>{
     floor(0,0,0,()=>{
       ctx.rotate(angle)
       rect(-42,-26,79,52,'#16263a48',null,0,11)
@@ -611,7 +625,7 @@ function forklift(s,pose=liftPosition(s)) {
       if(pose.loaded&&!pose.inserting) rect(-1.78*unit,-.41*unit,.77*unit,.77*unit,'#16263a35',null,0,5)
     })
     if(!front) forks()
-    for(const a of [-.56,back]) tyre(a,-near)
+    for(const a of [-liftAxle,back]) tyre(a,-near)
     shell(-.85,-.48,.2,hood+.81,.96,.46,finish,electric?.27:era===2?.06:.16)
     shell(-.49,-.39,.66,.78,.85,.08,darkSteel,.045)
     shell(.26,-.46,.64,hood-.26,.92,.35,electric?steel:finish,.15)
@@ -657,7 +671,7 @@ function forklift(s,pose=liftPosition(s)) {
     lid(-.39,-.33,.75,.54,.66,[735,20,410,431])
 
     // Form the mudguards in the same vertical planes as the rotating tyres.
-    for(const a of [-.56,back]) {
+    for(const a of [-liftAxle,back]) {
       const guard=[[-.31,.45],[-.23,.58],[-.12,.64],[.12,.64],[.23,.58],[.31,.45]]
         .flatMap(([offset,rise])=>point(a+offset,.525*near,rise-(a>0?.06:0)))
       line(guard,ink,5)
@@ -678,7 +692,7 @@ function forklift(s,pose=liftPosition(s)) {
         oval(-20*near,5,5,2.7,'#65412e',null)
       })
       const cue=sceneGesture(s,'pallet',driver)
-      crewSprite(s,driver,-.15*c,-.15*v,-near,'drive',{reverse:gear>0&&!!moving,cue})
+      local(...point(-.15,0,.74),()=>local(0,.74*unit,()=>crewSprite(s,driver,0,0,-near,'drive',{reverse:gear>0&&!!moving,cue})))
     }
     if(!front) seat()
     posts(near)

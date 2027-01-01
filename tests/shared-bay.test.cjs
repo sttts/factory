@@ -9,7 +9,7 @@ const yard=x=>`
   buildDoor(s,6)
   addBuilding(s,footprint('dock',${x},10,0))
   for(const o of layout(s,'road',[${x},11],[${x},14]).cells) addBuilding(s,o)
-  activeDock(s,'Eingang').mode='Beides'
+  activeDock(s,'Versand').mode='Beides'
   for(let i=0;i<600;i++) tick(s,step/secondsPerDay)
   if(s.lift.dock!==${x}) throw Error('Missing shipping ramp')
 `
@@ -65,7 +65,12 @@ test('a gantry leaves the neighbouring lorry lane clear in either construction o
       s.money=10000
       s.network.upgrades.push(10)
       const p=newRemodel(s),crane=craneSite(dock)
-      const add=o=>editRemodel(p,{kind:'add',cells:[o]})
+
+      // Isolate trestle spacing from forklift access using the existing level bays.
+      const add=o=>{
+        editRemodel(p,{kind:'add',cells:[o]})
+        if(o.type==='dock') delete p.draft.objects.find(it=>it.type==='dock'&&it.x===o.x).rear
+      }
       add(dock)
       add(first==='crane'?crane:other)
       if(reviewRemodel(p).issue) throw Error('First bay')
@@ -85,6 +90,7 @@ test('both trucks and the full forklift turn clear the actual trestles at every 
     for(let x=6;x<=13;x++) {
       const s=startShift(),dock=footprint('dock',x,10,0),crane=craneSite(dock)
       s.objects.push(dock,...dockRoads(s,dock),crane)
+      s.revision++
       Object.assign(s.lift,{handling:true,targetDock:x})
       for(const post of gantrySupports(crane)) {
         if(!liftYard(s).blocks.some(b=>b.x===post.x&&b.y===post.y)) throw Error('Missing obstacle')
@@ -112,7 +118,7 @@ const gantryYard=`
       const q=reviewRemodel(p)
       if(q.issue) throw Error(q.issue)
       applyRemodel(s,p.draft,q,false)
-      activeDock(s,'Eingang').mode='Versand'
+      activeDock(s,'Versand').mode='Versand'
       Object.assign(s.applicants[0],{job:'Versand',trait:0,ability:2})
       if(!hire(s,0)) throw Error('Missing second dispatcher')
       sharedBreaks(s,false)
@@ -224,7 +230,7 @@ test('an old crane can move to a dock but cannot replace its own operator',()=>{
     s.lift.targetDock=9
     ;[normal,inbound,fallback,reserved,other,liftTripSpeed(s)]
   `)
-  assert.deepEqual([...result],[1.5,1,1.5,1.5,1.5,1.5])
+  assert.deepEqual([...result],[1,1,1,1,1,1])
 })
 
 for(const moving of [false,true]) test('a shared dock accepts supplies with a '+(moving?'departing':'parked')+' outbound lorry',()=>{
@@ -296,4 +302,37 @@ test('a side pickup and express delivery clear a shared dock beside the gate',()
     ;[!s.purchase,!s.freight.length,shippingPosition(s).x]
   `)
   assert.deepEqual([...results],[true,true,11.9])
+})
+
+test('a rear ramp serves the main order and two operating side lines after reload',()=>{
+  const result=model(`
+    let s=automatedShift(null,0,1)
+    arrangeWorkshop(s,0)
+    s.money=10000
+    s.autoOrder=false
+    s.network.buyParts=false
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'add',cells:[footprint('dock',6,10,0)]})
+    if(!orderRemodel(s,plan)) throw Error('Dock')
+    for(let i=0;i<200&&s.remodel;i++) tick(s,.2,false)
+    for(let i=0;i<2;i++) {
+      selectOrder(s,{...s.contracts[0],routeLine:0})
+      hireLineCrew(s)
+      const q=parallelPlan(s)
+      if(q.issue||!orderRemodel(s,q.plan)) throw Error('Line')
+      selectOrder(s,{...marketLot(s,0),routeLine:s.lines[i].id})
+      s=deserialize(serialize(s))
+      for(let j=0;j<500&&(s.remodel||!s.month);j++) tick(s,.2,false)
+    }
+    const loads=new Set()
+    for(let i=0;i<1800;i++) {
+      tick(s,.2,false)
+      if(s.lift.rear&&s.sideDispatch?.stage==='forks'&&!loads.has(s.sideDispatch.lotId)) {
+        loads.add(s.sideDispatch.lotId)
+        s=deserialize(serialize(s))
+      }
+    }
+    ;[loads.size,s.totalSales,s.lastBill?.qty,...s.lines.map(l=>l.done)]
+  `)
+  assert.deepEqual([...result],[2,168,120,24,24])
 })

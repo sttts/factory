@@ -226,7 +226,7 @@ test('one quote combines a plot, a loading lane, a plant and a sale, with no dra
     editRemodel(p,{kind:'pair',quote})
     const q=reviewRemodel(p),untouched=serialize(s)===initial
     const done=orderRemodel(s,p)
-    ;[q.issue,untouched,q.purchase,q.resale,done,s.money,!!activeDock(s,'Eingang'),ventilation(s),s.plots]
+    ;[q.issue,untouched,q.purchase,q.resale,done,s.money,!!activeDock(s,'Versand'),ventilation(s),s.plots]
   `)
   assert.deepEqual([...result],['',true,376,10,true,622,true,1,1])
 })

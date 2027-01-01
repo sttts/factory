@@ -452,7 +452,7 @@ function packingTimes(s,start,rate,travel) {
 // The dispatcher first carries a full pallet, then the short remainder when the lot is complete.
 function stagedTimes(s,start,packed,travel) {
   const w=employee(s,6),a=w?.agent
-  const desk=s.fittings[2].drop||[9,6],bay=[9,9],speed=w?walkingPace(w):1.75
+  const desk=s.fittings[2].drop||[9,6],bay=dispatchSpot(s),speed=w?walkingPace(w):1.75
   const staged=Array(s.atLift??0).fill(start),carried=s.toLift??0
   const waiting=Array(Math.max(0,s.packed-staged.length-carried)).fill(start).concat(packed)
   const walk=waiting.length?travel(desk,bay,speed):0

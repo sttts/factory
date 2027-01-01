@@ -754,9 +754,8 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   const lift=liftPosition(s)
 
   // Sort the roller bed by its full footprint, including the feed under the rack.
-  const run=onMap(s.fittings[4],...shipmentFeed)?1.16:0
-  if(inDistrictView(palletStand.x,palletStand.y-run/2,125)) {
-    enqueue(depthAt(palletStand.x,palletStand.y-run/2),()=>loadingCart(s,lift,run))
+  if(inDistrictView(palletStand.x,palletStand.y-rollerRun/2,125)) {
+    enqueue(rollerDepth(),()=>loadingCart(s,lift))
   }
   if(s.remodel||s.nextWork||s.fittingKeys) drawWorksite(s,enqueue)
   drawRetrofitMoments(s,enqueue)
@@ -779,7 +778,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   receiving(s,enqueue,depthAt)
   if(!roadVehicleAside(s,'shipment')&&inDistrictView(truckX,truckY,190)) enqueue(depthAt(truckX,truckY),()=>{
     shade(truckX-.94,truckY-1.6,1.7,3.65)
-    const bounce=liftCargo(s)&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
+    const bounce=!rearDock(s,shippingDock(s))&&liftCargo(s)&&s.lift.progress>.92?Math.sin(t*23)*1.5:0
     const load=truckCargo(s,departure)
     const leaving=departure<2.5&&!load.items&&s.lastBill?.product===load.id
     local(0,bounce,()=>outgoingVehicle(s,truckX,truckY,load,leaving))
@@ -792,7 +791,12 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   if(departure>=5&&!evacuation(s)&&inDistrictView(truckX+1.15,truckY+.52,125)) enqueue(truckX+truckY+1.6,()=>{
     visualHost(s,dispatchLot(s)||s,'dispatch',truckX+1.15,truckY+.52,-1,'receive',1)
   })
-  if(inDistrictView(lift.x,lift.y,210)) enqueue(depthAt(lift.x,lift.y),()=>{
+
+  // The tines travel above the rollers at pickup and above the open tailgate at the sill.
+  let order=depthAt(lift.x,lift.y)
+  if(lift.inserting) order=Math.max(order,rollerDepth()+.01)
+  if(lift.z) order=Math.max(order,depthAt(truckX,rearStop+rearLength/2)+.01)
+  if(inDistrictView(lift.x,lift.y,210)) enqueue(order,()=>{
     forklift(s,lift)
     const c=Math.cos(lift.angle),v=Math.sin(lift.angle)
     const width=dx*(2.56*Math.abs(c-v)+1.08*Math.abs(c+v))

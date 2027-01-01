@@ -82,6 +82,39 @@ def check(engine):
             } finally {setup(previous)}
         }""")
 
+        # Project the real carton while the forks enter from either side. Its centre
+        # must stay over the stop through pickup and follow the tines in reverse.
+        assert js("""()=>{
+            const previous=ctx,print=printedCarton
+            const paint=document.createElement('canvas').getContext('2d')
+            setup(paint)
+            try {
+                for(const rear of [false,true]) {
+                    const s=startShift()
+                    if(rear) {
+                        const plan=newRemodel(s)
+                        s.money=10000
+                        editRemodel(plan,{kind:'add',cells:[footprint('dock',6,10,0)]})
+                        applyRemodel(s,plan.draft,reviewRemodel(plan),false)
+                        Object.assign(s.lift,{rear:true,targetDock:6})
+                    }
+                    for(const progress of [.488,.5,.518,.536]) {
+                        const loaded=progress>=.5
+                        Object.assign(s.lift,{progress,handling:true,load:loaded?6:0})
+                        s.atLift=loaded?0:6
+                        const pose=liftPosition(s)
+                        let origin
+                        printedCarton=()=>{origin=paint.getTransform()}
+                        forklift(s,pose)
+                        const [u,v]=loaded?iso(pose.x-1.37*Math.cos(pose.angle),pose.y-1.37*Math.sin(pose.angle),pose.reach+.157):
+                            iso(palletStand.x,palletStand.y,.427)
+                        if(!origin||Math.hypot(origin.e-u,origin.f-v)>.01) throw Error('Carton off forks '+[rear,progress])
+                    }
+                }
+                return true
+            } finally {printedCarton=print;setup(previous)}
+        }""")
+
         # Drive through two real turns with the posts and pallet visible at both zoom levels.
         assert js("""()=>{
             const s=startShift(),old={...camera}

@@ -144,7 +144,7 @@ test('the gantry transfers a side pallet once without the forklift, including a 
     const q=reviewRemodel(p)
     if(q.issue) throw Error(q.issue)
     applyRemodel(s,p.draft,q,false)
-    activeDock(s,'Eingang').mode='Versand'
+    if(!activeDock(s,'Versand')) throw Error('Missing dispatch dock')
     s.applicants.unshift({...candidate(s),job:'Versand',trait:0})
     if(!hire(s,0)) throw Error('Missing second dispatcher')
     start(24)

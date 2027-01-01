@@ -694,7 +694,7 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     if(o.type==='hall'&&indoor) return 'Hier ist schon eine Halle'
     if(o.type==='road'&&(indoor||floor)) return 'Straßen gehören auf den Hof'
     if((departments[o.type]||isFinisher(o.type)||['press','bench','buffer'].includes(o.type))&&!indoor&&!floor) return name+' braucht Hallenboden'
-    if(!ignore&&o.type==='buffer'&&[...stationPoints(s),[9,9],stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
+    if(!ignore&&o.type==='buffer'&&[...stationPoints(s),dispatchSpot(s),stockPoint(s),cartonPoint(s)].some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(!ignore&&o.type!=='path'&&stationPoints(s).slice(0,7).some(([a,b])=>x===a&&y===b)) return 'Arbeitsplatz freihalten'
     if(x===11&&y===3||!ignore&&o.type!=='path'&&[stockPoint(s),stockDrop(s)].some(p=>cell(x,y)===cell(...p))) return 'Feld belegt'
     if(stockArea(s)!==ignore&&onMap(stockArea(s),x,y)) return 'Materialanlieferung'
@@ -702,6 +702,7 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
     const driveway=s.eastGate?eastLane(x,y)||x===12&&y===-2:y>=6&&x>=-5&&x<=-3
     if(driveway&&!['road','path'].includes(o.type)) return 'Lkw-Zufahrt freihalten'
     if(blocksLift(s,o,x,y)) return 'Staplerweg freihalten'
+    if(!ignore&&!o.raised&&o.type!=='hall'&&cell(x,y)===cell(...shipmentFeed)) return 'Staplerweg freihalten'
     const fixed=fixedWall(s,x,y)
     if ((!replacingPanel&&fixed)||(x===5&&s.doors.has(y)&&o.type!=='path')||
         (x>=2&&x<=3&&y>=10&&y<=13)) return 'Feld belegt'
@@ -728,7 +729,7 @@ function orderBuilding(s,o,point,delay) {
 function installBuilding(s,o,point) {
   book(s,-o.cost,buildables[o.type][0],'investment',point)
   s.assetValue+=o.cost
-  if(o.type==='dock') o.mode='Eingang'
+  if(o.type==='dock') prepareDock(o)
   if(o.type==='well') s.water.well=true
   if(o.type==='buffer'&&!o.station&&!o.connections) o.station=rackDestination(s,o)?.id
   const placed={...o,age:s.month,health:100}
@@ -1013,7 +1014,12 @@ function layout(s,type,start,end) {
   const driveway=type==='dock'?dockRoads(s,fresh[0]):undefined
   const items=driveway?fresh.concat(driveway):fresh
   const cost=items.reduce((sum,o)=>sum+o.cost,0)
-  const issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':items.map(o=>buildingIssue(s,o,undefined,wall)).find(Boolean)
+  let issue=!fresh.length?'Schon gebaut':cost>s.money?'Zu wenig Geld':items.map(o=>buildingIssue(s,o,undefined,wall)).find(Boolean)
+  if(driveway&&!issue) {
+    fresh[0].rear=true
+    const site={...s,objects:s.objects.concat(items)}
+    if(liftCycle(site,x1).blocked) issue='Staplerweg freihalten'
+  }
   return {cells:fresh,cost,issue,driveway}
 }
 
@@ -1035,6 +1041,12 @@ function storage(s) {
   const capacity=180+count(s,'store')*120
   const used=s.stock.reduce((sum,n)=>sum+n,0)+supplierQuantity(s)+inbound(s,0)
   return {capacity,used,free:Math.max(0,capacity-used)}
+}
+
+// Older level bays retain their assignment and side access.
+function prepareDock(o) {
+  o.mode??='Versand'
+  o.rear=true
 }
 
 // Quote and build only the missing paving across the full width of the dock.
@@ -1067,6 +1079,7 @@ function dockCrane(s,dock) {
   return s.objects.find(o=>o.type==='crane'&&craneDock(s,o)===dock)
 }
 function hoisting(s,o) {
+  if(o.type==='dock') return (s.lift.progress&&s.lift.targetDock===o.x)||s.lift.withdraw?.dock===o.x
   return o.type==='crane'&&s.lift.hoist&&s.lift.targetDock===o.x&&craneDock(s,o)
 }
 function craneSite(dock) {

@@ -468,7 +468,7 @@ function fleetRoadStep(s,t,pose,distance,dt,road) {
 
 // Use the very same poses for collision checks and painting, including vehicles reversing out of a bay.
 function deliveryBody(pose) {return roadBody(pose.x,pose.y,true,4.3,1.92)}
-function shipmentBody(pose) {return roadBody(pose.x,pose.y,true,3.98,2.1)}
+function shipmentBody(pose) {return roadBody(pose.x,pose.y,true,pose.rear?rearLength:3.98,2.1)}
 function pickupBody(pose) {return roadBody(pose.x,pose.y,false,3.98,1.82)}
 function fireBody(age) {return roadBody(9.48+Math.max(0,5-age)**2*.66,12.35,false,3.68,1.45)}
 function fireStart(s) {return s.incident.start??s.incident.until-24}
@@ -575,7 +575,7 @@ function ambulanceAtGate(s,start) {
 }
 function roadUsers(s,key,includeCars=true) {
   const others=roadOccupants(s,key)
-  if(key!=='shipment'&&s.lift.progress) {
+  if(key!=='shipment'&&(s.lift.progress||s.lift.withdraw)) {
     const forklift=liftPosition(s)
     others.push({...liftBody(forklift),forklift})
   }
@@ -756,7 +756,8 @@ function advanceGates(s,dt) {
   const truck=shippingPosition(s)
   if(!shippingTruckReturned(s)) {
     const hold=holdFor('shipment',event)
-    if(hold.retreat&&hold.retreat!=='skipped') retreatShippingTruck(s,hold,dt)
+    if(s.lift.withdraw&&truck.departure<.1) hold.delay+=dt
+    else if(hold.retreat&&hold.retreat!=='skipped') retreatShippingTruck(s,hold,dt)
     else if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
   } else if(traffic.shipment?.roadRecovery&&gateBlocked(s,'shipment',shipmentBody(truck))) {
     // Keep the ramp closed to new loads until the replacement truck can actually park.

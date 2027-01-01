@@ -451,3 +451,70 @@ test('two stationary neighbours clear the braking path in turn and leave the nex
   `)
   assert.deepEqual([...results],[12,true,true,false])
 })
+
+// Follow the ordinary order through each transfer, including a save in motion.
+test('the rear bay leaves 3½ tiles to the kerb and the whole fork turn reaches the rollers',()=>{
+  const result=model(`
+    let s=startShift(null,0,112350)
+    s.money=10000
+    const plan=newRemodel(s)
+    const place=x=>editRemodel(plan,{kind:'add',cells:[footprint('dock',x,10,0)]})
+    place(7)
+    if(!reviewRemodel(plan).issue||!liftCycle(plan.draft,7).obstacle||dockTrial(plan.draft,7)) throw Error('Clipped turn')
+    undoRemodel(plan)
+    place(6)
+    const q=reviewRemodel(plan),before=serialize(s)
+    const old=dockTrial(s),measured=dockTrial(plan.draft,6)
+    if(q.issue||q.cost!==100||before!==serialize(s)||!(measured<old)) throw Error('Invalid comparison')
+    if(!orderRemodel(s,plan)) throw Error('Order')
+    const seen=new Set()
+    let last
+    for(let i=0;i<6200;i++) {
+      tick(s,step/secondsPerDay,false)
+      const p=liftPosition(s),lift=s.lift
+      const phase=lift.rolling?'roll':lift.withdraw?'return':p.pitch>.1?'slope':p.loaded&&p.z>.63?'level':''
+      if(phase&&!seen.has(phase)) {
+        const copy=deserialize(serialize(s)),pose=liftPosition(copy)
+        if(rollerOffset(copy)!==rollerOffset(s)||pose.x!==p.x||pose.y!==p.y||pose.angle!==p.angle||
+          loadingUnits(copy)!==loadingUnits(s)) throw Error(phase)
+        seen.add(phase)
+        s=copy
+      }
+      if(p.pitch!=null) {
+        const ground=y=>truckDeckHeight(ownedMotor(s,'truck'))*Math.max(0,Math.min(1,(y-rearFoot)/(rearCrest-rearFoot)))
+        for(const a of [-liftAxle,liftRearAxle(liftModel(s))]) {
+          const y=p.y-a*Math.cos(p.pitch)
+          if(Math.abs(p.z-a*Math.sin(p.pitch)-ground(y))>.0001) throw Error('Floating axle')
+        }
+      }
+      if(last&&lift.rear) {
+        const axle=p=>[p.x-liftAxle*Math.cos(p.angle),p.y-liftAxle*Math.sin(p.angle)]
+        const [u,v]=axle(last),[x,y]=axle(p),a=(p.angle+last.angle)/2
+        if(Math.abs((x-u)*Math.sin(a)-(y-v)*Math.cos(a))>.003) throw Error('Sliding')
+      }
+      last=lift.rear?p:null
+      if(s.delivered&&!lift.withdraw) break
+    }
+    const dock=activeDock(s,'Versand'),body=shipmentBody(shippingPosition(s))
+    if(!(dock.lastTrip.drive>=measured-.05&&dock.lastTrip.wait>=0)||activeDock(s,'Eingang')) throw Error('Timing')
+    ;[...seen,s.delivered,body.y-body.d,body.y+body.d,old]
+  `)
+  assert.deepEqual([...result],['roll','slope','level','return',6,10.5,14,9])
+})
+
+test('the original bay rolls the first and last pallet to a stationary stop before lifting',()=>{
+  model(yard+`
+    s.atLift=s.packed=24
+    s.lift.rolling=rollerSeconds
+    let rolls=0,offset=0
+    for(let i=0;i<1400&&s.delivered<24;i++) {
+      ship(s,dt)
+      const current=rollerOffset(s)
+      if(current>offset) rolls++
+      if(current&&s.lift.progress>.4&&s.lift.progress<.5) throw Error('Premature insertion')
+      if(current&&s.lift.load&&s.lift.progress<.59&&current!==rollerRun) throw Error('Early next pallet')
+      offset=current
+    }
+    if(rolls!==2||s.delivered!==24||s.atLift) throw Error('Missing pallet')
+  `)
+})

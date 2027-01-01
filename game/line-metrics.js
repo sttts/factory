@@ -739,7 +739,7 @@ function lineDiagram(s,line,days,observations) {
   const truck=boxedGoods(lot),shipping='panel:shipping'
   if(!line||truck) {
     const carrier=employee(s,6),m=mapOf(s),point=line?sideDispatchPoint(s,line):nearGoal(m,s.fittings[2].drop||[9,6])
-    const walk=carrier&&point?coverWalk(m,nearGoal(m,dispatchStand),point,walkingPace(carrier)):Infinity
+    const walk=carrier&&point?coverWalk(m,dispatchSpot(s),point,walkingPace(carrier)):Infinity
     const batch=loadingLimit(s,liftModel(s),lot)
     hand=stage('Versand',last,k+'hand',walk?MONTH*(line?batch:2*palletUnits)/(2*walk):null,
       inventory(k+'stand',bufferLimit(s,'lift')),{...shared('handBusy'),focus:'hand',icon:'order',action:shipping,transit:inventory(k+'carry',2*palletUnits)})

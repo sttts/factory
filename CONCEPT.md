@@ -523,7 +523,7 @@ Inside and out, real sprites sit inside isometric wireframe boxes. Bright edges 
 
 The old position stays visible in the plan. Two presses can swap places even if they overlap after the first move. The plant checks the final layout for space, connections and reachable jobs. The plan totals purchases, sale proceeds and moving costs. Move a machine several times and only the final move counts. **Show problem** locates collisions. Undo first removes the last point of a ventilation route. Escape protects unfinished plans from accidental deletion. New research and the turn of the year refresh the parts list.
 
-Four optional views show **power, fresh water, wastewater and material flow**. Utilities run automatically underground. You choose equipment sites. The grid connection supplies the first 100 kW. Each additional 10 kW or fraction costs 2 M a month. A transformer adds 100 kW of capacity. The backup generator helps in a blackout. Planning a loading bay includes missing road sections to the public street.
+Four optional views show **power, fresh water, wastewater and material flow**. Utilities run automatically underground. You choose equipment sites. The grid connection supplies the first 100 kW. Each additional 10 kW or fraction costs 2 M a month. A transformer adds 100 kW of capacity. The backup generator helps in a blackout. Planning a [second loading bay](#dispatch-rollers-and-rear-loading) includes missing road sections to the public street.
 
 **Test run** compares two copies of the plant over one game month, or three with a control room. It reports output, cart distance and waiting time, staffing requirements, bottleneck and monthly profit. It simulates normal operation after the refit, excluding one-time costs. Results depend on the current order.
 
@@ -1030,9 +1030,56 @@ Clicking the truck opens the **Order book**. Tapping it also puts the load at th
 
 The dispatch worker collects pallets of boxed goods from both the main and additional packing tables. The count on a table shows the boxed goods of its current lot still waiting there. Each pallet stays with its lot throughout the walk, loading and any reload. Only goods delivered to the truck can join its manifest. A vacant post or blocked route can hold the shipment.
 
-A loading dock costs 60 M plus 5 M per missing road tile on its two-by-four approach. Set it to Dispatch or Both. With lifting technology, a gantry crane costs 450 M and spans the entrance. Leave one tile between the gantry and any neighbouring dock for the supports. A second dispatch worker operates it. If the roller table ends at the dock, the crane lifts up to 12 units directly onto the open truck in three simulation seconds. Elsewhere the forklift brings the pallet to the crane and its round trip takes 20% less time. Without a crane operator the forklift handles loading as usual.
-
 Track shipped quantities by order identity even for identical goods and buyers. Leave excess units for the returning truck. An ordinary partial delivery advances the order without booking a sale or charging freight. At the final pickup count all units still unbilled toward market share, apply the agreed terms and charge any freight once. A spot buyer pays then. An invoice customer pays on the due date. A mixed trip can finish one order while another remains open.
+
+### Dispatch rollers and rear loading
+
+The building plan shows where the forklift collects goods and how much time a shorter route can save. The original loading bay stays available. A new ramp gives the same forklift a different place to meet the truck. The fixed dispatch rollers serve both destinations from the start.
+
+![Blueprint, upper-right drop-off, rolling pallet, lower-left pickup, ramp approach and loading from the cab back](docs/dispatch-rollers.webp)
+
+*Frames from the design study, read left to right. The first four stages also apply when the forklift takes the original route. The example uses three loads of six. Playback speed and quantities in the study are illustrative.*
+
+#### One handover for every packing table
+
+1. The dispatch worker collects the actual boxed lot at its packing table and walks to the **upper-right end** of the rollers in the normal map view. The worker puts the cartons on the waiting pallet there, clear of the forklift pickup. Use the same destination for the founding line and every additional line using shared dispatch.
+2. The pallet visibly rolls **from upper right to lower left** when the pickup is clear. Show this movement for the first pallet, a single load, a short final load and every following pallet, including in a starting factory with only the original bay. Keep the next pallet upstream until the occupied position and the withdrawing forks have cleared. The worker can prepare the next load while the forklift is away.
+3. The forklift approaches the **lower-left stop** from clear floor. Only the rollers advance a pallet along the bed. At the stop the pallet stays fixed in plan view while the forks slide under it and lift it. The pallet leaves the stop only when the loaded forklift reverses. From then on it follows the forks exactly. Never slide it sideways to meet the forks or snap it into place on pickup. Keep the wheels off the rollers and back clear before turning. Both routes use the same pickup point. The forklift enters the channels from the side facing its bay. Only the onward path changes.
+4. A unit belongs to one place at a time, from table through worker, rollers, forks or crane to the truck. Drive the drawing from the actual transfer on the game clock. A pallet in motion cannot be collected early. Keep existing pickup priorities, buffer limits, lot identities and partial quantities. A full pickup backs up the same queue. Never add stock, count waiting goods as loaded or book a second delivery on reload.
+
+The rollers are separate from the optional packing conveyor. Moving a nearby rack must leave a usable feed and pickup. Derive the ends, walking destination, fork approach and drawing from the same world geometry. Draw the full roller bed and sort each neighbouring wooden crate at its own depth in the map and blueprint. A foreground crate hides the far end of the rollers.
+
+#### Decide where to build
+
+Keep the decision in **Build**. Hovering over the ramp button or holding it on touch shows the existing illustrated help. Explain that a shorter forklift trip can speed loading, that the driver needs room to turn and that receiving stays at the main store by default. Give the player a concrete instruction to compare the trip with the original bay in the blueprint. Leave the button compact. A normal click or tap starts placement. All comparisons and the trial run belong in the existing plan.
+
+Show the fixed rollers, both ends with a direction arrow, the original loading pad and its markings even before selecting a new ramp. During placement draw the proposed slope, turning space, truck position, road and the forklift's actual loaded and empty paths over the same map. Distinguish the existing and proposed paths. Keep the fixed installations visible under their wireframes.
+
+Reserve a **2 × 6 tile** strip on the south edge. The last 3½ tiles up to the kerb belong to the truck. The ramp and level landing sit behind its rear sill. The turn needs additional free floor outside this strip. Place the incline beside the rollers, clear of their footprint. The truck backs in from the street with its rear facing the high end. Check the complete swept path in both directions. In the starting layout, the site at column 6 clears the turn. Shifting it one tile towards the rollers puts the ramp in the path of the counterweight. Mark the obstruction and show how to move the plan. Derive this from reachability, including fences and equipment, for each layout. A reachable detour may simply be slower.
+
+Quote **60 M plus 5 M per missing road tile**. Reuse paid paving and plan the whole approach to the street. Eight missing tiles give the example price of 100 M. Count each tile once. New ramps default to **Dispatch**. The original receiving point, store and inbound pallets stay where they are. Preserve explicit Receiving, Dispatch and Both choices in the existing properties and in saves. Preserve the committed destination of vehicles already in transit and the original bay fallback when an approach is occupied.
+
+#### Compare a complete forklift cycle
+
+Use the existing steering, clearance and vehicle speed rules for the trial, simulation and forecasts. For each site start with the same forklift and load at the pickup, drive loaded to the truck, hand over, reverse clear and return empty to the same ready position. Include turning and manoeuvring. Keep the normal driving speed on the slope. Replace the flat 50% dock speed increase with the time saved by the actual route. Dispatch alone must never shorten supplier lead time or imply a warehouse move. Do not promise a blanket one-day delivery saving in the build help.
+
+Compare distance and elapsed game time for the original bay and candidate side by side. Label estimates before a trial. Show measured times and the signed difference after comparable runs, including ties and losses. A blocked route has no valid time. Recalculate when the site or obstacles change. A trial spends no money, moves no real stock and advances no live orders. Distinguish actual traffic and waiting for a truck from driving time when checking the result in operation. A faster trip need not increase output when another stage limits shipments.
+
+#### Meet the truck at the rear
+
+Use the existing fleet and projection. The new ramp is a solid, short incline up to bed height. Align the rear sill, open tailgate and top edge so the lowered tailgate bridges the gap. Keep both side boards up. Show the wheels following the slope and the forks reaching just inside the open rear. Suggest the handover with a short entry, then reverse out. Keep the original bay's approach and loading animation.
+
+Follow the front axle's path through every turn, including the final steering correction before the ramp. Keep the vehicle tangent to that path with the forks leading in forward gear and trailing in reverse. Steer at the rear axle. Rotate each wheel by its signed distance travelled divided by its radius. Stop the wheels during pickup and handover. Apply the same steering on the empty return.
+
+Derive chassis pitch from the heights under the front and rear wheels at a fixed wheelbase, including when the axles straddle the foot or crest. Keep steering independent of pitch so the truck approach never locks the forklift's heading on flat ground. Project the parts in world coordinates. Rotating the finished sprite in screen space skews the transverse edges. The mast, forks and pallet share the chassis pitch throughout the climb and withdrawal. The carriage may slide along the mast to clear the slope. Never counter-tilt the forks to cancel the incline.
+
+End the incline with a short level landing at bed height. Make the landing and lowered tailgate together long enough to support both axles on the level before transferring the goods. Only then do the forks run parallel to the bed and the pallet edges line up with its two isometric axes.
+
+Use the same drawing order for pickup, turns, the incline and the empty return. When viewed from the fork side, draw the mast rails and lifting cylinder first, then the carriage, then both L-shaped forks with their heels visible on the front of the carriage. Draw the pallet over the tines. The cylinder must never cut through the carriage or hide either fork heel in a front view.
+
+Reuse the [shared truck manifest](#one-truck-several-customers) and its nine symbolic positions. At the new ramp fill the bed progressively **from the cab towards the tailgate** as goods actually transfer. Preserve the product colours and exact manifest counts. Sort occupied positions by projected depth independently of fill order. The driver need not travel down the bed or leave a full pallet model on it. Close the tailgate once clear for departure.
+
+With lifting technology, a gantry crane costs 450 M and spans the entrance. Leave one tile between the gantry and any neighbouring dock for the supports. A second dispatch worker operates it. If the roller table ends at the dock, the crane lifts up to 12 units directly onto the open truck in three simulation seconds. Elsewhere the forklift brings the pallet to the crane and its round trip takes 20% less time. Without a crane operator the forklift handles loading as usual.
 
 ### Materials and market prices
 

@@ -10,6 +10,66 @@ from founding import acknowledge_party, found_company
 game = Path(__file__).resolve().parents[1] / 'dist/Factory.html'
 
 
+def check_dock(page, touch=False):
+    # Compare both bays in the existing plan, then pay and follow the first delivery.
+    page.evaluate("""()=>{
+        setSpeed(0)
+        setHints('off')
+        panels.replaceChildren()
+        state=startShift(state.identity,0,112350)
+        state.money=10000
+        updateUI(true)
+    }""")
+
+    def click(selector):
+        item = page.locator(selector)
+        item.tap() if touch else item.click()
+
+    click('#planToggle')
+    if not page.evaluate('floorPlan.catalogue'):
+        click('#catalogue [data-edit=palette]')
+    click('#catalogue [data-category=cargo]')
+    click('#catalogue [data-plan=dock]')
+    x, y = page.evaluate("""()=>{
+        focusPlan([6.5,10.5,0],1.2)
+        projectCamera()
+        render(state)
+        const [u,v]=iso(6.5,10.5),r=world.getBoundingClientRect()
+        return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+    }""")
+    if touch:
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.click(x, y)
+
+    assert page.evaluate('floorPlan.result.cost===100&&!floorPlan.result.issue')
+    click('#planner [data-edit=compare]')
+    page.wait_for_function('floorPlan.compare.includes("Probefahrt")')
+
+    assert page.evaluate('state.money===10000&&floorPlan.compare.includes("9,00")')
+    click('#planner [data-edit=order]')
+    assert page.evaluate('!floorPlan&&state.money===9900')
+    result = page.evaluate("""()=>{
+        let s=state
+        const seen=new Set()
+        for(let i=0;i<6000;i++){
+            tick(s,step/secondsPerDay,false)
+            const p=liftPosition(s)
+            const phase=s.lift.rolling?'roll':p.pitch>.1?'incline':s.lift.withdraw?'empty':''
+            if(phase&&!seen.has(phase)){
+                state=s=deserialize(serialize(s))
+                seen.add(phase)
+                render(s)
+            }
+            if(s.delivered&&seen.size===3&&!s.lift.withdraw)break
+        }
+        const body=shipmentBody(shippingPosition(s))
+        return [s.delivered,Array.from(seen),body.y-body.d,body.y+body.d,s.lift.blocked]
+    }""")
+    assert result == [6, ['roll', 'incline', 'empty'], 10.5, 14, None], result
+
+
+
 def check_loading(page):
     # Keep the pointer over the loading bay while the quantities change under it.
     point = page.evaluate("""()=>{
@@ -773,6 +833,7 @@ def check(engine):
         assert page.evaluate("$('#win-vehicle').vehicle===state.network.trips[0].vehicle")
         print(engine.name, '96 freight views, 81 model previews, 27 drop sides, 1620 class views, wheel alignment and fleet click OK')
         check_motors(page)
+        check_dock(page)
         page.close()
 
         phone = browser.new_page(locale='de-DE', viewport={'width': 360, 'height': 820}, has_touch=True)
@@ -781,6 +842,7 @@ def check(engine):
         phone.evaluate("setSpeed(0);setHints('off')")
         check_mixed(phone, touch=True)
         check_motors(phone, touch=True)
+        check_dock(phone, touch=True)
         phone.close()
         print(engine.name, 'mixed loads, pickup and touch order book OK')
 

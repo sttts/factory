@@ -33,7 +33,8 @@ function outgoingVehicle(s,x,y,load,leaving) {
     // At the bay only the forks need side access. A crane always lowers the pallet from above.
     const loading=s.lift.progress>0||load.items&&load.n>0
     const sideDown=loading&&shippingTruckReady(s)&&!loadingMode(s,{product:load.id})
-    return freightTruck(x,y,290,model.year,load,model,sideDown)
+    const rear=rearDock(s,shippingDock(s))
+    return freightTruck(x,rear?y-rearLength/2:y,290,model.year,load,model,!rear&&sideDown,rear?{open:shippingTruckReady(s)||!!s.lift.withdraw}:null)
   }
   deliveryTruck(x,y,year(s))
   if(!load.n&&!s.outbound) return

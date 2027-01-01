@@ -137,6 +137,34 @@ function* planTrial(plan) {
   return {months,results,holiday,month}
 }
 
+// Time one uninterrupted circuit with the real controls and the factory's own vehicle.
+// Only the test driver's pose changes. No orders, cash, pedestrians or invoices participate.
+function dockTrial(site,dock) {
+  const s={...site,network:{...site.network,trips:[],meeting:null,traffic:{}},
+    purchase:null,lastReceipt:-1000,lastShipment:-1000,shipment:null,visit:null,rescue:null,
+    incident:null,freight:[],sideDispatch:null,workers:site.workers.map(w=>({...w,agent:null})),
+    lift:{dock,handling:true,progress:.5,targetDock:dock||0,load:palletUnits}}
+  const lift=s.lift
+  s.liftSpeed=liftTripSpeed(s)
+  if(liftCycle(s,dock).blocked) return
+  if(rearDock(s,dock)) lift.rear=true
+  let loaded=true
+  for(let i=1;i<=180/step;i++) {
+    if(lift.withdraw) withdrawLift(s,step)
+    else {
+      lift.progress=advanceLift(s,step)
+      if(lift.blocked) return
+      if(!loaded&&lift.progress>=.5) return i*step
+      if(lift.progress===1) {
+        lift.load=lift.progress=0
+        startWithdrawal(lift)
+        delete lift.targetDock
+        loaded=false
+      }
+    }
+  }
+}
+
 // Before the first delivery there may be no useful history, even when the owner acts immediately.
 // Keep the planning preview out of the save and compare only against the very same signed batch.
 const passageForecasts=new WeakMap()

@@ -56,6 +56,9 @@ def check_build_help(browser, touch):
               (r.right<=tile.left || r.left>=tile.right || r.bottom<=tile.top || r.top>=tile.bottom) &&
               caption.top>=photo.top+el.clientTop && caption.bottom<=photo.bottom-el.clientTop
         }"""), (kind, page.viewport_size)
+        if kind == 'dock':
+            note = page.locator('#buttonHelp').inner_text()
+            assert '3,5' in note and '60 M' in note and '5 M' in note, note
         shown = preview.evaluate(artwork)
         if touch:
             origin.dispatch_event('pointerup', point)

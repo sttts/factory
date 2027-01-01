@@ -32,7 +32,7 @@ function mapOf(s) {
     } else block(o.x,o.y,o.w,o.d)
   }
   block(9,10,1,1)
-  block(...trolleyStand,1,1)
+  block(...shipmentFeed,1,2)
   block(11,3,1,1)
   const monument=!!visibleTribute(s)
   if(monument) {
@@ -55,6 +55,9 @@ function mapOf(s) {
     else if (o.type==='path') costs[cell(o.x,o.y)]=5
     else if (o.type==='road') costs[cell(o.x,o.y)]=14
     else block(o.x,o.y,o.w,o.d)
+  }
+  for(const o of s.objects) {
+    if(o.type==='dock'&&rearDock(s,o.x)) block(o.x,o.y-2,2,6)
   }
   const spots=[]
   for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
@@ -568,6 +571,10 @@ function nextTile(a,m,handler=false,reserve=false) {
   const dest=cell(a.targetX,a.targetY)
   const traffic=reserve&&a.cargo==='trolley'&&m.traffic
   const field=cartFlow(m,dest,traffic)
+
+  // Give a working cart priority over an idle one in a head-on encounter.
+  const yieldFirst=traffic&&a.activity==='idle'&&a.wait>=.15&&a.wait<.35&&m.handlers.some(({agent:b})=>b&&b.activity!=='idle'&&
+    Math.abs(b.x-a.x)+Math.abs(b.y-a.y)===1&&field[cell(b.x,b.y)]<field[cell(a.x,a.y)])
   const from=cell(a.x,a.y)
   let score=65535,best,detour
   for(const [x,y] of cardinal) {
@@ -584,7 +591,7 @@ function nextTile(a,m,handler=false,reserve=false) {
 
     // A queued robot may have to retreat twice to clear an oncoming cart's exit.
     const side=field[i]>=field[from]
-    if(side&&(a.wait<.35||m.busy[i]||(!traffic||a.wait<.6)&&(a.detour||i===a.previous))) continue
+    if(side&&(a.wait<(yieldFirst?.15:.35)||m.busy[i]||(!traffic||a.wait<.6)&&(a.detour||i===a.previous))) continue
     if(m.busy[i]&&a.wait<(handler||traffic ? .15 : pedestrianWait)) continue
     if(traffic&&traffic.outlets.has(i)&&traffic.outlets.get(i)!==i-from&&i!==dest) continue
     if(traffic) {
@@ -1016,7 +1023,7 @@ function advanceStaff(s,dt) {
   const workers=m.carriers
 
   // After a shared retreat the returning crew must still walk around the cab during unloading.
-  m.lift=s.lift.progress||s.lift.blocked||s.lift.clearing?liftPosition(s):null
+  m.lift=s.lift.progress||s.lift.withdraw||s.lift.blocked||s.lift.clearing?liftPosition(s):null
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision

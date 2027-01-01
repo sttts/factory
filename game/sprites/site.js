@@ -695,16 +695,18 @@ function pallet(x,y,z,n,id,last=false,modelKey) {
   at(x+.385,y+.385,z+.087,()=>printedCarton(id,n,last,0,null,modelKey))
 }
 
-function waitingPallet(s,offset=0) {
-  const {x,y,w,d}=palletStand
+function waitingPallet(s,offset=rollerOffset(s)) {
+  const {x,y}=palletStand
   const side=sidePalletAtStand(s),dispatch=side&&dispatchPalletLot(s)
   if(dispatch&&(!s.lift.progress||s.sideDispatch.stage==='pickup'))
-    return pallet(x-w,y-d-offset,.34,side,dispatch.product,finalLiftPallet(s,dispatch,side),dispatch.modelKey)
+    return pallet(x-.385,y-.385-offset,.34,side,dispatch.product,finalLiftPallet(s,dispatch,side),dispatch.modelKey)
   const n=s.atLift||0,lot=dispatchLot(s)||s
-  pallet(x-w,y-d-offset,.34,Math.min(n,12),lot.product,isFinalPallet(s,n+s.lift.load)&&n<=12,lot.modelKey)
+  pallet(x-.385,y-.385-offset,.34,Math.min(n,12),lot.product,isFinalPallet(s,n+s.lift.load)&&n<=12,lot.modelKey)
 }
 
-function loadingCart(s,lift,run) {
+function rollerDepth() {return depthAt(palletStand.x,palletStand.y-rollerRun/2)}
+function loadingCart(s,lift) {
+  const run=rollerRun
   const x=palletStand.x-palletStand.w,y=palletStand.y-palletStand.d
 
   // The receiving stop is fixed. The next pallet can roll up only after the
@@ -717,10 +719,10 @@ function loadingCart(s,lift,run) {
   }
   for(const u of [.04,.68]) block(x+u,y+.76,.24,.1,.06,.09,red)
   const n=s.atLift||0,lot=dispatchLot(s)||s
-  const feed=lift.loaded?liftPace(Math.max(0,Math.min(1,(s.lift.progress-.59)/.08)),.2):1
-  if(n>12&&feed===1&&run) pallet(x,y-run,.34,Math.min(n-12,12),lot.product,isFinalPallet(s,n+s.lift.load)&&n<=24,lot.modelKey)
-  if((run||feed===1)&&(!lift.inserting||lift.loaded)) waitingPallet(s,run*(1-feed))
+  const offset=rollerOffset(s)
+  if(!offset&&n>liftLimit(s)) pallet(x+.025,y-run+.025,.34,Math.min(n-liftLimit(s),12),lot.product,isFinalPallet(s,n+s.lift.load),lot.modelKey)
+  if(!lift.inserting||lift.loaded) waitingPallet(s,offset)
   const carried=s.sideDispatch?.stage==='carry'?s.sideDispatch.n:s.toLift||0
   const label=loadingMode(s)==='direct'?'Portalkran':'Übergabe an den Stapler'
-  hitBox('order',x+.37,y+.37,-.22,68,84,label,(n+sidePalletAtStand(s))+' Stück bereit · '+carried+' unterwegs')
+  if(!floorPlan) hitBox('order',x+.37,y+.37,-.22,68,84,label,(n+sidePalletAtStand(s))+' Stück bereit · '+carried+' unterwegs')
 }

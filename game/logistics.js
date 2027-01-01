@@ -5,6 +5,7 @@ const sideGate=[13.72,10.3,1.3]
 function sharedLane(a,b) { return a&&b&&Math.abs(a-b)<=2 }
 function shippingDock(s) {
   // Keep the handover point fixed until the driver has returned with the load.
+  if(s.lift.withdraw) return s.lift.withdraw.dock
   if(s.lift.targetDock!==undefined) return s.lift.targetDock||undefined
 
   // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
@@ -19,7 +20,7 @@ function shippingDock(s) {
 }
 function shippingBay(s) {
   const dock=shippingDock(s)
-  return [dock?dock+.9:2.94,11.94,1.4]
+  return rearDock(s,dock)?[rearCenter(dock),rearStop+rearLength/2,1.4]:[dock?dock+.9:2.94,11.94,1.4]
 }
 
 // A physical trip can leave the production order open. It must not restart the main line's cooldown.
@@ -139,7 +140,7 @@ function loadingLimit(s,model=liftModel(s),lot=dispatchLot(s)) {
   return loadingMode(s,lot)==='direct'?2*palletUnits:motorLoad('lift',model)
 }
 function liftTravelDays(s,model=liftModel(s)) {
-  return (loadingMode(s)==='direct'?directSeconds:9*motorTime(model)/(s.liftSpeed||1))/secondsPerDay
+  return (loadingMode(s)==='direct'?directSeconds:liftCycle(s,shippingDock(s),model).seconds)/secondsPerDay
 }
 
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
@@ -289,7 +290,7 @@ function receivingPosition(s) {
 function shippingPosition(s) {
   const departure=truckAge(s)
   const [x,y]=shippingBay(s)
-  return {x,y:y+(departure<truckTurnaround?Math.min(departure,truckTurnaround-departure)**2*shippingCurve:0),departure}
+  return {x,rear:rearDock(s,shippingDock(s)),y:y+(departure<truckTurnaround?Math.min(departure,truckTurnaround-departure)**2*shippingCurve:0),departure}
 }
 function pickupPosition(s,dt=0) {
   const pickup=sidePickup(s)
@@ -495,10 +496,34 @@ function warehouseGoal(s,w=employee(s,5)) {
   return [...feed,finishingLine(s)?'Vorrat prüfen':'Vorrat an den Pressen prüfen','work']
 }
 
-const dispatchStand=[9,9]
+// Stand alongside the head of the rollers. The two pallet positions are never walking destinations.
+const dispatchStand=[9,8]
+function dispatchSpot(s) {
+  const m=mapOf(s)
+  if(!m.dispatch) {
+    const dock=activeDock(s,'Versand')
+    const path=dock&&rearDock(s,dock.x)&&rearApproach(dock.x)
+    const open=[dispatchStand,[10,7],[11,8],[9,7],[11,7]].filter(p=>m.costs[cell(...p)])
+
+    // If all three faces are enclosed, use the same accessible corner as the adjoining rack.
+    if(!path&&!open.some(p=>Math.abs(p[0]-10)+Math.abs(p[1]-8)===1)) open.unshift(nearGoal(m,[9,9]))
+    m.dispatch=open.find(p=>!path||!onRearPath(path,...p))||open[0]||dispatchStand
+  }
+  return m.dispatch
+}
+const rollerSeconds=.68
+function advanceRollers(s,seconds) {
+  const lift=s.lift
+  if(!lift.rolling) return
+  if(!s.atLift&&!sidePalletAtStand(s)) delete lift.rolling
+  else if(!loadingUnits(s)||lift.progress>=(lift.rear?.62:.59)) {
+    lift.rolling-=seconds
+    if(lift.rolling<=0) delete lift.rolling
+  }
+}
 function sideDispatchPoint(s,o) {
   const id=o.line??o.id,bench=lineBench(s,id)
-  const m=mapOf(s),distances=flow(m,cell(...nearGoal(m,dispatchStand)))
+  const m=mapOf(s),distances=flow(m,cell(...dispatchSpot(s)))
   const reachable=p=>p&&m.costs[cell(...p)]&&distances[cell(...p)]!==65535
   if(!bench) {
     const point=o.dispatchPoint&&nearGoal(m,o.dispatchPoint)
@@ -533,7 +558,7 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   if(!dispatcher) return {...total,issue:'Versand unbesetzt'}
   const point=sideDispatchPoint(s,source)
   if(!point) return {...total,issue:'Wartet auf freien Weg'}
-  const m=mapOf(s),speed=walkingPace(dispatcher),stand=nearGoal(m,dispatchStand)
+  const m=mapOf(s),speed=walkingPace(dispatcher),stand=dispatchSpot(s)
   const trip=target=>coverWalk(m,stand,target,speed)+coverWalk(m,target,stand,speed)+travel
   const tail=trip(point)
   if(!Number.isFinite(tail)) return {...total,issue:'Wartet auf freien Weg'}
@@ -550,7 +575,7 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
 function carryingDispatch(s) { return s.toLift||s.sideDispatch?.stage==='carry' }
 
 function dispatchGoal(s) {
-  if(carryingDispatch(s)) return [...dispatchStand,'Palette zum Stapler bringen','stage','goods']
+  if(carryingDispatch(s)) return [...dispatchSpot(s),'Palette zum Stapler bringen','stage','goods']
   const pallet=s.sideDispatch
   if(pallet?.stage==='collect') {
     const lot=dispatchPalletLot(s),point=lot&&sideDispatchPoint(s,lot)
@@ -647,6 +672,7 @@ function dispatchHandovers(s) {
     if(atWork(dispatcher,'stage')) {
       passUnits(s,side,'hand',pallet.n,side.truckReady)
       pallet.stage='stage'
+      s.lift.rolling=rollerSeconds
     }
     return
   }
@@ -675,6 +701,7 @@ function dispatchHandovers(s) {
   }
   if(s.toLift&&atWork(dispatcher,'stage')) {
     passUnits(s,dispatchLot(s),'hand',s.toLift,sent)
+    if(!s.atLift&&!sidePalletAtStand(s)) s.lift.rolling=rollerSeconds
     s.atLift+=s.toLift
     s.toLift=0
   }

@@ -117,6 +117,7 @@ function editRemodel(plan,edit) {
   }
   const add=o=>{
     const placed={...o,age:d.month,health:100}
+    if(o.type==='dock') prepareDock(placed)
     if(departments[placed.type]) {
       d.plannedAssets=(d.plannedAssets||0)+1
       placed.plannedAsset=d.plannedAssets
@@ -140,6 +141,7 @@ function editRemodel(plan,edit) {
     const moved=shiftPart(target,edit.x,edit.y,edit.rot)
     if(moved.type==='conveyor'&&changedPlace(target,moved)) connectConveyor(d,moved)
     list[list.indexOf(target)]=moved
+    if(moved.type==='dock'&&!moved.rot&&moved.y===10) for(const road of dockRoads(d,moved)) add(road)
     if(target.raised&&(moved.x!==target.x||moved.y!==target.y)) {
       const issue=divertDuct(d,target,moved)
       if(issue) return issue
@@ -268,6 +270,8 @@ function reviewRemodel(plan) {
   if(busy) return fail('Umbau',busy.before)
   const lifting=[...q.sales,...q.moves].find(change=>hoisting(s,change.before))
   if(lifting) return fail('Nicht verfügbar',lifting.before)
+  const activeRamp=s.lift.withdraw?.dock??(s.lift.rear?s.lift.targetDock:undefined)
+  if(activeRamp&&!rearDock(d,activeRamp)) return fail('Nicht verfügbar')
   if(s.lost||s.remodel||d.objects.length>800) return fail('Nicht verfügbar')
   for(const {before:o} of q.sales) {
     if(o.type==='buffer'&&rackLoad(s,o,true)) return fail('Erst das Zwischenlager leeren.',o)
@@ -297,8 +301,11 @@ function reviewRemodel(plan) {
   if(!m.costs[cell(x,y)]) return fail('Das Feld vor der Bürotreppe freihalten.',{x,y})
   if(!clear([x,y])) return fail('Einen Weg vom Hallengang zur Bürotreppe öffnen.',{x,y})
   const gate=stationPoint(d,8)
-  const aisles=[home,[3,5],[9,9],gate]
+
+  // The dispatcher visits the roller feed briefly. Only fixed posts and the turn need dedicated space.
+  const aisles=[home,[3,5],gate]
   const reserved=new Set([...aisles,[x,y]].map(p=>cell(...p)))
+  reserveDispatch(d,m,reserved)
   const furnitureAccess=[]
   const area=stockArea(d)
   if(!clear(gate)) return fail('Lkw-Zufahrt freihalten',area)
@@ -342,7 +349,7 @@ function reviewRemodel(plan) {
 
   // The trolley can still be returning from the last job. Keep its next routing point connected.
   const trolley=s.cart.next||[s.cart.x,s.cart.y]
-  for(const [x,y] of [...aisles,trolley]) {
+  for(const [x,y] of [...aisles,dispatchSpot(d),trolley]) {
     if(!clear([x,y])) return fail('Transportweg zum Packtisch blockiert.',{x,y})
   }
   for(const l of d.lines) {
@@ -362,6 +369,7 @@ function reviewRemodel(plan) {
     if(o.type==='fan'&&!intakeSource(d,o)&&(!original||intakeSource(s,original))) return fail('Keine Maschine in Reichweite.',o)
     if(o.type==='fan'&&!fans.includes(o)&&(!original||oldFans.includes(original))) return fail('Kein Weg zum Schornstein.',o)
     if(o.type==='dock') {
+      if(rearDock(d,o.x)&&liftCycle(d,o.x).blocked) return fail('Staplerweg freihalten',o)
       if(!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
       if(dockRoads(d,o).length&&(!original||!dockRoads(s,original).length)) return fail('Kein Anschluss',o)
     }

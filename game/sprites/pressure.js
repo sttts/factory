@@ -153,12 +153,7 @@ function problemRole(r) {
 // Follow the actual cart stops, worker posts and loaded fork carriage, including a diversion around a building.
 function problemRoute(s,{from,to,via}) {
   if(from.id==='order'&&to.id==='order') {
-    const road=s.lift.route?.points
-    const pickup=[[forkStop,handoverLane],...pickupCurve.slice().reverse()]
-    if(road) return pickup.concat(liftCargo(s)?road:road.slice().reverse())
-    const end=liftRamp(s),steps=Math.ceil(Math.abs(liftBay-end))||1
-    for(let i=1;i<=steps;i++) pickup.push([liftBay+(end-liftBay)*i/steps,liftLane])
-    return pickup
+    return dispatchTrail(s)
   }
   if(via.length||from.id==='cart'&&to.id==='cart') return via
   const start=from.access,end=to.access

@@ -176,7 +176,7 @@ function packingInk(id) {
   if(id===0) return red
   return cartonPrint[products[id].sector]||[gold,steel,green,enamelBlue,darkSteel][id%5]
 }
-function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
+function printedCarton(id,n,last=false,angle=0,shell,modelKey,pitch=0) {
   const colors=packingInk(id)
   const tiers=Math.ceil(Math.min(n,12)/4)
   const h=tiers*.217
@@ -184,7 +184,17 @@ function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
   // Two adjacent printed faces stay upright even when a pallet turns under the camera.
   const tilt=angle-Math.round(angle/(Math.PI/2))*Math.PI/2
   const c=Math.cos(tilt),v=Math.sin(tilt)
+  const C=Math.cos(pitch),S=Math.sin(pitch)
+  const point=(x,y,z)=>iso(x,y*C-z*S,y*S+z*C)
   function side(dir,z,draw) {
+    if(pitch) {
+      const along=dir===1?point(1,0,0):point(0,-1,0)
+      const down=point(0,0,-1)
+      return local(...point(-dir*.36,.36,z),()=>{
+        ctx.transform(along[0]/unit,along[1]/unit,down[0]/unit,down[1]/unit,0,0)
+        draw()
+      })
+    }
     if(!tilt) return face(-dir*.36,.36,z,dir,draw)
     if(c-dir*v<.001) return
     at(-.36*(dir*c+v),.36*(c-dir*v),z,()=>{
@@ -212,7 +222,8 @@ function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
       line([18,4,31,4],'#ffdc87',2)
     })
   }
-  floor(0,0,h,()=>{
+  local(...point(0,0,h),()=>{
+    ctx.transform(dx/unit,.5,-dx*C/unit,.5*C-S,0,0)
     ctx.rotate(tilt)
     rect(-17,-2,34,4,'#ffecb3',null)
     line([-17,0,17,0],'#9c733c',.85)
@@ -221,11 +232,11 @@ function printedCarton(id,n,last=false,angle=0,shell,modelKey) {
       rosette(10)
     }
   })
-  if(id!==2) local(0,-h*unit+4,()=>{
+  if(id!==2) local(...point(0,0,h-.08),()=>{
     ctx.scale(.48,.48)
     goods(id,0,0,0)
   })
-  at(-.14*c-.18*v,.18*c-.14*v,h+.03,()=>{
+  local(...point(-.14*c-.18*v,.18*c-.14*v,h+.03),()=>{
     rect(-6,-5,13,10,'#fff7dd',ink,.9,1)
     ctx.font='bold 9px sans-serif'
     ctx.textAlign='center'

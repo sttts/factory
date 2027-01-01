@@ -515,9 +515,21 @@ function completeShipment(s) {
   dispatch(s)
 }
 function ship(s, dt) {
-  loadGoods(s,dt)
   const {lift}=s
-  if(lift.progress) return
+  const before=lift.progress,back=lift.withdraw?.dist
+  loadGoods(s,dt)
+  if(lift.rear&&before===0&&!lift.clock) lift.clock={drive:0,wait:0}
+  if(lift.clock) {
+    const moved=before!==lift.progress||back!==lift.withdraw?.dist
+    lift.clock[moved?'drive':'wait']+=motionSeconds(dt)
+    if(back&&!lift.withdraw) {
+      const o=s.objects.find(o=>o.type==='dock'&&o.x===lift.dock)
+      if(o) o.lastTrip=lift.clock
+      delete lift.clock
+    }
+  }
+  if(lift.progress||lift.blocked) return
+  startWithdrawal(lift)
 
   // Bind a departing truck to the unloading bay before releasing it for the next order.
   if(lift.targetDock!==undefined&&(!lift.blocked||lift.hoist)) {
@@ -557,7 +569,12 @@ function loadGoods(s,dt) {
     }
   }
   const lift = s.lift
-  if(!lift.progress&&lift.dock&&!shippingDock(s)) clearLiftBay(s,motionSeconds(dt))
+  if(!lift.progress&&!lift.withdraw&&lift.dock&&!shippingDock(s)) clearLiftBay(s,motionSeconds(dt))
+  advanceRollers(s,motionSeconds(dt))
+  if(lift.withdraw) {
+    withdrawLift(s,motionSeconds(dt))
+    return
+  }
   const side=s.sideDispatch
   const sideTurn=side&&(side.stage==='pickup'||side.stage==='forks'||side.stage==='stage'&&!lift.progress&&!s.toLift)
   if((s.posts[7]===null||employee(s,7)?.agent)&&loadingMode(s,sideTurn?dispatchPalletLot(s):lot)!=='direct') return
@@ -574,6 +591,7 @@ function loadGoods(s,dt) {
     lift.load = Math.min(loadingLimit(s),s.atLift)
     passUnits(s,lot,'fork',lift.load,loadedMain(s))
     s.atLift -= lift.load
+    if(s.atLift||sidePalletAtStand(s)) lift.rolling=rollerSeconds
     s.packed -= lift.load
   }
   if (lift.progress >= 1) {
@@ -625,6 +643,7 @@ function shipSidePallet(s,dt) {
   if(old<.5&&lift.progress>=.5) {
     passUnits(s,lot,'fork',pallet.n,lot?.truckReady)
     pallet.stage='forks'
+    if(s.atLift) lift.rolling=rollerSeconds
   }
   if(lift.progress<1) return true
 
@@ -658,7 +677,7 @@ function updateSpeed(s) {
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
   s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
-  if(!s.lift.progress&&s.lift.dock!==dock?.x) {
+  if(!s.lift.progress&&!s.lift.withdraw&&s.lift.dock!==dock?.x) {
     s.lift.parkedX=liftOrigin(s)
     s.lift.dock=dock?.x
   }

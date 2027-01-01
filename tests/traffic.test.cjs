@@ -299,7 +299,7 @@ test('a recovering lorry waits for an occupied ramp before dispatching its next 
     buildDoor(s,6)
     addBuilding(s,footprint('dock',9,10,0))
     for(const o of layout(s,'road',[9,11],[9,14]).cells) addBuilding(s,o)
-    activeDock(s,'Eingang').mode='Beides'
+    activeDock(s,'Versand').mode='Beides'
     s.time=12-8/secondsPerDay
     workplaceAccident(s,'Kreislaufzusammenbruch',s.workers[0])
     respondToIncident(s)
@@ -379,7 +379,7 @@ test('a new side pickup waits outside the returning lorry’s reserved ramp',()=
     buildDoor(s,6)
     addBuilding(s,footprint('dock',11,10,0))
     for(const o of layout(s,'road',[11,11],[11,14]).cells) addBuilding(s,o)
-    activeDock(s,'Eingang').mode='Beides'
+    activeDock(s,'Versand').mode='Beides'
     s.time=12
     s.purchase=null
     s.lift.dock=11

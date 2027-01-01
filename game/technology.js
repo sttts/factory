@@ -513,7 +513,7 @@ function cartUnloadDays(s,{forecast=false,bench,rate,belt=conveyorRate(s)}={}) {
   return .9/(cartStage(s).handling*belt*(inlet(s.fittings[1])+inlet(s.fittings[2]))/2)
 }
 function liftTripSpeed(s) {
-  return (s.lift.dock?1.5:1)*(loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
+  return (loadingMode(s)==='relay'?1.25:1)*patentSpeed(s,'lift')
 }
 function cartTravelBoost(s) {
   return cartStage(s).speed/100*(hasTech(s,14)?1.15:1)*patentSpeed(s,'travel')

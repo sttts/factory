@@ -169,7 +169,7 @@ const stages={
   feed:{name:'Fertigung',stock:'Rohlinge',at:[3,5],base:24,lead:12},
   cart:{name:'Teilewagen',outputName:'Fertigung',stock:'Pressenteile',at:[4,5],base:6,lead:0},
   pack:{name:'Packtisch',outputName:'Teilewagen',stock:'Unverpackt',at:[7,6],base:8,lead:6},
-  lift:{name:'Stapler',outputName:'Packtisch',stock:'Versandbereit',at:[9,9],base:24,lead:6}
+  lift:{name:'Stapler',outputName:'Packtisch',stock:'Versandbereit',at:dispatchStand,base:24,lead:6}
 }
 const stageKeys=Object.keys(stages)
 const productionModes={push:'Auf Vorrat',half:'Halbvoll',pull:'Auf Abruf',rope:'Engpasstakt',jit:'Just-in-Time'}
