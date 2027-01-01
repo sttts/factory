@@ -373,6 +373,7 @@ function reviewRemodel(plan) {
       if(!dockReady(d,o)&&(!original||dockReady(s,original))) return fail('Kein Anschluss',o)
       if(dockRoads(d,o).length&&(!original||!dockRoads(s,original).length)) return fail('Kein Anschluss',o)
     }
+    if(rollerCrane(o)&&craneLaneBlocked(d)) return fail('Lkw-Zufahrt freihalten',o)
     if(o.type==='crane'&&original&&craneDock(s,original)&&!craneDock(d,o)) return fail('Erst den Portalkran versetzen oder verkaufen.',o)
   }
   if(d.ventTargets) {

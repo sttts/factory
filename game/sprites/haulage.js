@@ -408,6 +408,19 @@ function alignTruckDeck(model,{frame,deck,scale}) {
   alignVehicle(frame,scale,-truckDeckHeight(model),[(x+a)/2,(y+b)/2])
 }
 
+// The load on the hook and the permanent cargo share the same sill and cab contour.
+function alignShippingDeck(model,platform,rear) {
+  if(rear) {
+    const {frame,deck,scale}=platform
+    const u=(deck[0]+deck[2])/2
+    const center=frame.center??((frame.axles[0][0]+frame.axles.at(-1)[0])/2-truckDeckHeight(model)*dx/scale)
+    const along=wheelSlope(frame),{height}=vehicleProjection(along,frame.cross,frame.rise)
+    const offset=(u-center)*scale
+    ctx.translate(-offset,-offset*dy/dx-platform.sill*height)
+  }
+  alignTruckDeck(model,platform)
+}
+
 function openTruck(model,load,sideDown,rear) {
   const platform=shippingDeck(model)
   const {art,frame,deck,scale,rail,gate}=platform
@@ -415,16 +428,7 @@ function openTruck(model,load,sideDown,rear) {
   if(!img.naturalWidth) return
   const sheet=fleetSheets[model.size]
   const [x,y,a,b,c,d]=deck
-
-  // Register the rear sill at the edge of the lowered gate, independently of cab size.
-  const u=(x+a)/2
-  if(rear) {
-    const center=frame.center??((frame.axles[0][0]+frame.axles.at(-1)[0])/2-truckDeckHeight(model)*dx/scale)
-    const along=wheelSlope(frame),{height}=vehicleProjection(along,frame.cross,frame.rise)
-    const offset=(u-center)*scale
-    ctx.translate(-offset,-offset*dy/dx-platform.sill*height)
-  }
-  alignTruckDeck(model,platform)
+  alignShippingDeck(model,platform,rear)
   function body() {
     if(!art) return truckPainting(img,frame)
     const w=img.naturalWidth,h=img.naturalHeight

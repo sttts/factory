@@ -65,14 +65,14 @@ def check_fences(page):
                 yard.network.upgrades.push(10)
                 const before=countAtGate(yard)
                 const plan=newRemodel(yard)
-                editRemodel(plan,{kind:'add',cells:[dock]})
-                if(x===9) editRemodel(plan,{kind:'add',cells:[craneSite(dock)]})
+                editRemodel(plan,{kind:'add',cells:[x===9?craneSite():dock]})
                 const quote=reviewRemodel(plan)
                 if(quote.issue) throw Error(quote.issue)
                 applyRemodel(yard,plan.draft,quote,false)
                 for(const state of [yard,deserialize(serialize(yard))]) {
                     const after=countAtGate(state)
-                    if(after.some((n,i)=>before[i]-n!==[2,2,x===9?1:0][i])) throw Error('Obstructed driveway '+[before,after])
+                    const width=x===9?3:2
+                    if(after.some((n,i)=>before[i]-n!==[width,width,x===9?1:0][i])) throw Error('Obstructed driveway '+[before,after])
                 }
             }
         } finally {setup(previous)}

@@ -117,12 +117,9 @@ function processOutput(s,id,type,enabled) {
   if(enabled) {
     upgrade.push(id)
     if(type==='crane') {
-      const dock=activeDock(s,'Versand')
-      if(dock) {
-        const crane=craneSite(dock)
-        const site={...s,objects,money:Infinity,network:{...s.network,upgrades:upgrade}}
-        if(!buildingIssue(site,crane)) objects.push(crane)
-      }
+      const crane=craneSite()
+      const site={...s,objects,money:Infinity,network:{...s.network,upgrades:upgrade}}
+      if(!buildingIssue(site,crane)) objects.push(crane)
     } else if(type) objects.push({...mainTables(s)[0],type})
   }
   const plan={...s,network:{...s.network,upgrades:upgrade},objects,packSpeed:1,liftSpeed:1,travel:1,output:1}

@@ -367,7 +367,7 @@ function placeByPanel(note,host,anchor,box=host.getBoundingClientRect(),blocks=[
 // Each caption points to the object in a 580 × 300 crop from the running game.
 const buildExamples={
   dock:['Zufahrt',213,244],
-  crane:['Portalkran',274,49],
+  crane:['Rollenbahn',350,141],
   store:['Rohstoffe',253,90],
   buffer:['+'+rackSize+' Plätze',270,173],
   conveyor:['Förderband',301,208],

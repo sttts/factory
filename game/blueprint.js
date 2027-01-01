@@ -314,6 +314,7 @@ function fixedWallPanels(s) {
   return parts
 }
 function blueprintDepth(o) {
+  if(rollerCrane(o)) return o.x+o.y+o.w
   return ['road','path','hall'].includes(o.type)?-100:o.x+o.y+((o.w||2)+(o.d||2))/2
 }
 function buildParts(s,doorsAdded) {
@@ -554,12 +555,26 @@ function drawBlueprint(s) {
   installedPipes(s)
   if(visibleLayer()==='flow') materialRoutes(s)
 
-  // Roads are painted over the ground grid. Mark the full gantry footprint above the driveway.
+  // Keep the actual pickup visible between the two feet, even before the pointer enters the map.
   if(building==='crane'||target?.type==='crane'||drag?.handle?.type==='crane') {
-    for(const dock of s.objects) if(dock.type==='dock') {
-      const o=craneSite(dock)
-      if(!buildingIssue(s,o,target||drag?.handle)) tile(o.x,o.y,.05,o.w,o.d,'#30ecb678','#96ffe6',3)
+    const o=craneSite(),issue=buildingIssue(s,o,target||drag?.handle)
+    const color=issue?'#ff785f':'#83ffbf'
+    for(let i=0;i<o.w;i++) {
+      tile(o.x+i,o.y,.04,1,1,i===1?null:issue?'#ff705472':'#36ebad95',color,2)
+      for(let j=1;j<=4;j++) tile(o.x+i,o.y+j,.04,1,1,'#73dbeb18','#aaf4ff80',1)
     }
+    if(!issue&&!s.objects.some(rollerCrane)) {
+      ctx.save()
+      ctx.globalAlpha=.32
+      const model=ownedMotor(s,'truck')
+      freightTruck(palletStand.x,rearStop,290,model.year,{n:0},model,false,{open:true})
+      ctx.restore()
+      if(!preview||preview.issue) {
+        blueprintPiece(o,false,true,s)
+        wireBox(o,color,true,s)
+      }
+    }
+    planLabel(o,tr(issue||'Direktverladung'),issue?'#a02e24':'#146246',3.65)
   }
   for(const o of new Set([selection,hover,target])) if(o) {
     const remove=floorPlan.mode==='remove',selected=o===selection||o===target
@@ -589,7 +604,6 @@ function drawBlueprint(s) {
         if(building==='buffer'&&o.connections) drawRackCandidates(s,o)
         else if(o.station) drawRackLink(s,o,queueMap(s).queues[o.station])
       }
-      if(o.type==='crane'&&!issue) planLabel(o,tr(directReach(o)?'Direktverladung':'Stapler')+' · '+mark(o.cost),'#126950',3.85)
     }
     for(const corner of previewCorners) drawWallCorner(corner,s)
     if(preview.driveway&&!issue) planLabel(cells[0],mark(preview.cost),'#126950',2.7)

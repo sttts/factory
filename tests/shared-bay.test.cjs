@@ -14,20 +14,48 @@ const yard=x=>`
   if(s.lift.dock!==${x}) throw Error('Missing shipping ramp')
 `
 
-test('one gantry spans a connected driveway, including a combined construction order',()=>{
+// Before the roller upgrade, gantries were installed on two driveway tiles.
+const oldYard=`
+  const oldCrane=dock=>({...footprint('crane',dock.x,11,0),w:2,age:0,health:100})
+  function existingDock(s,x) {
+    const dock={...footprint('dock',x,10,0),mode:'Versand'}
+    s.objects.push(dock,...dockRoads(s,dock),oldCrane(dock))
+    s.revision++
+    return dock
+  }
+`
+
+test('only the final roller tile accepts the centre of the three-tile gantry',()=>{
   const result=model(`
-    const s=startShift()
+    let s=startShift()
     s.money=10000
     s.network.upgrades.push(10)
-    const p=newRemodel(s),dock=footprint('dock',9,10,0),crane=craneSite(dock)
-    if(!buildingIssue(s,crane)) throw Error('Freestanding crane')
-    editRemodel(p,{kind:'add',cells:[dock]})
-    if(!buildingIssue(p.draft,footprint('crane',9,12,0))||!buildingIssue(p.draft,footprint('crane',9,11,1))) throw Error('Wrong bay')
+    const crane=craneSite()
+    const {x,y,w,d}=crane
+    if(w!==3||d!==1||x+w/2!==palletStand.x||y!==Math.floor(palletStand.y)) throw Error('Rollers')
+    for(const [a,b,r] of [[x-1,y,0],[x+1,y,0],[x,y+1,0],[x,y,1],[9,11,0]]) {
+      if(!buildingIssue(s,footprint('crane',a,b,r))) throw Error('Invalid placement')
+    }
+    const p=newRemodel(s)
     editRemodel(p,{kind:'add',cells:[crane]})
     const q=reviewRemodel(p)
     if(q.issue) throw Error(q.issue)
     applyRemodel(s,p.draft,q,false)
     const t=deserialize(serialize(s))
+    for(const a of [9,10,11]) if(!buildingIssue(t,footprint('seat',a,13,0))) throw Error('Driveway')
+    ;[q.cost,buildingIssue(t,crane),count(t,'crane'),count(t,'road')]
+  `)
+  assert.deepEqual([...result],[450,'Feld belegt',1,0])
+})
+
+test('old combined sites retain their paving and cannot be disconnected or sold underneath the crane',()=>{
+  model(oldYard+`
+    let s=startShift()
+    s.money=10000
+    s.network.upgrades.push(10)
+    existingDock(s,9)
+    const t=deserialize(serialize(s))
+    if(!craneDock(t,t.objects.find(o=>o.type==='crane'))||count(t,'road')!==8) throw Error('Lost old connection')
     for(const o of t.objects.filter(o=>o.type==='road'||o.type==='dock')) {
       const plan=newRemodel(t)
       editRemodel(plan,{kind:'remove',target:plan.draft.objects[t.objects.indexOf(o)]})
@@ -35,9 +63,7 @@ test('one gantry spans a connected driveway, including a combined construction o
       sellBuilding(t,o)
       if(!t.objects.includes(o)) throw Error('Driveway sold')
     }
-    ;[q.cost,buildingIssue(t,crane),count(t,'crane'),count(t,'road')]
   `)
-  assert.deepEqual([...result],[550,'Feld belegt',1,8])
 })
 
 test('a dock reuses paid paving and reserves the full width through to the street',()=>{
@@ -59,36 +85,35 @@ test('a dock reuses paid paving and reserves the full width through to the stree
 })
 
 test('a gantry leaves the neighbouring lorry lane clear in either construction order',()=>{
-  model(`
-    for(const dx of [-3,-2,2,3]) for(const first of ['crane','dock']) {
-      const s=startShift(),dock=footprint('dock',9,10,0),other=footprint('dock',9+dx,10,0)
+  model(oldYard+`
+    for(const dx of [-3,-2,2,3]) {
+      const s=startShift(),other=footprint('dock',9+dx,10,0)
       s.money=10000
       s.network.upgrades.push(10)
-      const p=newRemodel(s),crane=craneSite(dock)
-
-      // Isolate trestle spacing from forklift access using the existing level bays.
-      const add=o=>{
-        editRemodel(p,{kind:'add',cells:[o]})
-        if(o.type==='dock') delete p.draft.objects.find(it=>it.type==='dock'&&it.x===o.x).rear
-      }
-      add(dock)
-      add(first==='crane'?crane:other)
-      if(reviewRemodel(p).issue) throw Error('First bay')
-      const next=first==='crane'?other:crane
-      const issue=buildingIssue(p.draft,next)
-      add(next)
-      const q=reviewRemodel(p)
+      const dock=existingDock(s,9),crane=dockCrane(s,dock)
       const [x,y]=receivingBay(other.x,s)
       const blocked=gantrySupports(crane).some(b=>roadOverlap(b,deliveryBody({x,y}))||roadOverlap(b,shipmentBody({x,y})))
-      if(blocked!==!!issue||blocked!==!!q.issue) throw Error('Neighbouring bay at '+dx+' after '+first)
+      if(blocked!==!!buildingIssue(s,other)) throw Error('Legacy neighbour '+dx)
+    }
+    for(const x of [6,8,9,10,11]) for(const first of ['crane','dock']) {
+      const s=startShift(),dock=footprint('dock',x,10,0),crane=craneSite()
+      s.money=10000
+      s.network.upgrades.push(10)
+      const p=newRemodel(s)
+      editRemodel(p,{kind:'add',cells:[first==='crane'?crane:dock]})
+      const next=first==='crane'?dock:crane
+      const issue=buildingIssue(p.draft,next)
+      editRemodel(p,{kind:'add',cells:[next]})
+      const q=reviewRemodel(p)
+      if((x!==6)!==!!issue||!!issue!==!!q.issue) throw Error('Neighbour '+x+' after '+first)
     }
   `)
 })
 
 test('both trucks and the full forklift turn clear the actual trestles at every dock',()=>{
-  model(`
+  model(oldYard+`
     for(let x=6;x<=13;x++) {
-      const s=startShift(),dock=footprint('dock',x,10,0),crane=craneSite(dock)
+      const s=startShift(),dock=footprint('dock',x,10,0),crane=oldCrane(dock)
       s.objects.push(dock,...dockRoads(s,dock),crane)
       s.revision++
       Object.assign(s.lift,{handling:true,targetDock:x})
@@ -106,19 +131,20 @@ test('both trucks and the full forklift turn clear the actual trestles at every 
   `)
 })
 
-const gantryYard=`
+const gantryYard=oldYard+`
     function staffedDock(x) {
       let s=startShift(null,0,112350)
       s.money=10000
       s.network.upgrades.push(10)
       buildDoor(s,6)
-      const p=newRemodel(s),dock=footprint('dock',x,10,0)
-      editRemodel(p,{kind:'add',cells:[dock]})
-      editRemodel(p,{kind:'add',cells:[craneSite(dock)]})
-      const q=reviewRemodel(p)
-      if(q.issue) throw Error(q.issue)
-      applyRemodel(s,p.draft,q,false)
-      activeDock(s,'Versand').mode='Versand'
+      if(x) {
+        existingDock(s,x)
+        s=deserialize(serialize(s))
+      } else {
+        const p=newRemodel(s)
+        editRemodel(p,{kind:'add',cells:[craneSite()]})
+        if(!orderRemodel(s,p)) throw Error(reviewRemodel(p).issue)
+      }
       Object.assign(s.applicants[0],{job:'Versand',trait:0,ability:2})
       if(!hire(s,0)) throw Error('Missing second dispatcher')
       sharedBreaks(s,false)
@@ -129,9 +155,9 @@ const gantryYard=`
 
 test('a second dispatcher runs the gantry from the floor and keeps a pallet through reload',()=>{
   model(gantryYard+`
-    for(const x of [6,7,8,9,10,11,12,13]) {
+    for(const x of [0,6,7,8,9,10,11,12,13]) {
       let s=staffedDock(x)
-      const direct=x===9||x===10
+      const direct=!x||x===9||x===10
       let suspended=0,carried=false
       for(let i=0;i<6000&&!s.delivered;i++) {
         tick(s,step/secondsPerDay,false)
@@ -145,20 +171,20 @@ test('a second dispatcher runs the gantry from the floor and keeps a pallet thro
         }
       }
       if(carried===direct||!suspended||s.delivered!==suspended||loadingUnits(s)) throw Error('Handover at '+x)
-      if(!craneDriver(s,x)||employee(s,6)===craneDriver(s,x)) throw Error('Crew at '+x)
+      if(!craneDriver(s,x||9)||employee(s,6)===craneDriver(s,x||9)) throw Error('Crew at '+x)
     }
   `)
 })
 
-for(const [x,progress] of [[9,0],[10,.25],[9,.7],[6,.88],[13,.93]]) {
+for(const [x,progress] of [[0,.25],[0,.7],[9,0],[10,.25],[9,.7],[6,.88],[13,.93]]) {
   test('operator training preserves the forklift position and pallet at dock '+x+' phase '+progress,()=>{
     model(gantryYard+`
       const x=${x}
       let s=staffedDock(x),sent=false
       for(let i=0;i<6000&&!s.delivered;i++) {
         const before=liftPosition(s)
-        if(!sent&&craneDriver(s,x)&&s.lift.progress>=${progress}) {
-          train(s,craneDriver(s,x))
+        if(!sent&&craneDriver(s,x||9)&&s.lift.progress>=${progress}) {
+          train(s,craneDriver(s,x||9))
           s=deserialize(serialize(s))
           sent=true
         }
@@ -197,20 +223,22 @@ test('a returning crane operator lets the empty forklift drive clear of the dock
   `)
 })
 
-test('an old crane can move to a dock but cannot replace its own operator',()=>{
-  const result=model(yard(9)+`
+test('an old crane can move to the rollers but cannot replace its own operator',()=>{
+  const result=model(yard(6)+`
     s.network.upgrades.push(10)
-    s.objects.push({...footprint('crane',6,12,0),age:0,health:100})
+    s.objects.push({...footprint('crane',6,12,0),w:2,age:0,health:100})
     s=deserialize(serialize(s))
     if(deviceActive(s,'crane')) throw Error('Legacy crane bonus')
     const p=newRemodel(s)
-    editRemodel(p,{kind:'move',target:p.draft.objects.find(o=>o.type==='crane'),x:9,y:11,rot:0})
+    editRemodel(p,{kind:'move',target:p.draft.objects.find(o=>o.type==='crane'),x:9,y:9,rot:0})
     const q=reviewRemodel(p)
     if(q.issue) throw Error(q.issue)
-    applyRemodel(s,p.draft,q,false)
+    if(!orderRemodel(s,p)) throw Error('Move failed')
     const dock=activeDock(s,'Versand')
-    if(deviceActive(s,'crane')) throw Error('Unfinished dock bonus')
-    while(s.time<dock.buildUntil) tick(s,step/secondsPerDay)
+    const crane=s.objects.find(rollerCrane)
+    if(!crane||deviceActive(s,'crane')) throw Error('Unfinished crane bonus')
+    while(s.time<crane.buildUntil) tick(s,step/secondsPerDay)
+    if(!deviceActive(s,'crane')||loadingMode(s)) throw Error('Operator assignment')
     s.lift.progress=0
     delete s.lift.targetDock
     updateSpeed(s)
@@ -220,7 +248,7 @@ test('an old crane can move to a dock but cannot replace its own operator',()=>{
     const inbound=s.liftSpeed
     dock.mode='Beides'
     updateSpeed(s)
-    s.purchase={dock:9}
+    s.purchase={dock:6}
     advanceLift(s,step)
     const fallback=s.liftSpeed
     delete s.purchase

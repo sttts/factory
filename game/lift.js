@@ -222,6 +222,8 @@ function liftBlock(o,x,y) {
 // The trestles stand outside the truck body and beyond the forklift's reverse turn.
 const gantryPosts=[-.25,2.05],gantryFoot=.96,gantrySpread=.22,gantryBeam=.7
 function gantrySupports(o) {
+  // The base plates are flush. Keep the two columns clear of the fallback fork sweep.
+  if(rollerCrane(o)) return [.66,o.w-.66].map(offset=>({x:o.x+offset,y:o.y+.09,w:.1,d:.08}))
   return gantryPosts.map(x=>({x:o.x+x,y:o.y+gantryFoot,w:.06,d:gantrySpread+.06}))
 }
 
@@ -244,11 +246,13 @@ function liftYard(s) {
   // The fork tips reach into the rear of the dispatch truck, never through it.
   const blocks=[palletStand,{x:2.6,y:11.5,w:1,d:2}]
   const ramps=s.objects.filter(o=>o.type==='dock'&&rearDock(s,o.x))
+  const portal=s.objects.find(rollerCrane)
   for(const o of s.objects) if(o.type==='crane'&&craneDock(s,o)) blocks.push(...gantrySupports(o))
   for(let x=3;x<16;x++) for(let y=6;y<=14;y++) {
     if(m.costs[cell(x,y)]) continue
-    const o=s.objects.find(o=>!o.raised&&!['hall','path','road'].includes(o.type)&&onMap(o,x,y))
-    const bay=x===9&&y===10||cell(x,y)===cell(...trolleyStand)||x===3&&(y===10||y===11)
+    const o=s.objects.find(o=>!o.raised&&!rollerCrane(o)&&!['hall','path','road'].includes(o.type)&&onMap(o,x,y))
+    const bay=x===9&&y===10||cell(x,y)===cell(...trolleyStand)||x===3&&(y===10||y===11)||
+      portal&&x>=portal.x&&x<portal.x+portal.w&&y>=portal.y&&y<14
     if(o?.type==='dock'||!o&&bay) continue
     if(!o&&y>=8&&ramps.some(d=>x>=d.x&&x<d.x+2)&&
        !s.fittings.some(p=>onMap(p,x,y))&&!s.presses.some(p=>x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2)) continue
@@ -535,7 +539,7 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
   if(lift.targetDock===undefined) {
     const mode=loadingMode(s,lot)
     if(mode) lift.hoist=mode
-    lift.targetDock=shippingDock(s)||0
+    lift.targetDock=shippingDock(s,lot)||0
     if(!lift.progress&&rearDock(s,lift.targetDock)) lift.rear=true
     s.liftSpeed=liftTripSpeed(s)
   }
@@ -680,7 +684,7 @@ function validateLift(s,fail) {
   if(lift.targetDock!==undefined&&lift.targetDock!==0&&
      (!Number.isInteger(lift.targetDock)||lift.targetDock<6||lift.targetDock>13)) fail()
   if(!Number.isFinite(lift.progress)||lift.progress<0||lift.progress>=1||
-     !Number.isInteger(lift.load)||lift.load<0||lift.load>liftLimit(s)) fail()
+     !Number.isInteger(lift.load)||lift.load<0||lift.load>(lift.hoist==='direct'?2*palletUnits:liftLimit(s))) fail()
   if(lift.route===undefined) return
   const {start,points}=lift.route||{}
   if(!Number.isFinite(start)||start<0||start>lift.progress||(start<.5)!==(lift.progress<.5)||

@@ -361,8 +361,7 @@ test('the changing district uses the actual calendar, research lead, patent offi
     }
     const table=mainTables(s)[0]
     s.objects.push({type:'conveyor',x:table.x,y:table.y-1},{type:'spares'})
-    const dock={...footprint('dock',9,10,0),mode:'Versand'}
-    s.objects.push(dock,...layout(s,'road',[9,11],[9,14]).cells,craneSite(dock))
+    s.objects.push(craneSite())
     updateSpeed(s)
     s.presses[0].service=4
     s.productionMode='jit'

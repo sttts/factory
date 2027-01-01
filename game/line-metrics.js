@@ -745,7 +745,7 @@ function lineDiagram(s,line,days,observations) {
       inventory(k+'stand',bufferLimit(s,'lift')),{...shared('handBusy'),focus:'hand',icon:'order',action:shipping,transit:inventory(k+'carry',2*palletUnits)})
     row([hand])
     const mode=loadingMode(s,lot)
-    lift=stage(mode==='direct'?'Portalkran':'Stapler',[hand],k+'lift',batch*MONTH/liftTravelDays(s),
+    lift=stage(mode==='direct'?'Portalkran':'Stapler',[hand],k+'lift',batch*MONTH/liftTravelDays(s,liftModel(s),lot),
       inventory(k+'forks',batch),{...shared('liftBusy'),focus:'lift',icon:'lift',action:shipping,relay:mode==='relay'})
     last=[lift]
   }

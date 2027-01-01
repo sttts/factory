@@ -194,7 +194,7 @@ Nächster Schritt|Next step|Prochaine étape|Prossimo passo|Siguiente paso|次�
 Wartung in {0} statt {1} Sekunden bei 1×|Service in {0} s instead of {1} s at 1×|Entretien en {0} s au lieu de {1} s à 1×|Manutenzione in {0} anziché {1} secondi a 1×|Mantenimiento en {0} s en vez de {1} s a 1×|等速での整備が{1}秒から{0}秒に短縮|原速维护从{1}秒缩短至{0}秒
 Kein Ausschuss im Schnelllauf|No scrap at high speed|Aucun rebut à grande vitesse|Niente scarti ad alta velocità|Sin defectos a alta velocidad|高速運転時の不良を解消|高速运行时无废品
 30 % schneller abladen und verpacken|Unload and pack 30% faster|Déchargement et emballage 30 % plus rapides|Scarico e imballaggio più veloci del 30%|Descarga y embalaje un 30 % más rápidos|荷下ろしと梱包の速度が30%上昇|卸货和包装速度提高30%
-Direktverladung oder 20 % kürzere Staplerfahrt|Direct loading or 20% shorter forklift trips|Chargement direct ou trajets du chariot réduits de 20 %|Carico diretto o tempi del carrello ridotti del 20%|Carga directa o viajes de carretilla un 20 % más breves|直接積載またはフォークリフトの所要時間を20%短縮|直接装车或叉车运输时间缩短20%
+Direktverladung ohne Stapler|Direct loading without a forklift|Chargement direct sans chariot|Carico diretto senza muletto|Carga directa sin carretilla|フォークリフトなしで直接積載|无需叉车，直接装车
 Kranfahrer|Crane operator|Grutier|Gruista|Gruista|クレーン運転手|起重机司机
 Direktverladung|Direct loading|Chargement direct|Carico diretto|Carga directa|直接積載|直接装车
 Kranfahrer fehlt|No crane operator|Grutier manquant|Manca il gruista|Falta gruista|クレーン運転手不在|缺少起重机司机
@@ -203,7 +203,7 @@ Zwischen Kran und Nachbarrampe ein Feld frei lassen.|Leave one tile between the 
 Rollenbahnen|Roller conveyors|Convoyeurs à rouleaux|Rulliere|Transportadores de rodillos|ローラー搬送|滚筒输送
 Förderbänder am Packtisch|Packing conveyors|Tapis d’emballage|Nastri all’imballaggio|Cintas de embalaje|梱包台にベルトコンベア|包装台输送带
 Hebetechnik|Lifting systems|Levage|Sollevamento|Elevación|昇降技術|起重技术
-Portalkran an der Rampe|Gantry crane at dock|Portique au quai|Gru a portale alla baia|Grúa pórtico en el muelle|積込場の門型クレーン|月台安装龙门吊
+Portalkran über der Rollenbahn|Gantry crane over the roller conveyor|Portique sur le convoyeur à rouleaux|Gru a portale sopra la rulliera|Grúa pórtico sobre el transportador de rodillos|ローラーコンベヤー上の門型クレーン|滚筒输送机上方的龙门吊
 Werkzeugbau|Toolmaking|Outillage|Utensileria|Fabricación de útiles|工具製作|工具制造
 Ersatzteillager und schnellere Wartung|Spare parts speed up servicing|Pièces en stock, entretien accéléré|Ricambi e manutenzione rapida|Repuestos y revisión rápida|部品庫で整備時間を短縮|备件库缩短检修时间
 Tourenplanung|Route planning|Plan des tournées|Piano viaggi|Planificación de rutas|配車計画|路线规划
@@ -243,7 +243,7 @@ Portalkran|Gantry crane|Portique|Gru a portale|Grúa pórtico|門型クレーン
 Ersatzteillager|Spare parts store|Magasin de pièces|Magazzino ricambi|Almacén de repuestos|予備部品庫|备件库
 Qualitätsprüfung|Quality control|Contrôle qualité|Controllo qualità|Control de calidad|品質検査|质量检查
 Bis zu zwei Felder vom Packtisch entfernt. 30 % schneller abladen und verpacken.|Place within two tiles of the packing table to unload and pack 30% faster.|À deux cases au plus de la table, le déchargement et l’emballage sont 30 % plus rapides.|Entro due caselle dal banco, scarico e imballaggio più veloci del 30%.|A dos casillas o menos de la mesa, la descarga y el embalaje son un 30 % más rápidos.|梱包台から2マス以内に設置すると荷下ろしと梱包の速度が30%上がります。|放在包装台两格以内，卸货和包装速度提高30%。
-Eine zweite Versandkraft bedient den Kran. Direkt an der Rollenbahn lädt er ohne Stapler. Sonst übernimmt er die Palette vom Stapler.|A second dispatch worker operates the crane. Beside the rollers it loads directly. Elsewhere the forklift brings it the pallet.|Un deuxième agent d’expédition manœuvre le portique. À côté des rouleaux, il charge directement. Sinon, le chariot lui apporte la palette.|Un secondo addetto alle spedizioni manovra la gru. Accanto alla rulliera carica direttamente. Altrimenti il carrello le porta il pallet.|Un segundo empleado de envíos maneja la grúa. Junto a los rodillos carga directamente. En otro lugar recibe el palé de la carretilla.|出荷担当をもう1人配置するとクレーンを操作します。ローラーの隣では直接積み込み、それ以外ではフォークリフトからパレットを受け取ります。|第二名发货员操作龙门吊。紧邻滚筒输送线时可直接装车，否则由叉车送来托盘。
+Eine zweite Versandkraft lädt bis zu 12 Stück in 1,8 Sekunden direkt von der Rollenbahn auf den Lkw.|A second dispatch worker loads up to 12 units from the rollers onto the truck in 1.8 seconds.|Un deuxième agent charge jusqu’à 12 pièces des rouleaux au camion en 1,8 seconde.|Un secondo addetto carica fino a 12 pezzi dalla rulliera sul camion in 1,8 secondi.|Un segundo operario carga hasta 12 piezas de los rodillos al camión en 1,8 segundos.|出荷担当がもう1人いれば、1.8秒で最大12個をローラーからトラックに直接積み込めます。|第二名发货员可在1.8秒内从滚筒直接向卡车装载最多12件。
 Ein Lager verkürzt jede laufende Wartung.|A spare parts store cuts servicing time.|Le magasin de pièces accélère chaque entretien.|Il magazzino ricambi riduce i tempi di manutenzione.|Un almacén de repuestos acorta cada revisión.|予備部品庫があると整備時間が短縮されます。|有备件库就能缩短每次检修时间。
 Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.|Detects faults to prevent rejects at high speed.|Détecte les défauts et évite les rebuts à grande vitesse.|Rileva i difetti ed evita scarti ad alta velocità.|Detecta fallos para evitar descartes a alta velocidad.|高速運転時の異常を検知し、不良品の発生を防ぎます。|检测高速运转时的故障，避免产生废品。
 `)

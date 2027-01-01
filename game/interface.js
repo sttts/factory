@@ -704,11 +704,7 @@ function act(win,action) {
       beginConstruction(arg,equipment)
       if(desk&&floorPlan) floorPlan.returnDesk=desk
       if(anchor&&building===arg&&!project) {
-        if(arg==='crane'&&anchor.type==='dock') {
-          const o=craneSite(anchor)
-          placementError=buildingIssue(worksite(),o)
-          if(!placementError) floorPlan.deviceSite={kind:'add',cells:[o]}
-        } else floorPlan.deviceSite=remedySite(s,arg,arg==='conveyor'?(anchor.lineId||0):'',equipmentPoint(anchor))
+        floorPlan.deviceSite=remedySite(s,arg,arg==='conveyor'?(anchor.lineId||0):'',equipmentPoint(anchor))
       }
     } else startPlanner()
     return updateUI(true)

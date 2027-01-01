@@ -29,6 +29,48 @@ test('each founder can review, move and undo a complete line before paying in an
   assert.deepEqual([...prices],Array(3).fill('press 230, finish-metal 165, finish-wood 200, finish-textile 185'))
 })
 
+test('one roller crane serves the founding table and two additional lines through a suspended reload',()=>{
+  model(`
+    let s=automatedShift(null,0,1)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    s.money=10000
+    s.autoOrder=s.talks=false
+    s.network.upgrades.push(10)
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'add',cells:[craneSite()]})
+    if(!orderRemodel(s,plan)) throw Error('Gantry')
+    s.applicants.unshift({...candidate(s),job:'Versand',trait:0,ability:2})
+    if(!hire(s,0)) throw Error('Missing second dispatcher')
+    for(let i=0;i<500&&s.remodel;i++) tick(s,.1,false)
+    const lifts=new Set()
+    for(let n=0;n<2;n++) {
+      selectOrder(s,{...s.contracts[0],routeLine:0})
+      hireLineCrew(s)
+      const q=parallelPlan(s)
+      if(q.issue||!orderRemodel(s,q.plan)) throw Error('Line '+n+' '+q.issue)
+      selectOrder(s,{...marketLot(s,0),routeLine:s.lines[n].id})
+      for(let i=0;i<500&&(s.remodel||!s.month);i++) tick(s,.1,false)
+    }
+    for(let i=0;i<30000;i++) {
+      tick(s,step/secondsPerDay,false)
+      if(onHook(s)) {
+        const id=s.sideDispatch?.stage==='forks'?liftCargoLot(s).line??liftCargoLot(s).id:0
+        if(liftCargo(s)||!loadingUnits(s)||s.lift.hoist!=='direct') throw Error('Duplicate pallet')
+        if(!lifts.has(id)) {
+          lifts.add(id)
+          const held=loadingUnits(s)
+          s=deserialize(serialize(s))
+          if(!onHook(s)||loadingUnits(s)!==held) throw Error('Reload')
+        }
+      }
+      if(lifts.size===3&&s.totalSales>=72&&s.lines.every(l=>l.done>=24)&&!s.freight?.length) break
+    }
+    if(![0,1,2].every(id=>lifts.has(id))||s.totalSales<72||s.lines.some(l=>l.done<24)||s.freight?.length)
+      throw Error('Shared dispatch '+[...lifts]+' sales '+s.totalSales)
+  `)
+})
+
 test('two extra crews pack and ship the founding product after reload without stopping upstream shops',()=>{
   const results=model(`
     const cases=Object.keys(startingIndustries).map(id=>[Number(id)])

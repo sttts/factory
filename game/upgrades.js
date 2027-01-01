@@ -5,7 +5,7 @@ const upgradeEffects={
   spares:'Wartung in '+motionSeconds(serviceDuration(true))+' statt '+motionSeconds(serviceDuration(false))+' Sekunden bei 1×',
   control:'Kein Ausschuss im Schnelllauf',
   conveyor:'30 % schneller abladen und verpacken',
-  crane:'Direktverladung oder 20 % kürzere Staplerfahrt',
+  crane:'Direktverladung ohne Stapler',
   gen:'Überbrückt Stromausfälle'
 }
 const processOptions={
@@ -72,7 +72,7 @@ function upgradeRow(s,option,owner) {
   }
   if(device==='conveyor'&&owner?.lineId) effect=lineLabel(owner.lineId)+' · '+tr('Verpacken')+' +30 %'
   else if(device==='conveyor'||device==='control'||tech===16||tech===jitTech) effect='Hauptlinie · '+effect
-  else if(device==='crane') effect='Laderampe · '+effect
+  else if(device==='crane') effect=tr('Versand')+' · '+tr(effect)
   else if(product===null||device) effect='Werkweit · '+effect
   const icon=device?'<span data-plan="'+device+'"><canvas aria-hidden="true"></canvas></span>':researchSample(tech)
   const action=upgradeAction(s,device,tech,name,owner)
@@ -95,7 +95,7 @@ function upgradeAction(s,device,tech,name,owner) {
   }
   const atDock=device==='crane'&&owner?.type==='dock'
   if(atDock) {
-    const crane=dockCrane(s,owner)
+    const crane=s.objects.find(rollerCrane)||dockCrane(s,owner)
     if(crane) return '<small>'+(crane.buildUntil>s.time?workDetails(s,crane):craneStatus(s,crane))+'</small>'
   }
   const id=owner?.lineId||0

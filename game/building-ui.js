@@ -60,9 +60,6 @@ function drawBuildSamples(root,s) {
 }
 
 let placementError=''
-function craneHint(s) {
-  return s.objects.some(o=>dockReady(s,o))?'Über die Zufahrt direkt vor der Laderampe setzen.':'Erst eine Laderampe mit Zufahrt bauen.'
-}
 function buildInstructions() {
   const bar=$('#buildInstructions')
   $('#project').hidden=!building||!project||!!floorPlan?.confirmExit
@@ -70,7 +67,7 @@ function buildInstructions() {
   bar.hidden=!building||building==='plot'||building==='relocate'||!!project||!!floorPlan?.confirmExit
   if(bar.hidden) return
   const [name,price]=buildables[building]
-  const instruction=placementError||(building==='crane'?craneHint(worksite()):building==='door'?'Freien Durchgang anklicken':
+  const instruction=placementError||(building==='crane'?cranePlacement:building==='door'?'Freien Durchgang anklicken':
     strokes.includes(building)?'Feld anklicken oder über die Karte ziehen':'Grünes Feld wählen')
   bar.classList.toggle('issue',!!placementError)
   const details=[tr(name),sizeLabel(building,worksite().rot),tr(mark(price)),tr(instruction)]

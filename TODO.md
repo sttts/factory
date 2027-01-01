@@ -95,6 +95,9 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [x] DOCK09 Use the existing truck artwork and loading sequence. Animate rear alignment, tailgate bridge, shallow entry and withdrawal. Check both axle contacts at the foot and crest in both directions. Verify that mast, forks and pallet pitch with the chassis without separate tilt. Check fork clearance and require both axles on the level landing and bridge before handover, with pallet edges parallel to the bed at ±30°. On both routes check that the empty forks stay in front of the carriage and mast through the turn and that the load covers the tines at pickup. Keep wheels off rollers and side boards upright. Fill the nine manifest positions from cab to rear in depth order. Check empty, partial, full and mixed loads, departure and single billing. Retain the old bay's loading manoeuvre.
 - [ ] DOCK10 Extend `tests/lift.test.cjs` and `tests/shared-bay.test.cjs` and the existing freight, construction and help browser checks. Run fresh and legacy factories in the packed game with mouse and touch. Follow the same boxed lot via each bay to payment on the main line alone and with multiple side lines active. Include reload mid-roll, on the incline and at handover. Record measured comparisons and obtain independent review before integration.
 
+- [x] DOCK11 Centre the 3 × 1 gantry on the final roller, reserve its truck approach in either build order and show the site in the existing blueprint and illustrated help. Reuse the shared manifest for direct loading across all lines. Check older installations, staff changes and reload during a lift.
+- [ ] DOCK12 Review the packed game and obtain Stefan's approval of the gameplay recording before merging and publishing the gantry.
+
 ## Shared fleet and inter-plant routes
 
 [Design and save compatibility](CONCEPT.md#shared-fleet-for-transfers-between-plants)

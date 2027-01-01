@@ -40,6 +40,7 @@ function beginConstruction(type,equipment) {
   if(type==='crane') worksite().rot=0
   beginProject(type,equipment)
   building=type
+  if(type==='crane') focusPlan([palletStand.x,palletStand.y,.8])
   if(type==='buffer') {
     rackTarget=paceSetter(state)
     floorPlan.rackPort='in'
@@ -47,13 +48,13 @@ function beginConstruction(type,equipment) {
   }
 }
 
-// Both highlighted cells select the same crossbeam, including on a touch screen.
-function craneAnchor(s,[x,y]) {
-  const dock=s.objects.find(o=>o.type==='dock'&&o.y+1===y&&x>=o.x&&x<o.x+o.w)
-  return [dock?.x??x,y]
+// A tap on either foot or the end rollers selects the same whole-tile base.
+function craneAnchor([x,y]) {
+  const o=craneSite()
+  return [onMap(o,x,y)?o.x:x-1,y]
 }
 function proposal() {
-  const end=building==='crane'?craneAnchor(worksite(),tileUnderPointer()):tileUnderPointer()
+  const end=building==='crane'?craneAnchor(tileUnderPointer()):tileUnderPointer()
   if(floorPlan?.target) return moveProposal(end)
   const start=drag?.moved&&drag.start
   const plan=layout(worksite(),building,start||end,end)
@@ -203,7 +204,7 @@ function safetyRail(x,y,side,era) {
 function craneStatus(s,o) {
   const dock=craneDock(s,o)
   if(!dock) return 'Anschluss fehlt'
-  if(!servesProcess(s,o)||o.buildUntil>s.time) return 'Ruht · '+dock.mode
+  if(!servesProcess(s,o)||o.buildUntil>s.time) return 'Ruht · '+(dock.mode||'Versand')
   const driver=craneDriver(s,dock.x)
   return driver?'✓ '+driver.name:'Kranfahrer fehlt'
 }
@@ -828,8 +829,124 @@ function gantryFrame(era,color,layer) {
 function drawGantry(s,o,layer) {
   at(o.x,o.y,0,()=>{
     if(o.rot) ctx.scale(-1,1)
+    if(Math.max(o.w,o.d)===3) return rollerGantry(s,o,layer)
     portalCrane(s,machineEra(o),o,layer)
   })
+}
+
+// Floor plates lie flush with the aisle. Both uprights start behind the fork sweep.
+function rollerFrame(era,layer) {
+  const paint=[gold,brick,gold,enamelMint][era]
+  const beam=(a,b,w)=>{
+    const segment=[...iso(...a),...iso(...b)]
+    line(segment,ink,w+2)
+    line(segment,paint[1],w)
+    line(segment.map((v,i)=>i%2?v-w*.25:v),paint[0],.85)
+  }
+  const site=craneSite()
+  for(const post of gantrySupports(site)) {
+    const x=post.x-site.x,y=post.y-site.y
+    if(x<1?layer==='front':layer==='rear') continue
+    block(x-.17,0,0,.34,1,.038,steel,ink,1)
+    block(x-.14,.01,.04,.28,.16,.13,darkSteel)
+    for(const v of [.07,.91]) for(const u of [-.11,.11]) dot(...iso(x+u,v,.055),1.25,steel[2],ink,.6)
+    block(x-.095,y-.08,.15,.19,.16,2.64,paint)
+    face(x-.095,y+.08,.98,1,()=>{
+      for(let i=0;i<5;i++) poly([0,i*7,9,i*7-4,9,i*7,0,i*7+4],ink,null)
+    })
+    beam([x,y,.97],[x,.5,2.75],5)
+    beam([x,y,1.9],[x<1?1.18:1.82,.5,2.8],4)
+    block(x-.14,0,2.59,.28,.63,.22,darkSteel)
+  }
+  if(layer==='rear') return
+  block(.01,.36,2.8,2.98,.28,.22,paint)
+  block(0,.33,3.02,3,.34,.05,darkSteel)
+  for(const x of [.24,2.76]) {
+    beam([x,.5,3.05],[1.5,2.27,3.05],4)
+    for(const d of [-.07,.07]) dot(...iso(x+d,.65,2.91),1.35,steel[0],ink,.75)
+    if(era>=2) face(x-.16,.645,3,1,()=>warningStripes(0,0,3))
+  }
+  block(1.38,.05,2.66,.24,4.14,.33,paint)
+  block(1.34,.04,2.61,.32,4.16,.055,darkSteel)
+  block(1.35,.04,2.99,.3,4.16,.06,paint)
+  for(let i=0;i<12;i++) for(const z of [2.74,2.92]) dot(...iso(1.63,.19+i*.34,z),1,steel[0],ink,.5)
+  for(const y of [.05,4.08]) {
+    block(1.33,y,2.57,.34,.12,.48,darkSteel)
+    dot(...iso(1.68,y,2.89),2.6,red[1],ink,1)
+  }
+  for(let j=0;j<5;j++) {
+    const y=3.31+j*.14
+    poly([...iso(1.63,y,2.67),...iso(1.63,y+.13,2.97),...iso(1.63,y+.2,2.97),...iso(1.63,y+.07,2.67)],ink,null)
+  }
+  for(let i=0;i<=5;i++) {
+    const y=.24+i*.71
+    pipe([...iso(1.39,y,3.04),...iso(1.39,y,3.16)],1)
+    if(i) line([...iso(1.39,y-.71,3.16),...iso(1.39,y,3.16)],ink,1.2)
+  }
+}
+
+// A purely visual return stroke must never reserve the next load or hold the departing truck.
+const craneReturn=new WeakMap()
+function rollerGantry(s,o,layer) {
+  const era=machineEra(o)
+  cached('rollers:'+era+layer,-132,-184,275,305,()=>rollerFrame(era,layer),2)
+  if(layer==='rear') return
+
+  // Return empty, grip at the existing ownership boundary, lift clear, then lower behind the cab.
+  const active=hoisting(s,o)&&s.objects.includes(o)
+  const p=active?s.lift.progress:0
+  const ease=(a,b,t=p)=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,(t-a)/(b-a))))
+  const model=ownedMotor(s,'truck'),platform=shippingDeck(model)
+  const {deck,scale}=platform
+  const start=palletStand.y-trolleyStand[1]
+  const length=(deck[4]-deck[0])*scale/dx
+  const used=active?loadingList(s).n/truckLimit(s):0
+  const end=rearStop-trolleyStand[1]+length*(5-2*Math.min(2,Math.floor(used*3)))/6
+  if(active&&p>=.87) craneReturn.set(o,{end,at:motionTime(s)+(1-p)*directSeconds})
+  const last=craneReturn.get(o)
+  const elapsed=last?motionTime(s)-last.at:1
+  const rest=1.85
+  const from=last?last.end+(rest-last.end)*ease(.18,.55,elapsed):rest
+  const y=start+(from-start)*(1-ease(0,.35))+(end-start)*ease(.62,.87)
+  const n=active&&onHook(s)?loadingUnits(s):0
+  const height=truckDeckHeight(model)+.08
+  const drop=p>=.87?ease(.87,1):1-ease(0,.18,elapsed)
+  const z=1.42-(1.42-height)*drop-(1.42-.34)*(ease(.35,.5)-ease(.5,.62))
+  const x=1.5
+  ctx.save()
+  if(drop>0) {
+    const before=ctx.getTransform()
+    ctx.translate(...iso(x,rearStop-trolleyStand[1]))
+    ctx.scale(-1,1)
+    alignShippingDeck(model,platform,true)
+    clipBed(platform.rail)
+    ctx.setTransform(before)
+  }
+  if(n) {
+    const lot=liftCargoLot(s)
+    pallet(x-.385,y-.385,z,n,lot.product,finalLiftPallet(s,lot,n),lot.modelKey)
+  }
+  const grip=z+.87,spread=.465-.065*(ease(.42,.5)-ease(.95,1))
+  for(const side of [-1,1]) {
+    const u=x+side*spread
+    for(const d of [-.18,.18]) {
+      line([...iso(x+side*.12,y+d*.6,2.45),...iso(u,y+d,grip)],ink,1.45)
+      const claw=[...iso(u,y+d,grip),...iso(u,y+d,z),...iso(u-side*.09,y+d,z)]
+      line(claw,ink,3.2)
+      line(claw,gold[2],1.6)
+    }
+    block(u-.032,y-.226,grip,.064,.452,.07,gold,ink,1)
+  }
+  for(const d of [-.17,.17]) pipe([...iso(x-spread,y+d,grip+.03),...iso(x+spread,y+d,grip+.03)],1.45)
+  ctx.restore()
+  block(x-.23,y-.21,2.43,.46,.42,.18,enamelMint)
+  block(x+.15,y-.21,2.55,.09,.42,.29,enamelMint)
+  for(const d of [-.126,.126]) {
+    const wheel=iso(x+.25,y+d,2.73)
+    dot(...wheel,4,darkSteel[2],ink,1)
+    dot(...wheel,2,steel[1],ink,.7)
+  }
+  dot(...iso(x+.23,y+.14,2.52),2.4,n?'#66ffa7':gold[1],ink,.9)
 }
 function portalCrane(s,era,o,layer) {
   const color=[gold,brick,gold,enamelMint][era]

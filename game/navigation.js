@@ -58,6 +58,7 @@ function mapOf(s) {
   }
   for(const o of s.objects) {
     if(o.type==='dock'&&rearDock(s,o.x)) block(o.x,o.y-2,2,6)
+    if(rollerCrane(o)) block(o.x,o.y,o.w,5)
   }
   const spots=[]
   for(let x=-11;x<16;x++) for(let y=-11;y<15;y++) {
@@ -822,8 +823,9 @@ function planRelief(s,m,staff=m.roster) {
   }
 
   // Only a second shipping worker can run the crane. Pallet collection and relief come first.
-  if(s.lift.dock&&deviceActive(s,'crane')) {
-    const x=shippingDock(s)
+  const portal=s.objects.find(o=>rollerCrane(o)&&!(o.buildUntil>s.time))
+  if(portal||s.lift.dock&&deviceActive(s,'crane')) {
+    const x=portal?.x??shippingDock(s)
     const spots=[8,7].flatMap(y=>[x,x+1,x-1,x+2].map(i=>[i,y]))
     for(const spot of spots) {
       const body=walkerBody({},...spot)

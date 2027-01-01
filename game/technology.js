@@ -3,7 +3,7 @@
 // Process numbers are permanent, including when a later process comes after a product.
 const improvements={
   9:['Rollenbahnen',1952,125,2,0,'Förderbänder am Packtisch'],
-  10:['Hebetechnik',1957,205,3,9,'Portalkran an der Rampe'],
+  10:['Hebetechnik',1957,205,3,9,'Portalkran über der Rollenbahn'],
   11:['Werkzeugbau',1962,360,4,3,'Ersatzteillager und schnellere Wartung'],
   12:['Tourenplanung',1970,540,5,10,'1 M weniger pro Fahrt'],
   13:['Prüfstand',1976,760,5,11,'Automatische Qualitätsprüfung'],
@@ -224,7 +224,7 @@ const devices={
   ...ecoAssets,
   transformer:['Transformator',145,0,'Erweitert den Netzanschluss um 100 kW.'],
   conveyor:['Förderband',75,9,'Bis zu zwei Felder vom Packtisch entfernt. 30 % schneller abladen und verpacken.'],
-  crane:['Portalkran',450,10,'Eine zweite Versandkraft bedient den Kran. Direkt an der Rollenbahn lädt er ohne Stapler. Sonst übernimmt er die Palette vom Stapler.'],
+  crane:['Portalkran',450,10,'Eine zweite Versandkraft lädt bis zu 12 Stück in 1,8 Sekunden direkt von der Rollenbahn auf den Lkw.'],
   spares:['Ersatzteillager',180,11,'Ein Lager verkürzt jede laufende Wartung.'],
   control:['Qualitätsprüfung',310,13,'Erkannte Fehler vermeiden Ausschuss beim Schnelllauf.']
 }
@@ -439,6 +439,7 @@ function runDepartments(s,dt) {
 function servesProcess(s,o) {
   if(o.type==='conveyor') return conveyorLine(s,o)!=null
   if(o.type==='crane') {
+    if(rollerCrane(o)) return true
     const dock=craneDock(s,o)
     return !!dock&&!(dock.buildUntil>s.time)&&dock.x===shippingDock(s)&&(dock.mode==='Versand'||dock.mode==='Beides')
   }
@@ -528,5 +529,5 @@ function applyUpgrades(s) {
 
 // One catalogue drives construction, saved footprints and the palette.
 for(const [key,[name,price]] of Object.entries({...departments,...devices})) {
-  buildables[key]=[name,price,2,1]
+  buildables[key]=[name,price,key==='crane'?3:2,1]
 }

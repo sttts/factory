@@ -51,8 +51,8 @@ def check(engine):
                     if(type!=='press'&&start===stamp(type,0,.17,1)) throw Error(type+' ignored rotation')
                     if(type==='crane') {
                         // Only the installed crane at the active dock follows a hoist.
-                        const dock=footprint('dock',9,10,0),crane={...craneSite(dock),age:0}
-                        const bay={...s,objects:[dock,...dockRoads(s,dock),crane],lift:{targetDock:9,progress:.4,load:0}}
+                        const crane={...craneSite(),age:0}
+                        const bay={...s,objects:[crane],lift:{targetDock:9,progress:.4,load:0}}
                         const shot=()=>{
                             ctx.clearRect(0,0,c.width,c.height)
                             const [u,v]=iso(crane.x,crane.y)

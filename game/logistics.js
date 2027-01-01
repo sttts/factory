@@ -3,7 +3,7 @@
 // Trucks and the corresponding cash payments share the same loading points.
 const sideGate=[13.72,10.3,1.3]
 function sharedLane(a,b) { return a&&b&&Math.abs(a-b)<=2 }
-function shippingDock(s) {
+function shippingDock(s,lot) {
   // Keep the handover point fixed until the driver has returned with the load.
   if(s.lift.withdraw) return s.lift.withdraw.dock
   if(s.lift.targetDock!==undefined) return s.lift.targetDock||undefined
@@ -13,13 +13,20 @@ function shippingDock(s) {
   if(trip?.event===truckEvent(s)&&!shippingTruckReturned(s)) return trip.dock
 
   // The original bay remains available when the new dock is needed for unloading or side pickup.
-  const dock=s.lift.dock
+  const portal=s.objects.find(rollerCrane)
+  const direct=portal&&!(portal.buildUntil>s.time)&&craneDriver(s,portal.x)&&
+    boxedGoods(lot||dispatchPalletLot(s)||dispatchLot(s))
+  const dock=direct?portal.x:s.lift.dock
   if(!dock||dock>=10&&sidePickup(s)) return
   const incoming=s.purchase?s.purchase.dock:gateTime(s,'receipt',s.lastReceipt)<=4?s.unloadAt:null
   if(!sharedLane(dock,incoming)) return dock
 }
+function portalBay(s,dock=shippingDock(s)) {
+  return dock===trolleyStand[0]-1&&s.objects.some(rollerCrane)
+}
 function shippingBay(s) {
   const dock=shippingDock(s)
+  if(portalBay(s,dock)) return [palletStand.x,rearStop+rearLength/2,1.4]
   return rearDock(s,dock)?[rearCenter(dock),rearStop+rearLength/2,1.4]:[dock?dock+.9:2.94,11.94,1.4]
 }
 
@@ -114,6 +121,7 @@ function awaitingDispatch(s,lot) {
 }
 
 function craneDriver(s,x) {
+  if(!x) return
   const duties=maps.get(s)?.duties
   return s.workers.find(w=>{
     if(w.job!=='Versand'||w.post>=0||!w.onDuty||w.training||w.sick||w.plantId||!atWork(w,'crane')) return false
@@ -122,25 +130,25 @@ function craneDriver(s,x) {
   })
 }
 function directReach(crane) {
-  return palletStand.x>=crane.x&&palletStand.x<crane.x+crane.w&&trolleyStand[1]+2===crane.y
+  return rollerCrane(crane)||palletStand.x>=crane.x&&palletStand.x<crane.x+crane.w&&trolleyStand[1]+2===crane.y
 }
 function loadingMode(s,lot=dispatchLot(s)) {
   if(s.lift.progress) return s.lift.hoist
-  if(!s.lift.dock||!boxedGoods(lot)||!deviceActive(s,'crane')) return
-  const x=shippingDock(s)
+  if(!boxedGoods(lot)||!deviceActive(s,'crane')) return
+  const x=shippingDock(s,lot)
   if(!craneDriver(s,x)) return
   const crane=s.objects.find(o=>o.type==='crane'&&o.x===x&&servesProcess(s,o))
-  return directReach(crane)?'direct':'relay'
+  if(crane) return directReach(crane)?'direct':'relay'
 }
 function loadingStaff(s,lot) {
   return employee(s,7)||loadingMode(s,lot)==='direct'
 }
-const directSeconds=3
+const directSeconds=1.8
 function loadingLimit(s,model=liftModel(s),lot=dispatchLot(s)) {
   return loadingMode(s,lot)==='direct'?2*palletUnits:motorLoad('lift',model)
 }
-function liftTravelDays(s,model=liftModel(s)) {
-  return (loadingMode(s)==='direct'?directSeconds:liftCycle(s,shippingDock(s),model).seconds)/secondsPerDay
+function liftTravelDays(s,model=liftModel(s),lot=dispatchLot(s)) {
+  return (loadingMode(s,lot)==='direct'?directSeconds:liftCycle(s,shippingDock(s),model).seconds)/secondsPerDay
 }
 
 // Only one main lot owns the carts, tables, forklift and loading bay at a time.
@@ -290,7 +298,7 @@ function receivingPosition(s) {
 function shippingPosition(s) {
   const departure=truckAge(s)
   const [x,y]=shippingBay(s)
-  return {x,rear:rearDock(s,shippingDock(s)),y:y+(departure<truckTurnaround?Math.min(departure,truckTurnaround-departure)**2*shippingCurve:0),departure}
+  return {x,rear:portalBay(s)||rearDock(s,shippingDock(s)),y:y+(departure<truckTurnaround?Math.min(departure,truckTurnaround-departure)**2*shippingCurve:0),departure}
 }
 function pickupPosition(s,dt=0) {
   const pickup=sidePickup(s)
@@ -548,11 +556,11 @@ function sideDispatchTiming(s,source,n,{safe=false,live=false}={}) {
   if(s.lift.blocked) return {...total,issue:'Wartet auf freien Weg'}
 
   // Once the last pallet has reached the apron, a second trip to the bench is unnecessary.
-  const model=ownedMotor(s,'lift'),travel=liftTravelDays(s,model)
+  const model=ownedMotor(s,'lift'),travel=liftTravelDays(s,model,source)
   const load=live?s.sideDispatch:null
   if(load&&load.lotId===source.lotId&&load.n===n&&['stage','pickup','forks'].includes(load.stage)) {
     const progress=s.lift.progress
-    const tail=liftTravelDays(s)*(1-progress)+(load.stage==='stage'&&progress?travel:0)
+    const tail=liftTravelDays(s,liftModel(s),source)*(1-progress)+(load.stage==='stage'&&progress?travel:0)
     return {tail,days:tail,issue:''}
   }
   if(!dispatcher) return {...total,issue:'Versand unbesetzt'}

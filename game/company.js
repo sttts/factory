@@ -658,16 +658,15 @@ function buildingIssue(s,o,ignore,replaceWall=false) {
   if(isFinisher(o.type)&&!canCommission(s,o.type)) return 'Forschung fehlt'
   const machine=departments[o.type]||devices[o.type]
   if(machine&&!hasTech(s,machine[2])) return 'Erst '+techniques[machine[2]][0]+' erforschen'
-  if(o.type==='crane'&&!craneDock(s,o)) return 'Über die Zufahrt direkt vor der Laderampe setzen.'
+  if(o.type==='crane'&&!rollerCrane(o)) return cranePlacement
   if(o.type==='conveyor'&&conveyorSiteLine(s,o)==null) return 'Neben den Packtischen platzieren'
   if(o.type==='dock'&&(o.rot||o.y!==10||o.x<6||o.x>13)) return 'Rampe quer am südlichen Hallenrand, Reihe 10'
 
-  // The posts sit outside the truck body. Keep them out of an adjacent dock's shared lane in either build order.
-  if(o.type==='crane'||o.type==='dock') {
-    const other=o.type==='crane'?'dock':'crane'
-    if(s.objects.some(it=>it!==ignore&&it.type===other&&it.x!==o.x&&sharedLane(o.x,it.x)&&
-      (other==='dock'||craneDock(s,it)))) return 'Zwischen Kran und Nachbarrampe ein Feld frei lassen.'
-  }
+  // Keep the entire approach open in both build orders. Paving can stay under the truck.
+  if(o.type==='crane'?craneLaneBlocked(s,ignore):
+    s.objects.some(rollerCrane)&&inCraneLane(o)) return 'Lkw-Zufahrt freihalten'
+  if(o.type==='dock'&&s.objects.some(it=>it.type==='crane'&&!rollerCrane(it)&&sharedLane(o.x,it.x)&&
+    o.x!==it.x&&craneDock(s,it))) return 'Zwischen Kran und Nachbarrampe ein Feld frei lassen.'
   if(!ignore&&['press','bench'].includes(o.type)) {
     const reserved=new Set(stationPoints(s).map(a=>cell(...a)))
     if(workSpots(mapOf(s),o,reserved).length<2) return 'Zwei freie Bedienfelder nötig'
@@ -747,7 +746,7 @@ function sellBuilding(s,o) {
   if(!s.objects.includes(o)) return
   if(hoisting(s,o)) return announce(s,'Nicht verfügbar')
   if(o.type==='dock'&&dockCrane(s,o)||o.type==='road'&&s.objects.some(c=>
-    c.type==='crane'&&o.x>=c.x&&o.x<c.x+c.w&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
+    c.type==='crane'&&!rollerCrane(c)&&o.x>=c.x&&o.x<c.x+c.w&&o.y>=c.y&&o.y<15&&craneDock(s,c))) {
     return announce(s,'Erst den Portalkran versetzen oder verkaufen.')
   }
   if(o.type==='buffer'&&requestRackDrain(s,o,'sell')) return
@@ -1070,8 +1069,26 @@ function activeDock(s,mode) {
   return s.objects.find(o=>o.type==='dock'&&(o.mode===mode||o.mode==='Beides')&&dockReady(s,o))
 }
 
-// The two posts span the dock entrance. Old, freestanding cranes can still be moved.
+// The pickup tile fixes the crossbeam and the centre of the lorry lane.
+const cranePlacement='Die mittlere Kachel muss über dem Ende der Rollenbahn liegen.'
+function craneSite() {
+  return footprint('crane',trolleyStand[0]-1,trolleyStand[1],0)
+}
+function rollerCrane(o) {
+  return o.type==='crane'&&!o.rot&&o.w===3&&o.x+1===trolleyStand[0]&&o.y===trolleyStand[1]
+}
+function inCraneLane(o) {
+  if(o.raised||o.type==='road'||o.type==='path') return false
+  const {x,y,w}=craneSite()
+  return o.x<x+w&&o.x+(o.w||2)>x&&o.y<15&&o.y+(o.d||2)>y+1
+}
+function craneLaneBlocked(s,ignore) {
+  return [...s.objects,...s.fittings,...s.presses].some(it=>it!==ignore&&inCraneLane(it))
+}
+
+// Keep installed two-tile gantries attached to their original docks in older saves.
 function craneDock(s,crane) {
+  if(rollerCrane(crane)) return crane
   if(crane.rot||crane.y!==11) return
   return s.objects.find(o=>o.type==='dock'&&o.x===crane.x&&o.y+1===crane.y&&dockReady(s,o))
 }
@@ -1083,9 +1100,6 @@ function hoisting(s,o) {
   if(o.type==='dock') return dock===o.x
   if(o.type==='road'&&dock&&rearDock(s,dock)) return o.x>=dock&&o.x<dock+2&&o.y>10&&o.y<15
   return o.type==='crane'&&s.lift.hoist&&s.lift.targetDock===o.x&&craneDock(s,o)
-}
-function craneSite(dock) {
-  return footprint('crane',dock.x,dock.y+1,0)
 }
 
 // Milestones make the front page once, then normal production continues.

@@ -684,6 +684,10 @@ function validateState(s,fail) {
     if(o.raised!==undefined&&(o.type!=='duct'||o.raised!==true)) fail()
     if(o.beltBench!==undefined&&(o.type!=='conveyor'||!Number.isSafeInteger(o.beltBench)||o.beltBench<1||o.beltBench>s.assetSerial)) fail()
     const expected=footprint(o.type,o.x,o.y,o.rot)
+    if(o.type==='crane') {
+      if(o.w===(o.rot?1:2)&&o.d===(o.rot?2:1)&&!o.lineId) continue
+      if(!rollerCrane(o)) fail()
+    }
     if(o.w!==expected.w||o.d!==expected.d||o.lineId&&!s.lines.some(l=>l.id===o.lineId)) fail()
   }
   for(const l of s.lines) {

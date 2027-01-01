@@ -49,7 +49,7 @@ function yardEntrances(s) {
     if(o.type==='road') {
       if(o.y===yardKerb.south-1) south.add(o.x)
       if(o.x===yardKerb.east-1) east.add(o.y)
-    } else if(o.type==='dock'&&dockReady(s,o)) {
+    } else if(rollerCrane(o)||o.type==='dock'&&dockReady(s,o)) {
       for(let x=o.x;x<o.x+o.w;x++) south.add(x)
     }
   }

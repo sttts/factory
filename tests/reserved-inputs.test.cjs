@@ -138,13 +138,12 @@ test('a toolbox pallet leaves its table by hand and reaches the lorry by forklif
 test('the gantry transfers a side pallet once without the forklift, including a reload while suspended',()=>{
   model(workshop+`
     s.network.upgrades.push(10)
-    const p=newRemodel(s),dock=footprint('dock',9,10,0)
-    editRemodel(p,{kind:'add',cells:[dock]})
-    editRemodel(p,{kind:'add',cells:[craneSite(dock)]})
+    const p=newRemodel(s)
+    editRemodel(p,{kind:'add',cells:[craneSite()]})
     const q=reviewRemodel(p)
     if(q.issue) throw Error(q.issue)
     applyRemodel(s,p.draft,q,false)
-    if(!activeDock(s,'Versand')) throw Error('Missing dispatch dock')
+    if(!s.objects.some(rollerCrane)) throw Error('Missing roller crane')
     s.applicants.unshift({...candidate(s),job:'Versand',trait:0})
     if(!hire(s,0)) throw Error('Missing second dispatcher')
     start(24)

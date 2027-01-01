@@ -235,7 +235,7 @@ function selectMove(target) {
 }
 function moveProposal([x,y],target=floorPlan.target,rot=worksite().rot) {
   if(target.type==='crane') {
-    const [anchor]=craneAnchor(worksite(),[x,y])
+    const [anchor]=craneAnchor([x,y])
     const o=shiftPart(target,anchor,y,0)
     return {cells:[o],issue:buildingIssue(worksite(),o,target)}
   }
@@ -669,7 +669,7 @@ function planContents() {
     planControl('resume','Weiterplanen')+planControl('discard','Verwerfen')+'</div>'
   const {result:q,mode,history,compare,folded,target,selection:o}=floorPlan
   const crane=building==='crane'||target?.type==='crane'
-  const tip=placementError||(crane?craneHint(worksite()):target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
+  const tip=placementError||(crane?cranePlacement:target?'Neuen Standort wählen':building?building==='plot'?'Grundstück':buildables[building][0]:
     mode==='remove'?'Bauteil zum Abreißen wählen':'Objekt markieren oder links ein Bauteil wählen.')
   const reason=q.issue?tr(q.issue)+(q.problem?' · '+(q.problem.x+1)+' / '+(q.problem.y+1):''):''
   const repeat=repeatsPlacement()

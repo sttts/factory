@@ -10,6 +10,54 @@ from founding import department, found_company, found_workshop, playback, press,
 game = Path(__file__).resolve().parents[1] / ('dist/Factory.html' if '--packed' in sys.argv else 'index.html')
 
 
+def check_gantry(page, touch):
+    page.evaluate("""()=>{
+        let s=state=startShift(state.identity,0,112350)
+        s.money=10000
+        s.network.upgrades.push(10)
+        Object.assign(s.applicants[0],{job:"Versand",trait:0,ability:2})
+        hire(s,0)
+        sharedBreaks(s,false)
+        updateUI(true)
+    }""")
+    cash = page.evaluate('state.money')
+    press(page.locator('#planToggle'), touch=touch)
+    if not page.evaluate('floorPlan.catalogue'):
+        press(page.locator('#catalogue [data-edit=palette]'), touch=touch)
+    press(page.locator('#catalogue [data-category=cargo]'), touch=touch)
+    press(page.locator('#catalogue [data-plan=crane]'), touch=touch)
+
+    # A click in the driveway must fail. The centre of the last roller takes the whole beam.
+    for row, cost in [(10.5, 0), (9.5, 450)]:
+        x, y = page.evaluate("""row=>{
+            const [u,v]=iso(10.5,row),r=world.getBoundingClientRect()
+            return [r.x+camera.x+u*camera.scale,r.y+camera.y+v*camera.scale]
+        }""", row)
+        (page.touchscreen.tap if touch else page.mouse.click)(x, y)
+        assert page.evaluate('floorPlan.result.cost') == cost
+    press(page.locator('#planner [data-edit=order]'), touch=touch)
+    assert page.evaluate('!floorPlan && state.money') == cash - 450
+
+    # Resume in each phase and check the actual truck handoff with the forklift at rest.
+    result = page.evaluate("""()=>{
+        let s=state,start
+        const seen=new Set(),positions=new Set()
+        for(let i=0;i<10000;i++){
+            tick(s,step/secondsPerDay,false)
+            if(s.lift.progress) positions.add(liftPosition(s).x)
+            const phase=s.lift.rolling?'roll':onHook(s)?'hook':s.lift.hoist
+            if(phase&&!seen.has(phase)){
+                if(phase==='direct') start=i
+                state=s=deserialize(serialize(s))
+                seen.add(phase)
+                render(s)
+            }
+            if(s.delivered) return [s.delivered,[...seen],positions.size,(i-start+1)*step]
+        }
+    }""")
+    assert result == [6, ['roll', 'direct', 'hook'], 1, 1.8], result
+
+
 def check_build_help(browser, touch):
     page = browser.new_page(viewport={'width': 390 if touch else 1100, 'height': 750}, locale='de-DE', has_touch=touch)
     page.goto(game.as_uri(), timeout=30000)
@@ -59,6 +107,9 @@ def check_build_help(browser, touch):
         if kind == 'dock':
             note = page.locator('#buttonHelp').inner_text()
             assert '3,5' in note and '60 M' in note and '5 M' in note, note
+        if kind == 'crane':
+            note = page.locator('#buttonHelp').inner_text()
+            assert '3 × 1' in note and 'letzte Rolle' in note and 'ohne Stapler' in note, note
         shown = preview.evaluate(artwork)
         if touch:
             origin.dispatch_event('pointerup', point)
@@ -117,6 +168,9 @@ def check_build_help(browser, touch):
         tile.tap()
         page.locator('#win-lab [data-action=close]').tap()
         assert page.evaluate('floorPlan.result.empty && !building && state.money===10000')
+        page.set_viewport_size(dict(width=390, height=750))
+    page.evaluate("()=>{closePlanner(false);setLanguage('de')}")
+    check_gantry(page, touch)
     page.close()
 
 

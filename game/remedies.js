@@ -54,7 +54,8 @@ function remedySite(s,type,station,point) {
   } else if(type==='door') {
     for(const y of doors) choices.push({kind:'door',x:wallX,y})
   } else if(type==='crane') {
-    for(const o of s.objects) if(o.type==='dock') choices.push({kind:'add',x:o.x,y:o.y+1})
+    const {x,y}=craneSite()
+    choices.push({kind:'add',x,y})
   } else {
     const bottom=devices[type]||type==='gen'?15:10
     for(let x=0;x<13;x++) for(let y=hallBack(s);y<bottom;y++) {
