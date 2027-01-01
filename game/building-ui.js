@@ -38,7 +38,7 @@ function paintBuildSample(s,o) {
 
 // Reserve headroom for tall tooling while keeping the foot of a short bench in frame.
 const sampleHeights={press:126,stack:132,tree:148,crane:166,store:108,spares:108,seat:56,gen:77,
-  path:10,hall:10,road:10,duct:44,conveyor:42,bench:64}
+  path:10,hall:10,road:10,dock:50,duct:44,conveyor:42,bench:64}
 function drawBuildSamples(root,s) {
   const previous=ctx
   for(const canvas of root.querySelectorAll('[data-plan] canvas,canvas[data-sample]')) {
@@ -48,8 +48,10 @@ function drawBuildSamples(root,s) {
     canvas.height=128
     setup(canvas.getContext('2d'))
     const height=sampleHeights[o.type]||100
-    const scale=Math.min(1.45,144/((o.w+o.d)*dx),108/((o.w+o.d)*dy+height))
-    ctx.translate(80-(o.w-o.d)*dx*scale/2,64+(height-(o.w+o.d)*dy)*scale/2)
+    const {x,y,w,d}=planFootprint(o,s,true)
+    const [u,v]=iso(x+w/2,y+d/2)
+    const scale=Math.min(1.45,144/((w+d)*dx),108/((w+d)*dy+height))
+    ctx.translate(80-u*scale,64+(height/2-v)*scale)
     ctx.scale(scale,scale)
     for(let i=0;i<o.w;i++) for(let j=0;j<o.d;j++) tile(i,j,0,1,1,'#93d8bc','#226459',2)
     paintBuildSample(s,o)

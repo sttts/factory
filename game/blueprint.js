@@ -339,8 +339,8 @@ function planLabel(o,text,fill='#143b52',h=planHeight(o)) {
   })
 }
 // Transparent cuboids keep the actual factory art visible. Only hidden rear edges are dashed.
-function planFootprint(o,s) {
-  if(o.type==='dock'&&o.rear&&!dockCrane(s,o)) return {...o,y:o.y-2,d:3}
+function planFootprint(o,s,preview=false) {
+  if(o.type==='dock'&&(preview||o.rear&&!dockCrane(s,o))) return {...o,y:o.y-2,d:3}
   return o
 }
 function wireBox(o,color,hot=false,s=worksite()) {
