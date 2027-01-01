@@ -5,7 +5,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from founding import department, found_company, select_language
+from founding import department, found_company, prepare_shared_lines, select_language
 
 
 root = Path(__file__).resolve().parents[1]
@@ -235,6 +235,18 @@ def check_trades(page, touch):
     hit(file.locator('[data-action=close]'))
 
 
+def worker_focus_on_map(page, serial):
+    return page.evaluate("""serial=>{
+        render(state)
+        const worker=workerBySerial(state,serial),id='worker:'+state.workers.indexOf(worker)
+        if(flowFrame?.target!==worker) return false
+        const h=hits.findLast(hit=>hit.id===id&&!hit.flow&&hit.robot==null)
+        const [u,v]=h?[h.u+h.w/2,h.v+h.h/2]:iso(...staffPoint(state,worker))
+        const map=world.getBoundingClientRect()
+        return document.elementFromPoint(map.left+camera.x+u*camera.scale,map.top+camera.y+v*camera.scale)===world
+    }""", serial)
+
+
 def check_floor_talk(page, touch):
     js = page.evaluate
 
@@ -332,12 +344,8 @@ def check_floor_talk(page, touch):
         for width, height in [(568, 320), (844, 390)]:
             page.set_viewport_size({'width': width, 'height': height})
             page.wait_for_function('camera.width===innerWidth')
+            assert worker_focus_on_map(page, 0), (width, height)
             assert js("""()=>{
-                arrangeDesk();render(state)
-                const h=hits.findLast(hit=>hit.id==='worker:0'&&!hit.flow&&hit.robot==null)
-                const [u,v]=h?[h.u+h.w/2,h.v+h.h/2]:iso(...staffPoint(state,flowFrame.target))
-                const map=world.getBoundingClientRect()
-                if(document.elementFromPoint(map.left+camera.x+u*camera.scale,map.top+camera.y+v*camera.scale)!==world) return false
                 return ['#win-workerTalk','#win-staffScope'].every(id=>{
                     const title=document.querySelector(id+' .title > span'),box=title.getBoundingClientRect()
                     return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('.window')===title.closest('.window')
@@ -383,6 +391,27 @@ def check_floor_talk(page, touch):
     assert file.locator('.title span').first.inner_text() == 'Personalakte' and file.locator('[data-action^="assign:"]').first.is_visible()
 
 
+def check_cart_talk_with_notices(page):
+    page.set_viewport_size({'width': 390, 'height': 820})
+    prepare_shared_lines(page)
+    page.evaluate("""()=>{
+        setHints('off');panels.replaceChildren()
+        const s=state,line=shiftLines(s).find(l=>l.id===1),paths=transportPaths(s,line)
+        s.workers[2].assignment={lines:[1],paths:{1:[paths[0].key,paths.at(-1).key]}}
+        for(let i=0;i<60;i++) tick(s,.1,false)
+        updateUI(true);openPanel('cart',{driver:2})
+    }""")
+    cart = page.locator('#win-cart')
+    talk = page.locator('#win-workerTalk')
+    context = cart.evaluate('w=>[w.cartDriver,w.cartWay,w.days]')
+    cart.locator('.haul-person [data-action="stationTalk:2"]').tap()
+    assert talk.evaluate('w=>w.talkSerial===2') and page.locator('#nextNotice').is_visible()
+    assert worker_focus_on_map(page, 2)
+    talk.locator('.title [data-action=close]').tap()
+    assert cart.evaluate('w=>w===panels.lastElementChild')
+    assert cart.evaluate('w=>[w.cartDriver,w.cartWay,w.days]') == context
+
+
 def check_worker_recall(page, touch):
     js = page.evaluate
     activate = lambda locator: locator.tap() if touch else locator.click()
@@ -421,6 +450,8 @@ def check(engine):
         check_roster(page)
         check_trades(page, engine.name != 'chromium')
         check_floor_talk(page, engine.name != 'chromium')
+        if engine.name == 'webkit':
+            check_cart_talk_with_notices(page)
 
         # Capture text from the real bubble painter. There must be no archive or replay targets.
         page.set_viewport_size({'width': 1280, 'height': 820})

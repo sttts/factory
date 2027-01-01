@@ -274,7 +274,7 @@ function locationRoom(win,w=0) {
     const map=world.getBoundingClientRect()
     const screen={left:8,right:map.width-8,top:Math.max(8,$('header').getBoundingClientRect().bottom-map.top),
       bottom:Math.min(map.height-8,$('body > footer').getBoundingClientRect().top-map.top)}
-    const covers=[...panels.querySelectorAll(':scope > .window:not(.stowed)'),$('#tools'),$('.zoom'),notificationShelf]
+    const covers=[...panels.querySelectorAll(':scope > .window:not(.stowed)'),$('#tools'),$('.zoom'),notificationShelf,nextNotice]
     let rooms=[screen]
     for(const cover of covers) {
       const box=cover.getBoundingClientRect()
