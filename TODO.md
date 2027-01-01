@@ -96,7 +96,7 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [ ] DOCK10 Extend `tests/lift.test.cjs` and `tests/shared-bay.test.cjs` and the existing freight, construction and help browser checks. Run fresh and legacy factories in the packed game with mouse and touch. Follow the same boxed lot via each bay to payment on the main line alone and with multiple side lines active. Include reload mid-roll, on the incline and at handover. Record measured comparisons and obtain independent review before integration.
 
 - [x] DOCK11 Centre the 3 × 1 gantry on the final roller, reserve its truck approach in either build order and show the site in the existing blueprint and illustrated help. Reuse the shared manifest for direct loading across all lines. Check older installations, staff changes and reload during a lift.
-- [ ] DOCK12 Review the packed game and obtain Stefan's approval of the gameplay recording before merging and publishing the gantry.
+- [x] DOCK12 Review the packed game and obtain Stefan's approval of the gameplay recording before merging and publishing the gantry.
 
 ## Shared fleet and inter-plant routes
 
