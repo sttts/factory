@@ -236,12 +236,22 @@ test('an empty cart can reverse through a staffed handover but never into a pede
     walk(s,passerby,m,step/secondsPerDay)
     if(passerby.agent.dy!==-1||!passerby.agent.frac) throw Error('Pedestrian did not move')
     result.push(nextTile(a,m,true,true)?.join(',')||'-')
-    m.roster.pop()
+
+    // In the opposite roster order even a long wait cannot override a moving cart.
+    passerby.agent={...walkerAt(s,[4,3]),targetX:4,targetY:1,wait:2}
+    const cart={serial:5,agent:{...walkerAt(s,[4,1]),...a,detour:0}}
+    m.roster.push(cart)
+    cartTraffic(s,m,true)
+    walk(s,cart,m,step/secondsPerDay)
+    if(cart.agent.dy!==1||!cart.agent.frac) throw Error('Cart did not reverse')
+    walk(s,passerby,m,step/secondsPerDay)
+    result.push(passerby.agent.frac)
+    m.roster.splice(1)
     m.handlers.push({operatorId:3,agent:{...operator,cargo:'trolley'}})
     result.push(retreat())
     result
   `)
-  assert.deepEqual([...results],['0,1','-','-','-','-'])
+  assert.deepEqual([...results],['0,1','-','-','-',0,'-'])
 })
 
 test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{

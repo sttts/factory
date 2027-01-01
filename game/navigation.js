@@ -508,10 +508,16 @@ function passageClear(m,from,to,dest,enter=false) {
   return true
 }
 
+// Pedestrians may pass a parked cart after waiting, but never cross a step in progress.
+function reserveCartStep(t,from,to) {
+  t.taken.set(from,from!==to)
+  t.taken.set(to,from!==to)
+}
+
 // Reuse the walkable floor and distance fields. Only swarm routing adds the predicted
 // clearance time of upcoming steps to the cost of an alternative doorway.
 function cartTraffic(s,m,plan) {
-  const t=m.traffic??={gates:new Map(),taken:new Set(),yield:new Map(),hold:new Set(),outlets:new Map()}
+  const t=m.traffic??={gates:new Map(),taken:new Map(),yield:new Map(),hold:new Set(),outlets:new Map()}
   t.time=s.time
   t.group=cartStage(s).count>=6
   t.hold.clear()
@@ -540,8 +546,7 @@ function cartTraffic(s,m,plan) {
     t.forecasts=new Map()
   }
   function occupy(i,j,dest) {
-    t.taken.add(i)
-    t.taken.add(j)
+    reserveCartStep(t,i,j)
     if(predict&&m.costs[j]&&j!==dest) t.plans.push({j,dest})
   }
   for(const w of m.handlers) if(personalCart(w)) {
@@ -593,6 +598,7 @@ function nextTile(a,m,handler=false,reserve=false) {
   for(const [x,y] of cardinal) {
     const i=cell(a.x+x,a.y+y)
     if (!m.costs[i]||field[i]===65535) continue
+    if(reserve&&!traffic&&m.traffic?.taken.get(i)) continue
     if(m.parked&&crossesParkedLift(m.parked,from,i)) continue
     if(a.cargo==='trolley'&&m.chatting&&a.x+x===wallX&&a.y+y===5) continue
 
@@ -627,7 +633,7 @@ function nextTile(a,m,handler=false,reserve=false) {
     const to=cell(a.x+best[0],a.y+best[1])
     passageClear(m,from,to,dest,true)
     if(detour) traffic.yield.set(from,{from:to,until:traffic.time+.5})
-    traffic.taken.add(to)
+    reserveCartStep(traffic,from,to)
   }
   if(best) a.detour=detour?2:Math.max(0,(a.detour||0)-1)
   return best
@@ -644,6 +650,7 @@ function walk(s,w,m,dt) {
   if (!a.dx&&!a.dy) {
     const traffic=m.traffic
     m=walkingMap(s,w,m)
+    if(traffic) m.traffic=traffic
     let next
     if(a.x===a.targetX&&a.y===a.targetY) {
       // An idle worker may be standing on a new detour or an old save's waiting spot.
