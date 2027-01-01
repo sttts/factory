@@ -567,7 +567,7 @@ function drawBlueprint(s) {
       ctx.save()
       ctx.globalAlpha=.32
       const model=ownedMotor(s,'truck')
-      freightTruck(palletStand.x,rearStop,290,model.year,{n:0},model,false,{open:true})
+      freightTruck(palletStand.x,rearStop,290,model.year,{n:0},model,false,{open:false})
       ctx.restore()
       if(!preview||preview.issue) {
         blueprintPiece(o,false,true,s)

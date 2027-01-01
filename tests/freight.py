@@ -415,6 +415,20 @@ def check_motor_art(page):
                     if(raised<32||lowered<32) throw Error('Lost turquoise drop side '+[raised,lowered])
                 }
                 gate(undefined,true,0)
+
+                // Only the forklift needs the tailgate as a bridge. Both berths face the same way.
+                const ramp={...footprint('dock',6,10,0),rear:true},portal=craneSite()
+                s.objects=state.objects.concat(ramp,portal,dockRoads(s,ramp))
+                for(const berth of [portal,ramp]) {
+                    s.lift={...state.lift,targetDock:berth.x,progress:.82,hoist:berth===portal?'direct':undefined}
+                    ctx.clearRect(-300,-300,600,600)
+                    outgoingVehicle(s,0,rearLength/2,load,false)
+                    const actual=ctx.getImageData(120,140,360,280).data
+                    ctx.clearRect(-300,-300,600,600)
+                    freightTruck(0,0,290,year,load,model,false,{open:berth===ramp})
+                    const expected=ctx.getImageData(120,140,360,280).data
+                    if(actual.some((v,i)=>v!==expected[i])) throw Error('Wrong tailgate '+berth.type+' '+detail)
+                }
                 s.shipment={...load,departed:s.time,motor:model}
                 gate(undefined,false,0)
             }
