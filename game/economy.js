@@ -316,7 +316,11 @@ function supplierDeparture(p) {
 }
 
 function supplierYear(s,p) {
-  return p?.arrives!=null?motorYear({month:Math.floor(supplierDeparture(p)/MONTH)}):motorYear(s)
+  // On older saves the receipt is the last known date of the empty vehicle.
+  const vintage=day=>motorYear({month:Math.floor(day/MONTH)})
+  if(p?.arrives!=null) return vintage(supplierDeparture(p))
+  if(supplierDepartureAge(s)<=receivingDeparture) return s.unloadYear??vintage(s.lastReceipt)
+  return motorYear(s)
 }
 
 const receivingApproach=5.5,receivingDeparture=4,receivingDockPause=1.6

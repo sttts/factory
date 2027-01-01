@@ -115,6 +115,24 @@ test('waiting at the dock cannot age an imported truck without a booking date',(
   assert.deepEqual([...values],[1990,1990,1990])
 })
 
+test('an older save keeps the empty supplier on the receipt decade until it leaves',()=>{
+  const values=model(workshop+`
+    advance(1999)
+    const boundary=releaseMonth(2000)*MONTH
+    Object.assign(s,{month:releaseMonth(2000)-1,time:boundary-.005,purchase:null,
+      lastReceipt:boundary-.04,autoBuy:false,nextCheck:boundary+1})
+    reload()
+    const before=supplierYear(s,s.purchase)
+    tick(s,step/secondsPerDay,false)
+    reload()
+    if(!receivingPosition(s)||year(s)!==2000) throw Error('Expected the return to cross New Year')
+    const after=supplierYear(s,s.purchase)
+    s.time+=receivingDeparture/secondsPerDay
+    ;[before,after,supplierYear(s,s.purchase)]
+  `)
+  assert.deepEqual([...values],[1990,1990,2000])
+})
+
 test('a truck in traffic keeps its load, geometry and clock until the next departure',()=>{
   const values=model(workshop+`
     advance(1996)

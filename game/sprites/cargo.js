@@ -461,7 +461,7 @@ function receiving(s,enqueue,depthAt) {
   const pose=receivingPosition(s)
   if(!pose) return
   const order=s.purchase
-  const vintage=order?supplierYear(s,order):s.unloadYear??motorYear(s)
+  const vintage=supplierYear(s,order)
   const {x,y,dock,left,east}=pose
   if(inDistrictView(x,y,200)) enqueue(depthAt(x,y),()=>{
     supplierTruck(x,y,vintage)
