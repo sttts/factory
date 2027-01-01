@@ -40,6 +40,9 @@ test('old saves keep staff, paid shipments, standing terms, research, negotiatio
     assert.equal(model(`serialize(deserialize(${JSON.stringify(text)}))`),text,name)
     const s=copy.state,original=structuredClone(save.state)
 
+    // Each outstanding delivery in these snapshots is the founding order, booked on day zero.
+    if(original.purchase) original.purchase.ordered=0
+
     // The opening run receives ID 1. Invoices from the old book remain separate, in their original order.
     original.accounts.forEach((a,i)=>Object.assign(a,{lotId:i+2,source:'legacy'}))
     for(const key of ['money','assetValue','purchase','accounts','stock','workers','lines','union','research',
