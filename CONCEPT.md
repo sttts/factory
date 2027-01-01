@@ -1081,6 +1081,8 @@ Reuse the [shared truck manifest](#one-truck-several-customers) and its nine sym
 
 With lifting technology, the 450 M gantry crane spans three tiles in a single row. Centre the beam over the last roller and keep the three-tile approach clear to the street. The truck reverses into its own 3½-tile berth under the beam. No separate ramp is needed. A second dispatch worker operates the crane. A lift takes 1.8 simulation seconds and moves up to 12 boxed units from the rollers straight onto the truck. All lines share this pickup and the same manifest. The forklift stays clear and resumes loading at the usual bay if the operator is unavailable. A suspended load finishes its stroke first. Older two-tile installations retain their dock connection and can still accept a forklift handoff.
 
+Once a pallet is on the truck, a staffing change leaves it at its current bay. If the next pallet needs the forklift, the truck drives out and backs into the forklift bay using the ordinary gate and traffic rules. Its manifest remains intact, including mixed loads. Moving between bays records no sale.
+
 ### Materials and market prices
 
 Purchasing counts stocks and deliveries coming by rail or from other plants. If you need fewer than twelve units, you can order just the remainder. Queue a ship contract during another job. Automatic purchasing waits for a building dock or shipyard takeover.

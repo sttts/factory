@@ -176,6 +176,35 @@ test('a second dispatcher runs the gantry from the floor and keeps a pallet thro
   `)
 })
 
+test('a truck keeps its first pallet and clears the crane before returning to the forklift',()=>{
+  model(gantryYard+`
+    let s=staffedDock(0)
+    s.motorPool={truck:{size:2,year:1950}}
+    for(let i=0;i<6000&&!s.delivered;i++) tick(s,step/secondsPerDay,false)
+    if(s.delivered!==6||shippingPosition(s).x!==palletStand.x) throw Error('First load')
+    train(s,craneDriver(s,9))
+    if(shippingPosition(s).x!==palletStand.x) throw Error('Moved with the operator')
+    s=deserialize(serialize(s))
+    let left=false,back=false
+    for(let i=0;i<6000&&s.delivered===6;i++) {
+      const {x,y,departure}=shippingPosition(s)
+      if(!shippingTruckReturned(s)&&travellingTruck(s).size!==2) throw Error('Wrong vehicle')
+      if(truckCargo(s,departure).n!==6||s.totalSales) throw Error('Changed load')
+      if(!left&&x!==palletStand.x) throw Error('Changed bay before leaving')
+      if(!left&&y>16) {
+        left=true
+        s=deserialize(serialize(s))
+      }
+      if(left&&shippingTruckReady(s)) {
+        if(x!==2.94) throw Error('Wrong bay')
+        back=true
+      }
+      tick(s,step/secondsPerDay,false)
+    }
+    if(!back||s.delivered!==12||loadingList(s).n!==12) throw Error('Handoff')
+  `)
+})
+
 for(const [x,progress] of [[0,.25],[0,.7],[9,0],[10,.25],[9,.7],[6,.88],[13,.93]]) {
   test('operator training preserves the forklift position and pallet at dock '+x+' phase '+progress,()=>{
     model(gantryYard+`

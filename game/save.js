@@ -929,6 +929,7 @@ function validateDistrict(s,fail) {
       if(car.scooter!==undefined&&(car.lane!==2||s.month<scooterDebut||![1,2].includes(car.scooter))) fail()
     }
     const dock=road.shipment?.dock
+    if(road.shipment?.loading!==undefined&&(road.shipment.loading!==true||road.shipment.event!==truckEvent(s))) fail()
     if(dock!==undefined&&(!natural(dock)||dock<6||dock>13)) fail()
     const retreat=road.shipment?.retreat
     if(retreat!==undefined&&!['back','hold','return','skipped'].includes(retreat)) fail()

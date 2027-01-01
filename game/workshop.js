@@ -893,7 +893,7 @@ function rollerGantry(s,o,layer) {
   if(layer==='rear') return
 
   // Return empty, grip at the existing ownership boundary, lift clear, then lower behind the cab.
-  const active=hoisting(s,o)&&s.objects.includes(o)
+  const active=s.lift.hoist&&hoisting(s,o)&&s.objects.includes(o)
   const p=active?s.lift.progress:0
   const ease=(a,b,t=p)=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,(t-a)/(b-a))))
   const model=ownedMotor(s,'truck'),platform=shippingDeck(model)
@@ -955,7 +955,7 @@ function portalCrane(s,era,o,layer) {
 
   // Extend the carriage to the rollers or the fork tips, then lower the actual pallet onto the bed.
   const {hoist,progress}=s.lift
-  const active=hoisting(s,o)&&s.objects.includes(o)
+  const active=hoist&&hoisting(s,o)&&s.objects.includes(o)
   const direct=hoist==='direct'
   const phase=active?(direct?progress:Math.max(0,(progress-.8)*5)):0
   const ease=t=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,t)))

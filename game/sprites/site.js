@@ -723,6 +723,6 @@ function loadingCart(s,lift) {
   if(!offset&&n>liftLimit(s)) pallet(x+.025,y-run+.025,.34,Math.min(n-liftLimit(s),12),lot.product,isFinalPallet(s,n+s.lift.load),lot.modelKey)
   if(!lift.inserting||lift.loaded) waitingPallet(s,offset)
   const carried=s.sideDispatch?.stage==='carry'?s.sideDispatch.n:s.toLift||0
-  const label=loadingMode(s)==='direct'?'Portalkran':'Übergabe an den Stapler'
+  const label=loadingMode(s,dispatchPalletLot(s)||lot)==='direct'?'Portalkran':'Übergabe an den Stapler'
   if(!floorPlan) hitBox('order',x+.37,y+.37,-.22,68,84,label,(n+sidePalletAtStand(s))+' Stück bereit · '+carried+' unterwegs')
 }

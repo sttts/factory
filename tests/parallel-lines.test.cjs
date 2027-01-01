@@ -52,8 +52,17 @@ test('one roller crane serves the founding table and two additional lines throug
       selectOrder(s,{...marketLot(s,0),routeLine:s.lines[n].id})
       for(let i=0;i<500&&(s.remodel||!s.month);i++) tick(s,.1,false)
     }
+    let changed=false
     for(let i=0;i<30000;i++) {
       tick(s,step/secondsPerDay,false)
+      if(!changed&&!s.lift.progress&&loadingList(s).rows.some(r=>r.line)&&craneDriver(s,9)) {
+        const load=JSON.stringify(loadingList(s).rows.map(r=>[r.line,r.now]))
+        train(s,craneDriver(s,9))
+        s=deserialize(serialize(s))
+        if(shippingPosition(s).x!==palletStand.x||JSON.stringify(loadingList(s).rows.map(r=>[r.line,r.now]))!==load)
+          throw Error('Mixed load left the crane')
+        changed=true
+      }
       if(onHook(s)) {
         const id=s.sideDispatch?.stage==='forks'?liftCargoLot(s).line??liftCargoLot(s).id:0
         if(liftCargo(s)||!loadingUnits(s)||s.lift.hoist!=='direct') throw Error('Duplicate pallet')
@@ -66,7 +75,7 @@ test('one roller crane serves the founding table and two additional lines throug
       }
       if(lifts.size===3&&s.totalSales>=72&&s.lines.every(l=>l.done>=24)&&!s.freight?.length) break
     }
-    if(![0,1,2].every(id=>lifts.has(id))||s.totalSales<72||s.lines.some(l=>l.done<24)||s.freight?.length)
+    if(!changed||![0,1,2].every(id=>lifts.has(id))||s.totalSales<72||s.lines.some(l=>l.done<24)||s.freight?.length)
       throw Error('Shared dispatch '+[...lifts]+' sales '+s.totalSales)
   `)
 })

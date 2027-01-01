@@ -706,13 +706,18 @@ function roadGateBlocked(s,key,next,dt,actor,current,vx=0,vy=0) {
   return !waitOnRoad(s,actor,dt,ready)
 }
 
-// A truck keeps its departure lane until it has completed the whole round trip.
+// Retain the bay between strokes. A change of operator must not move partial loads.
 function reserveShipmentBay(s) {
   const traffic=s.network.traffic,event=truckEvent(s)
-  if(!traffic||traffic.shipment?.event===event||motionSeconds(s.time-event)>=truckTurnaround*truckFactor(s)) return
+  if(!traffic||traffic.shipment?.loading&&traffic.shipment.event===event) return
+  const loading=shippingTruckReturned(s)
+  if(loading) {
+    if(s.lift.progress||s.lift.targetDock===undefined||!s.objects.some(rollerCrane)||!loadingList(s).n) return
+  } else if(traffic.shipment?.event===event) return
   const dock=shippingDock(s)
   clearRoadWait(s,traffic.shipment)
   traffic.shipment={event,delay:0,dock}
+  if(loading) traffic.shipment.loading=true
 }
 
 function advanceGates(s,dt) {
@@ -728,6 +733,12 @@ function advanceGates(s,dt) {
   // Reserve the entire manoeuvre before admitting another truck to the same drive.
   const event=truckEvent(s)
   reserveShipmentBay(s)
+
+  // With the truck off the map it can return to the forklift, still carrying the same boxes.
+  const trip=traffic.shipment
+  if(trip?.loading&&!shippingTruckReturned(s)&&truckAge(s)>=truckTurnaround/2&&portalBay(s,trip.dock)) {
+    trip.dock=sharedLane(s.lift.dock,s.purchase?.dock)?undefined:s.lift.dock
+  }
   if(s.purchase&&sharedLane(s.purchase.dock,shippingDock(s))) {
     clearRoadWait(s,s.purchase)
     s.purchase.arrives+=dt/secondsPerDay

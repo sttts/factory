@@ -1096,10 +1096,11 @@ function dockCrane(s,dock) {
   return s.objects.find(o=>o.type==='crane'&&craneDock(s,o)===dock)
 }
 function hoisting(s,o) {
-  const dock=s.lift.withdraw?.dock??s.lift.targetDock
+  const trip=s.network.traffic?.shipment
+  const dock=s.lift.withdraw?.dock??s.lift.targetDock??(trip?.loading?trip.dock:undefined)
   if(o.type==='dock') return dock===o.x
   if(o.type==='road'&&dock&&rearDock(s,dock)) return o.x>=dock&&o.x<dock+2&&o.y>10&&o.y<15
-  return o.type==='crane'&&s.lift.hoist&&s.lift.targetDock===o.x&&craneDock(s,o)
+  return o.type==='crane'&&dock===o.x&&(s.lift.hoist||trip?.loading)&&craneDock(s,o)
 }
 
 // Milestones make the front page once, then normal production continues.

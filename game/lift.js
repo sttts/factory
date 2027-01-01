@@ -537,9 +537,17 @@ function advanceLift(s,seconds,lot=dispatchLot(s)) {
 
   // An inbound truck may have taken the shared dock since the last speed update.
   if(lift.targetDock===undefined) {
-    const mode=loadingMode(s,lot)
+    const mode=loadingMode(s,lot),dock=shippingDock(s,lot)
+
+    // The forklift cannot enter the crane berth. Use the existing departure and return clock.
+    const trip=s.network.traffic?.shipment
+    if(trip?.loading&&!shippingTruckReady(s)) return 0
+    if(!mode&&portalBay(s,dock)) {
+      if(trip?.loading) trip.delay=motionSeconds(s.time-trip.event)
+      return 0
+    }
     if(mode) lift.hoist=mode
-    lift.targetDock=shippingDock(s,lot)||0
+    lift.targetDock=dock||0
     if(!lift.progress&&rearDock(s,lift.targetDock)) lift.rear=true
     s.liftSpeed=liftTripSpeed(s)
   }

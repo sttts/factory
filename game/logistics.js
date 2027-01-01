@@ -8,9 +8,9 @@ function shippingDock(s,lot) {
   if(s.lift.withdraw) return s.lift.withdraw.dock
   if(s.lift.targetDock!==undefined) return s.lift.targetDock||undefined
 
-  // Keep the lane of a moving truck, even if a purchase is made while it is backing out.
+  // The truck owns its bay from the first pallet through departure, including breaks and reloads.
   const trip=s.network.traffic?.shipment
-  if(trip?.event===truckEvent(s)&&!shippingTruckReturned(s)) return trip.dock
+  if(trip?.loading||trip?.event===truckEvent(s)&&!shippingTruckReturned(s)) return trip.dock
 
   // The original bay remains available when the new dock is needed for unloading or side pickup.
   const portal=s.objects.find(rollerCrane)
@@ -236,6 +236,7 @@ function departLoaded(s,load) {
     }
     else if(line) finishPickup(s,lot,shippingBay(s))
   }
+  reserveShipmentBay(s)
 }
 
 // Load the next truck as soon as it returns, even if the main line is idle or its operator is absent.
@@ -248,6 +249,8 @@ function collectGoods(s) {
 }
 
 function truckCargo(s,departure) {
+  // Changing bays keeps the current manifest on board in both directions.
+  if(s.network.traffic?.shipment?.loading) departure=truckTurnaround
   if(departure<2.5&&s.shipment) return {total:s.shipment.n,...s.shipment,last:true}
   if(departure>=5) {
     const load=loadingList(s)

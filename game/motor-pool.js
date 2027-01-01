@@ -23,7 +23,10 @@ function tripLimit(t) { return t.type===1?motorLoad('fleet',t.motor):vehicles[t.
 function tripSpeed(t) { return vehicles[t.type].speed/motorTime(t.vintage?{year:t.vintage}:t.motor) }
 
 // Leave a loaded vehicle on its original route and clock until it is back at the gate.
-function truckFactor(s) { return motorTime(s.shipment?.motor) }
+function travellingTruck(s) {
+  return s.network.traffic?.shipment?.loading?ownedMotor(s,'truck'):s.shipment?.motor||foundingMotor
+}
+function truckFactor(s) { return motorTime(travellingTruck(s)) }
 function truckPeriod(s) { return truckTurnaround*motorTime(ownedMotor(s,'truck')) }
 function truckWait(s) { return Math.max(0,truckTurnaround-truckAge(s))*truckFactor(s) }
 
