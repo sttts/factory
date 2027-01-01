@@ -1079,7 +1079,9 @@ function dockCrane(s,dock) {
   return s.objects.find(o=>o.type==='crane'&&craneDock(s,o)===dock)
 }
 function hoisting(s,o) {
-  if(o.type==='dock') return (s.lift.progress&&s.lift.targetDock===o.x)||s.lift.withdraw?.dock===o.x
+  const dock=s.lift.withdraw?.dock??s.lift.targetDock
+  if(o.type==='dock') return dock===o.x
+  if(o.type==='road'&&dock&&rearDock(s,dock)) return o.x>=dock&&o.x<dock+2&&o.y>10&&o.y<15
   return o.type==='crane'&&s.lift.hoist&&s.lift.targetDock===o.x&&craneDock(s,o)
 }
 function craneSite(dock) {

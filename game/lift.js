@@ -17,7 +17,7 @@ function forkBay(dock) {
 
 // The last 3½ tiles before the pavement belong to the truck. The opened
 // tailgate bridges the sill to a level landing inside the hall.
-const rearLength=3.5,rearStop=14-rearLength,rearLanding=rearStop-.63
+const rearEase=.08,rearLength=3.5,rearStop=14-rearLength,rearLanding=rearStop-.63
 const rearCrest=rearLanding-.61,rearFoot=8.13,frontStop=rearStop-.13
 const laneSpeed=(liftBay-liftHome)/(9*pickupStart)
 function rearDock(s,x) {
@@ -155,7 +155,7 @@ function rearPose(s,dock,progress,withdraw) {
   const path=rearApproach(dock)
   const loaded=!!liftCargo(s),returning=withdraw||progress<.5
   const t=Math.max(0,(Math.abs(progress-.5)-(.5-pickupSeated))/pickupSeated)
-  const distance=withdraw?withdraw.dist:(returning?path.park:path.dist)*liftPace(t,.08)
+  const distance=withdraw?withdraw.dist:(returning?path.park:path.dist)*liftPace(t,rearEase)
   const pose=liftSample(path.points,distance)
   const rise=Math.min(1,Math.max(0,(progress-.5)/(.5-pickupSeated)))
   const reach=loaded?.27+.42*rise*rise*(3-2*rise):.27
@@ -168,17 +168,21 @@ function startWithdrawal(lift) {
   if(!lift.rear) return
   const dock=lift.targetDock
   lift.withdraw={dock,dist:rearApproach(dock).dist}
-  delete lift.rear
+  if(!lift.progress) delete lift.rear
 }
 function withdrawLift(s,seconds) {
   const lift=s.lift,{dock,dist}=lift.withdraw
-  const {park}=rearApproach(dock)
+  const path=rearApproach(dock),{park}=path
   const next=Math.max(park,dist-seconds*laneSpeed*s.liftSpeed/motorTime(liftModel(s)))
   const pose=rearPose(s,dock,0,{dist:next})
   const ahead=rearPose(s,dock,0,{dist:Math.max(park,next-.35)})
   if(s.posts[7]===null||employee(s,7)?.agent||crossing(s,pose,ahead)||liftTraffic(s,pose,ahead)) return
   if(next>park) lift.withdraw.dist=next
-  else delete lift.withdraw
+  else {
+    // A split pallet stays on the forks. Resume at the gear change on the same path.
+    if(lift.rear) lift.progress=1-pickupSeated+pickupSeated*(rearEase/2+(1-rearEase)*park/path.dist)
+    delete lift.withdraw
+  }
 }
 
 function liftOrigin(s) { return s.lift.parkedX??forkBay(s.lift.dock) }
@@ -661,11 +665,12 @@ function validateLift(s,fail) {
   if(lift.clock&&(!(lift.rear||lift.withdraw)||!valid(lift.clock.drive)||!valid(lift.clock.wait))) fail()
   for(const o of s.objects) if(o.type==='dock'&&o.lastTrip&&(!valid(o.lastTrip.drive)||!valid(o.lastTrip.wait))) fail()
   if(lift.rolling!==undefined&&(!Number.isFinite(lift.rolling)||lift.rolling<=0||lift.rolling>rollerSeconds)) fail()
-  if(lift.rear!==undefined&&(lift.rear!==true||lift.withdraw||lift.hoist||!rearDock(s,lift.targetDock))) fail()
+  if(lift.rear!==undefined&&(lift.rear!==true||lift.hoist||!rearDock(s,lift.targetDock))) fail()
   if(lift.withdraw!==undefined) {
     const {dock,dist}=lift.withdraw||{}
     if(!Number.isInteger(dock)||dock<6||dock>13||!rearDock(s,dock)||!Number.isFinite(dist)||dist<=0||
-       dist>rearApproach(dock).dist||dist<rearApproach(dock).park||lift.progress||loadingUnits(s)) fail()
+       dist>rearApproach(dock).dist||dist<rearApproach(dock).park) fail()
+    if(lift.rear?lift.targetDock!==dock||lift.progress<.5||!loadingUnits(s):lift.progress||loadingUnits(s)) fail()
   }
   if(lift.handling!==undefined&&lift.handling!==true) fail()
   if(lift.clearing!==undefined&&lift.clearing!==true) fail()

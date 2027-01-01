@@ -516,20 +516,21 @@ function completeShipment(s) {
 }
 function ship(s, dt) {
   const {lift}=s
-  const before=lift.progress,back=lift.withdraw?.dist
+  const before=lift.progress,back=lift.withdraw?.dist,cargo=lift.rear&&loadingUnits(s)
   loadGoods(s,dt)
   if(lift.rear&&before===0&&!lift.clock) lift.clock={drive:0,wait:0}
   if(lift.clock) {
     const moved=before!==lift.progress||back!==lift.withdraw?.dist
     lift.clock[moved?'drive':'wait']+=motionSeconds(dt)
-    if(back&&!lift.withdraw) {
+    if(back&&!lift.withdraw&&!lift.rear) {
       const o=s.objects.find(o=>o.type==='dock'&&o.x===lift.dock)
       if(o) o.lastTrip=lift.clock
       delete lift.clock
     }
   }
-  if(lift.progress||lift.blocked) return
-  startWithdrawal(lift)
+  if(lift.blocked) return
+  if(!lift.progress||cargo>loadingUnits(s)) startWithdrawal(lift)
+  if(lift.progress) return
 
   // Bind a departing truck to the unloading bay before releasing it for the next order.
   if(lift.targetDock!==undefined&&(!lift.blocked||lift.hoist)) {

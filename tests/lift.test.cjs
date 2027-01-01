@@ -518,3 +518,49 @@ test('the original bay rolls the first and last pallet to a stationary stop befo
     if(rolls!==2||s.delivered!==24||s.atLift) throw Error('Missing pallet')
   `)
 })
+
+const rampYard=`
+    let s=startShift(null,0,112350)
+    s.money=10000
+    const plan=newRemodel(s)
+    editRemodel(plan,{kind:'add',cells:[footprint('dock',6,10,0)]})
+    if(!orderRemodel(s,plan)) throw Error('Order')
+    while(s.remodel) tick(s,step/secondsPerDay,false)
+    s.atLift=s.packed=12
+    s.network.holiday='geliefert'
+    const drive=()=>{s.time+=step/secondsPerDay;advanceGates(s,step);ship(s,step/secondsPerDay)}
+`
+
+test('a truck waits for the remaining half pallet to reverse clear of the sill and come back after reload',()=>{
+  const result=model(`
+    ${rampYard}
+    s.delivered=truckLimit(s)-6
+    for(let i=0;i<600&&!s.shipment;i++) drive()
+    const qty=truckLimit(s),initial=liftPosition(s)
+    for(let i=0;i<20;i++) drive()
+    if(s.lift.load!==6||truckAge(s)>.001||liftPosition(s).y>=initial.y) throw Error('Departing under the forks')
+    s=deserialize(serialize(s))
+    for(let i=0;i<400&&s.lift.withdraw;i++) drive()
+    if(s.lift.withdraw||!liftPosition(s).loaded||liftPosition(s).y>=rearFoot) throw Error('No safe waiting place')
+    s=deserialize(serialize(s))
+    for(let i=0;i<900&&s.lift.load;i++) drive()
+    ;[s.delivered-qty,s.lift.load,loadingList(s).n]
+  `)
+  assert.deepEqual([...result],[6,0,6])
+})
+
+test('the approach and return protect both road strips of a working ramp',()=>{
+  model(`
+    ${rampYard}
+
+    for(const returning of [false,true]) {
+      for(let i=0;i<600&&(returning?!s.lift.withdraw:s.lift.progress<.6);i++) drive()
+      const roads=s.objects.filter(o=>o.type==='road'&&o.x>=6&&o.x<8&&o.y>10)
+      if(roads.length!==8||!!s.lift.withdraw!==returning) throw Error('Missing approach')
+      const before=s.money
+      for(const o of roads) sellBuilding(s,o)
+      if(!roads.every(o=>s.objects.includes(o))||s.money!==before) throw Error('Road sale during trip')
+      s=deserialize(serialize(s))
+    }
+  `)
+})

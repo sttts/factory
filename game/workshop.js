@@ -162,7 +162,7 @@ function loadingBay(o,ready) {
 function paintPaving(s,o) {
   const {x,y,w,d,type}=o
   if(type==='dock') {
-    if(o.mode!=='Eingang'&&(!s.objects.includes(o)||rearDock(s,o.x))) return dispatchSlope(o,ownedMotor(s,'truck'))
+    if((o.mode!=='Eingang'||shippingDock(s)===o.x)&&(!s.objects.includes(o)||rearDock(s,o.x))) return dispatchSlope(o,ownedMotor(s,'truck'))
     return loadingBay(o,dockReady(s,o))
   }
   if(type==='path') {

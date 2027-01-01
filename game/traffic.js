@@ -756,7 +756,7 @@ function advanceGates(s,dt) {
   const truck=shippingPosition(s)
   if(!shippingTruckReturned(s)) {
     const hold=holdFor('shipment',event)
-    if(s.lift.withdraw&&truck.departure<.1) hold.delay+=dt
+    if(s.lift.withdraw) hold.delay+=dt
     else if(hold.retreat&&hold.retreat!=='skipped') retreatShippingTruck(s,hold,dt)
     else if(roadGateBlocked(s,'shipment',shipmentBody(truck),dt,hold,undefined,0,truck.departure<2.5?1:-1)) hold.delay+=dt
   } else if(traffic.shipment?.roadRecovery&&gateBlocked(s,'shipment',shipmentBody(truck))) {

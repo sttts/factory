@@ -60,6 +60,19 @@ def check_dock(page, touch=False):
                 state=s=deserialize(serialize(s))
                 seen.add(phase)
                 render(s)
+
+                // Changing the next assignment must leave the active trip on its incline.
+                if(phase==='incline'){
+                    const dock=s.objects.find(o=>o.type==='dock'&&o.x===6)
+                    const mode=dock.mode,draw=dispatchSlope
+                    let slope=false
+                    try{
+                        dock.mode='Eingang'
+                        dispatchSlope=()=>{slope=true}
+                        paintPaving(s,dock)
+                    }finally{dispatchSlope=draw;dock.mode=mode}
+                    if(!slope)throw Error('Missing ramp under the lift')
+                }
             }
             if(s.delivered&&seen.size===3&&!s.lift.withdraw)break
         }
