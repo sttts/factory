@@ -306,17 +306,32 @@ function rackKeyReachable(s,m,rack,q,key) {
 // Cleared output remains part of its lot until collected. It cannot fill another shelf
 // or allow a new stroke above the station's reduced capacity.
 function queueExcess(s,q,reserved) {
-  const stock=q.id==='cart'?Math.max(...activeStations(s).map(p=>p.buffer)):queueStock(s,q.id,reserved)
-  return Math.max(0,stock-q.base)
+  return Math.max(0,queueStock(s,q.id,reserved)-q.base)
 }
 function rackSurplus(s,q,reserved) {
   return queueExcess(s,q,reserved)-(s.rackReturns?.[q.id]||0)
 }
+function shelfStock(machines) {
+  return machines.reduce((sum,o)=>sum+(o.output||0),0)
+}
+
+// Parts already collected before a sale are still in the total until the next shop uses them.
+function preserveCollectedParts(s) {
+  const capacity=partCapacity+count(s,'buffer')*rackSize
+  for(const [type,qty] of Object.entries(s.network.parts)) {
+    const id='part-'+type
+    if(qty-capacity>(s.rackReturns?.[id]||0)) (s.rackReturns??={})[id]=qty-capacity
+  }
+}
 function reconcileRackReturns(s) {
   const {queues}=queueMap(s)
   for(const [id,n] of Object.entries(s.rackReturns)) {
-    const remaining=queues[id]&&Math.min(n,queueExcess(s,queues[id]))
-    if(remaining) s.rackReturns[id]=remaining
+    const q=queues[id]
+    let remaining=q&&Math.min(n,queueExcess(s,q))
+
+    // A withdrawal from storage leaves the other machines' physical shelves untouched.
+    if(q?.output) remaining=Math.min(remaining,queueStock(s,id)-shelfStock(s.objects.filter(o=>'part-'+o.type===id)))
+    if(remaining>0) s.rackReturns[id]=remaining
     else delete s.rackReturns[id]
   }
   if(!Object.keys(s.rackReturns).length) delete s.rackReturns
@@ -331,9 +346,8 @@ function rackShares(s,reserved,sources) {
     let free=rackSize
     for(const q of assigned) {
       const used=placed.get(q)||0
-      let available=rackSurplus(s,q,reserved)
       const producers=q.output&&rack.connections?s.objects.filter(o=>'part-'+o.type===q.id):null
-      if(producers) available=Math.min(available,producers.reduce((sum,o)=>sum+(o.output||0),0)-q.base)
+      const available=producers?shelfStock(producers)-q.base:rackSurplus(s,q,reserved)
       let n=Math.max(0,Math.min(free,available-used))
       if(producers) {
         let placedHere=0

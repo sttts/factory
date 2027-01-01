@@ -543,3 +543,74 @@ test('after selling the last output rack only the goods actually cleared may exc
   `)
   assert.deepEqual([...results],[false,993,14,true,true,false,993,44,true,true])
 })
+
+test('collecting cleared parts at the warehouse does not empty the next physical rack',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    s.purchase=s.job=null
+    s.money=1000
+    const [stamp,join]=s.objects
+    stamp.stopped=join.stopped=true
+    const [first,second]=[1,3].map(x=>{
+      const rack=installBuilding(s,{...footprint('buffer',x,2,0),connections:[],port:'out'})
+      changeRack(s,rack,'out','part-stamp@'+stamp.assetId)
+      return rack
+    })
+    s.network.parts.stamp=stamp.output=60
+    sellBuilding(s,first)
+    s.time+=6.5
+    advanceRackDrain(s,first)
+    const to=-cell(join.x,join.y),b={to,type:'stamp',qty:0}
+    const m=mapOf(s),[x,y]=stockPoint(s),drop=workSpots(m,join,new Set())[0]
+    const pickup=collectionPoint(s,m,'stamp',freeParts(s,'stamp'),drop,{x,y})
+    takeShare(s,{serial:2},{to},'stamp',{load:b,need:12,limit:12},pickup,12)
+    delete b.carrying
+    delete b.worker
+    for(let i=0;i<12;i++) useLoad(s,b)
+    tick(s)
+    const copy=deserialize(serialize(s)),r=copy.objects.at(-1)
+    sellBuilding(copy,r)
+    ;[pickup.qty,stamp.output,rackLoad(s,second),rackLoad(copy,r),copy.money,r.drain?.target]
+  `)
+  assert.deepEqual([...results],[12,48,12,12,948,'sell'])
+})
+
+test('a delivery to another shop survives the sale of its now empty source rack',()=>{
+  const results=model(`
+    const s=startShift(null,1,112350)
+    s.money=1000
+    const [stamp,join]=s.objects
+    const rack=installBuilding(s,{...footprint('buffer',1,2,0),connections:[],port:'out'})
+    changeRack(s,rack,'out','part-stamp@'+stamp.assetId)
+    s.network.parts.stamp=44
+    stamp.output=36
+    s.partLoads=[{to:-cell(join.x,join.y),type:'stamp',qty:8}]
+    sellBuilding(s,rack)
+    const copy=deserialize(serialize(s))
+    ;[s.objects.includes(rack),copy.network.parts.stamp,freeParts(copy,'stamp'),copy.partLoads[0].qty]
+  `)
+  assert.deepEqual([...results],[false,44,36,8])
+})
+
+test('intermediate boards do not fill the cart rack or disappear on its sale',()=>{
+  const results=model(`
+    const s=startShift(null,9,112350)
+    arrangeWorkshop(s,0)
+    s.money=1000
+    s.stock[9]=100
+    s.feeder.qty=20
+    for(const type of partLists[9]) {
+      s.network.parts[type]=24
+      s.partLoads.push({to:0,type,qty:24})
+    }
+    const r=installBuilding(s,{...footprint('buffer',1,5,0),connections:[],port:'out'})
+    changeRack(s,r,'out','cart')
+    const [trim,bundle]=activeStations(s)
+    s.operators=[true,false]
+    for(let i=0;i<2000&&trim.made<14;i++) runPress(s,trim,step/secondsPerDay)
+    const before=[trim.buffer,bundle.buffer,rackLoad(s,r,true)]
+    sellBuilding(s,r)
+    ;[...before,s.objects.includes(r),activeStations(deserialize(serialize(s)))[0].buffer]
+  `)
+  assert.deepEqual([...results],[14,0,0,false,14])
+})

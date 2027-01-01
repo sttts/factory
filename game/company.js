@@ -772,6 +772,7 @@ function releaseBuilding(s,o) {
   s.assetValue-=o.cost+retrofitValue(o)
   s.objects.splice(s.objects.indexOf(o),1)
   if(o.type==='well'&&!count(s,'well')) s.water.well=false
+  if(o.type==='buffer') preserveCollectedParts(s)
   s.revision++
 }
 

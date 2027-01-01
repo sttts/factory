@@ -202,7 +202,7 @@ function validateFinishing(s,fail) {
   if(!run.legacy&&run.pickup&&!hallTile(s,...run.pickup)) delete run.revision
   for(const [i,p] of run.steps.entries()) {
     if(!p||p.operation!==(paired?undefined:operations[i].key)||!Number.isSafeInteger(p.buffer)||p.buffer<0||
-       p.buffer>savedOutputLimit(s,'cart',stages.cart.base)||!Number.isSafeInteger(p.made)||p.made<p.buffer||
+       !validPressBuffer(s,run.steps,i)||!Number.isSafeInteger(p.made)||p.made<p.buffer||
        !Number.isFinite(p.health)||p.health<0||p.health>100||!Number.isFinite(p.phase)||p.phase<0||p.phase>=1||
        p.access!==undefined&&!point(p.access)) fail()
   }
@@ -471,6 +471,14 @@ function restoreUnion(s,fail) {
 // A sold rack can leave a bounded, already produced batch awaiting collection.
 function savedOutputLimit(s,id,base) {
   return base+count(s,'buffer')*rackSize+(s.rackReturns?.[id]||0)
+}
+function validPressBuffer(s,pair,i) {
+  const p=pair[i]
+  if(p.buffer<=savedOutputLimit(s,'cart',stages.cart.base)) return true
+
+  // The first step of a serial line holds unfinished work, never cart-ready output.
+  return i===0&&pair===activeStations(s)&&finishingLine(s)&&Number.isSafeInteger(p.made)&&
+    Number.isSafeInteger(pair[1].made)&&pair[1].made>=0&&p.buffer===p.made-pair[1].made&&p.made<=s.job?.qty
 }
 function validateState(s,fail) {
   validateIdentity(s.identity,fail)
@@ -750,8 +758,7 @@ function validateState(s,fail) {
   if(Array.isArray(s.fittings)&&[5,7].includes(s.fittings.length)) {
     s.fittings.push(...originalFurniture(s.eastGate).slice(s.fittings.length))
   }
-  const pressLimit=savedOutputLimit(s,'cart',stages.cart.base)
-  if(!s.presses.every(p=>Number.isInteger(p.buffer)&&p.buffer>=0&&p.buffer<=pressLimit)) fail()
+  if(!s.presses.every((p,i)=>Number.isInteger(p.buffer)&&p.buffer>=0&&validPressBuffer(s,s.presses,i))) fail()
 
   // Legacy side lines stored only the total. New saves must account for every moving or parked load.
   for(const line of [s.cart,...s.lines]) {
