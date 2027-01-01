@@ -346,12 +346,12 @@ function rackShares(s,reserved,sources) {
     let free=rackSize
     for(const q of assigned) {
       const used=placed.get(q)||0
-      const producers=q.output&&rack.connections?s.objects.filter(o=>'part-'+o.type===q.id):null
+      const producers=q.output?s.objects.filter(o=>'part-'+o.type===q.id):null
       const available=producers?shelfStock(producers)-q.base:rackSurplus(s,q,reserved)
       let n=Math.max(0,Math.min(free,available-used))
       if(producers) {
         let placedHere=0
-        for(const o of producers) if(rack.connections.includes(q.id+'@'+o.assetId)) {
+        for(const o of producers) if(!rack.connections||rack.connections.includes(q.id+'@'+o.assetId)) {
           const prior=stockByMachine.get(o)||0
           const add=Math.min(n-placedHere,Math.max(0,(o.output||0)-prior))
           if(add&&sources&&!sources.has(rack)) sources.set(rack,o)
@@ -415,7 +415,7 @@ function queueStock(s,id,reserved=false) {
 function rackLoad(s,rack,reserved=false) {
   const {links,grouped}=queueMap(s)
   const link=links.get(rack),q=link?.assigned[0]
-  if(q?.output&&rack.connections||link?.assigned.some(item=>grouped.has(item.id))) {
+  if(q?.output||link?.assigned.some(item=>grouped.has(item.id))) {
     return [...rackShares(s,reserved).get(rack).values()].reduce((a,b)=>a+b,0)
   }
   const index=q?.racks.indexOf(rack)??-1
@@ -536,7 +536,7 @@ function advanceRackDrain(s,rack) {
       const returns=s.rackReturns??={}
       returns[q.id]=(returns[q.id]||0)+1
     }
-    const source=sources.get(rack)||(q.output&&!rack.connections&&s.objects.find(o=>'part-'+o.type===q.id&&o.output))
+    const source=sources.get(rack)
     if(source) source.output--
     noteRackMovement(s,rack,-1,q.good,source||q.machine)
   }

@@ -577,19 +577,24 @@ test('collecting cleared parts at the warehouse does not empty the next physical
 
 test('a delivery to another shop survives the sale of its now empty source rack',()=>{
   const results=model(`
-    const s=startShift(null,1,112350)
-    s.money=1000
-    const [stamp,join]=s.objects
-    const rack=installBuilding(s,{...footprint('buffer',1,2,0),connections:[],port:'out'})
-    changeRack(s,rack,'out','part-stamp@'+stamp.assetId)
-    s.network.parts.stamp=44
-    stamp.output=36
-    s.partLoads=[{to:-cell(join.x,join.y),type:'stamp',qty:8}]
-    sellBuilding(s,rack)
-    const copy=deserialize(serialize(s))
-    ;[s.objects.includes(rack),copy.network.parts.stamp,freeParts(copy,'stamp'),copy.partLoads[0].qty]
+    const results=[]
+    for(const old of [true,false]) {
+      const s=startShift(null,1,112350)
+      s.money=1000
+      const [stamp,join]=s.objects
+      const link=old?{station:'part-stamp'}:{connections:[]}
+      const rack=installBuilding(s,{...footprint('buffer',1,2,0),port:'out',...link})
+      if(!old) changeRack(s,rack,'out','part-stamp@'+stamp.assetId)
+      s.network.parts.stamp=44
+      stamp.output=36
+      s.partLoads=[{to:-cell(join.x,join.y),type:'stamp',qty:8}]
+      sellBuilding(s,rack)
+      const copy=deserialize(serialize(s))
+      results.push(s.objects.includes(rack),copy.network.parts.stamp,copy.objects[0].output,copy.partLoads[0].qty)
+    }
+    results
   `)
-  assert.deepEqual([...results],[false,44,36,8])
+  assert.deepEqual([...results],[false,44,36,8,false,44,36,8])
 })
 
 test('intermediate boards do not fill the cart rack or disappear on its sale',()=>{
