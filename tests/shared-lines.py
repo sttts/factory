@@ -389,6 +389,56 @@ def check_meter(page, click):
     assert page.locator('#win-cartReport').is_visible()
 
 
+def check_refill_navigation(page, click):
+    page.evaluate("""() => {
+        setSpeed(0)
+        const s=state=startShift(undefined,0,112350)
+        arrangeWorkshop(s,0)
+        s.money=8000
+        s.autoOrder=s.talks=false
+        for(let i=0;i<2;i++) {
+            selectOrder(s,{...s.contracts[0],routeLine:0})
+            for(const job of lineJobs) {
+                Object.assign(s.applicants[0],{job,trait:0})
+                if(!hire(s,0)) throw Error(job)
+            }
+            if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('commission')
+            selectOrder(s,{...marketLot(s,0),routeLine:s.lines[i].id})
+            for(let j=0;j<500&&(s.remodel||!s.month);j++) tick(s,.1,false)
+        }
+        state=deserialize(serialize(s))
+        panels.replaceChildren()
+        setHints('off')
+        updateUI(true)
+    }""")
+    click('#desk-production')
+    click('#deskMenu [data-destination=constraints]')
+    analysis = page.locator('#win-constraints')
+    report = page.locator('#win-cartReport')
+    market = page.locator('#win-market')
+    line = analysis.locator('.desk-lines')
+    assert line.locator('option').evaluate_all('options=>options.map(o=>o.value)') == ['0', '1', '2']
+
+    # Internal replenishment and supplier deliveries use their own standard windows.
+    for scope in ('0', '1', '2'):
+        line.select_option(scope)
+        click('#win-constraints [data-action="floorPeriod:quarter"]')
+        click('#win-constraints .meter-station:has(strong:text-is("Nachschub"))')
+        assert report.is_visible() and not market.count()
+        assert report.locator('.desk-lines').input_value() == scope
+        assert report.locator('[data-action="floorPeriod:quarter"]').get_attribute('aria-pressed') == 'true'
+        click('#win-cartReport [data-action="floorPeriod:month"]')
+        assert report.locator('[data-action="floorPeriod:month"]').get_attribute('aria-pressed') == 'true'
+        click('#win-cartReport .title [data-action=close]')
+        assert analysis.is_visible() and line.input_value() == scope
+        assert analysis.locator('[data-action="floorPeriod:quarter"]').get_attribute('aria-pressed') == 'true'
+
+    for label in ('Anlieferung', 'Weißblech'):
+        click(f'#win-constraints .meter-station:has(strong:text-is("{label}"))')
+        assert market.is_visible() and not report.count()
+        click('#win-market .title [data-action=close]')
+
+
 def check_transport_analysis(page, click, photo):
     js = page.evaluate
     prepare_shared_lines(page)
@@ -430,7 +480,7 @@ def check_transport_analysis(page, click, photo):
     click('#deskMenu [data-destination=constraints]')
     page.locator('#win-constraints .desk-lines').select_option('0')
     click('#win-constraints [data-action="floorPeriod:month"]')
-    click('#win-constraints .meter-station[data-action="panel:cartReport"]')
+    click('#win-constraints .meter-station:has(strong:text-is("Teilewagen"))')
     after = team.evaluate(inspect)
     assert before[:3] == [1, 90, 'change'] == after[:3] and abs(before[3] - after[3]) < 2, (before, after)
     click('#win-cartReport .haul-driver')
@@ -1166,6 +1216,7 @@ def check(engine, width, touch):
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_meter(page, click)
+        check_refill_navigation(page, click)
         check_transport_analysis(page, click, photo)
         check_carts(page, photo)
 

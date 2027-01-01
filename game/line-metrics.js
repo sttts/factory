@@ -650,7 +650,7 @@ function lineDiagram(s,line,days,observations) {
   // Raw alternatives and purchased components join at the consuming station, not at every upstream branch.
   const {days:trip,capacity:refill}=line?{days:lineRefillTrip(s,line),capacity:cartStage(s).units}:mainRefill(s,p)
   const feed=stage('Nachschub',[material(p)],k+'in:blank',trip?MONTH*refill/trip:null,
-    inventory(k+'raw',line?cartStage(s).units+refillAt:feederTarget(s)),{transit:inventory(k+'rawMove',refill),machine:s.cart,slot:'blank',focus:'warehouse',action:'supplyFor:'+p,outputName:products[p].material})
+    inventory(k+'raw',line?cartStage(s).units+refillAt:feederTarget(s)),{transit:inventory(k+'rawMove',refill),machine:s.cart,slot:'blank',focus:'warehouse',action:'panel:cartReport',outputName:products[p].material})
   inputs.push(feed)
   for(const type of partLists[p]) {
     const kit=componentFor(p,type),slot=k+'slot:'+type,load=inputLoad(s,id,type)
