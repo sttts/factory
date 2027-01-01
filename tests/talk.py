@@ -309,6 +309,19 @@ def check_floor_talk(page, touch):
     if not touch:
         assert win.bounding_box()['x'] + win.bounding_box()['width'] < assignment.bounding_box()['x']
     activate(assignment.locator('[data-action="staffMode:product"]'))
+    js('render(state)')
+    assert js("flowFrame?.personnel?.id==='win-staffScope' && flowFrame.target.serial===0")
+    draft = assignment.evaluate_handle('el=>el.draft')
+    avatar = assignment.locator('.shift-head [data-action="stationTalk:0"]')
+    if touch:
+        activate(avatar)
+    else:
+        avatar.press('Space')
+    assert win.evaluate('el=>el===panels.lastElementChild')
+    assert win.locator('.worker-answer').inner_text() == answer
+    assert assignment.evaluate('(el,draft)=>el.draft===draft&&draft.mode==="product"', draft)
+    assert js("render(state);flowFrame?.personnel?.id==='win-workerTalk' && flowFrame.target.serial===0")
+    activate(assignment.locator('.title > span'))
     activate(assignment.locator('.title [data-action=close]'))
     assert js('serialize(state)') == before and not assignment.count()
     assert edit.evaluate('el=>el===document.activeElement')

@@ -378,6 +378,13 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
     width:calc(100% - 66px); max-width:none; max-height:calc(46% + var(--zoom-gain)) !important;
   }
 
+  /* Leave the lower title reachable without covering the employee's map preview. */
+  #windows > :is(.staffScope,#win-workerTalk).map-preview.cascade:has(+ :is(.staffScope,#win-workerTalk).map-preview:last-child) {
+    left:60px; right:6px; top:auto; bottom:calc(104px - var(--zoom-gain));
+    width:calc(100% - 66px); max-width:none; height:calc(46% + var(--zoom-gain));
+    max-height:calc(46% + var(--zoom-gain));
+  }
+
   /* Keep the pond visible between the expanded appeal and the mayor's reply sheet. */
   @media (max-width:479px), (min-height:491px) {
     #notifications.compact:has(.pond-alarm) + #windows #win-mayor.map-preview {

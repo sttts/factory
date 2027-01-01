@@ -220,7 +220,7 @@ function cartWindow(s,win) {
   const ways=cartWays(s,actor)
   const live=ways.find(r=>r.active)
   const way=ways.find(r=>r.key===win.cartPath)||live||ways.find(r=>!r.slot)||ways[0]
-  const face='<button data-action="stationTalk:'+w.serial+'" aria-label="'+tr('Gespräch')+'">'+personnelFace(w,s)+'</button>'
+  const face=personnelTalkButton(s,w)
   const task=staffAbsence(w)||(live?driverTask(s,actor):tr('Ohne Auftrag'))
   const stage=cartStage(s)
   const head='<div class="haul-person">'+face+'<b>'+properName(w.name)+'</b><span>'+

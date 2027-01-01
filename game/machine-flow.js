@@ -268,7 +268,7 @@ function locationRoom(win,w=0) {
   const room=flowRoom(win)
 
   // Two neighbouring sheets can leave the driver hidden behind the second one.
-  if(win.dataset.kind==='cart') {
+  if(win.dataset.kind==='cart'||personnelMapSerial(win)!=null) {
     const sheets=[...panels.children].filter(other=>!other.classList.contains('stowed'))
     const left=Math.min(...sheets.map(w=>w.offsetLeft))-8
     const right=Math.max(...sheets.map(w=>w.offsetLeft+w.offsetWidth))+8
@@ -337,6 +337,11 @@ function cameraPosition() {
   return {u,v,zoom}
 }
 
+function personnelMapSerial(win) {
+  if(inWorkerTalk(win)) return win.talkSerial
+  if(win?.dataset.kind==='staffScope') return win.draft?.serial
+}
+
 function staffOnMap(s,w) {
   return w&&!w.plantId&&w.onDuty!==false&&!w.training&&!w.sick&&s.incident?.victim!==w.serial&&
     (w.agent||w.post===2||w.post===7)
@@ -353,7 +358,7 @@ function followStationPerson(s,win,w) {
 }
 
 // A resting driver stands next to the parked vehicle.
-function focusDriver(s,win,w) {
+function focusWorkerOnMap(s,win,w) {
   const room=locationRoom(win)
   const scale=Math.min(1.6,(room.bottom-room.top)/128,(room.right-room.left)/125)
   const actor=cartActor(s,win,w)
@@ -366,14 +371,18 @@ function frameFollowedWorker(s,force) {
   const track=following
   const {win,workerSerial}=track
   const w=s.workers.find(person=>person.serial===workerSerial)
-  const selected=win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
+  const personnel=personnelMapSerial(win)===workerSerial
+  const selected=personnel?!toolView&&!decisionDesk.open:
+    win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
   if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
      win.classList.contains('stowed')||!selected||!staffOnMap(s,w)) {
     following=null
     return false
   }
-  if(win.dataset.kind==='cart') focusDriver(s,win,w)
-  else {
+  if(win.dataset.kind==='cart'||personnel) {
+    focusWorkerOnMap(s,win,w)
+    if(personnel&&flowFrame?.personnel===win) flowFrame.framed=cameraPosition()
+  } else {
     focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
     following=track
   }
@@ -405,9 +414,11 @@ function frameMachine(s,force=false) {
   const analysis=win?.dataset.kind==='constraints'
   const overview=!!review||win===decisionDesk||analysis
   const cart=win?.dataset.kind==='cart'
+  const worker=s===state&&!toolView&&!decisionDesk.open&&workerBySerial(s,personnelMapSerial(win))
+  const personnel=staffOnMap(s,worker)&&!win.classList.contains('stowed')?win:undefined
   const rack=win?.dataset.kind==='object'&&win.objectTarget?.type==='buffer'&&!win.saleTarget&&!win.classList.contains('stowed')&&s.objects.includes(win.objectTarget)&&win.objectTarget
-  const target=floorPlan||building?undefined:cart?null:overview?s:air?exhaustTarget(s,win.exhaustSource):rack||inspectedMachine(s,win)
-  if(!force&&flowFrame?.target===target&&(!target||flowFrame.review===review&&flowFrame.air===air&&(!rack||flowFrame.revision===s.revision)&&
+  const target=floorPlan||building?undefined:personnel?worker:cart?null:overview?s:air?exhaustTarget(s,win.exhaustSource):rack||inspectedMachine(s,win)
+  if(!force&&flowFrame?.target===target&&(!target||flowFrame.personnel===personnel&&flowFrame.review===review&&flowFrame.air===air&&(!rack||flowFrame.revision===s.revision)&&
     flowFrame.width===camera.width&&flowFrame.height===camera.height)) return
   if(flowFrame&&(flowFrame.analysis||Object.entries(flowFrame.framed).every(([key,value])=>camera[key]===value))) {
     Object.assign(camera,flowFrame.before)
@@ -417,10 +428,16 @@ function frameMachine(s,force=false) {
   // A cart window follows its own driver even when another route is being inspected.
   if(cart&&!floorPlan&&!building&&!win.classList.contains('stowed')) {
     const w=workerBySerial(s,win.cartDriver)
-    if(staffOnMap(s,w)) focusDriver(s,win,w)
+    if(staffOnMap(s,w)) focusWorkerOnMap(s,win,w)
     return
   }
   if(!target) return
+  if(personnel) {
+    const before=cameraPosition()
+    focusWorkerOnMap(s,win,worker)
+    flowFrame={target,personnel,before,framed:cameraPosition(),width:camera.width,height:camera.height}
+    return
+  }
   const graph=()=>{
     if(rack) return rackFlow(s,rack)
     if(air) return ductFlow(s,target)
@@ -571,10 +588,11 @@ function drawFollowedWorker(s,win,serial) {
   const index=s.workers.findIndex(w=>w.serial===serial)
   const w=s.workers[index]
   const id='worker:'+index
-  const hit=hits.findLast(h=>h.id===id)
+  const hit=hits.findLast(h=>h.id===id&&h.robot===win.cartRobot)
   const [u,v]=hit?[hit.u+hit.w/2,hit.v+hit.h/2]:iso(...staffPoint(s,w))
   const {x,y,scale}=camera
   const node={id,x:x+u*scale,y:y+v*scale,name:w.name,level:'selected',symbol:'',color:flowColors.input,pose:true}
+  if(flowFrame?.personnel&&!projectedInView(u,v,0)) return false
   shadeFlow([node])
 
   // Draw the label and ground mark in screen coordinates, like the station badges.
@@ -595,7 +613,8 @@ function drawFollowedWorker(s,win,serial) {
 
 function drawMachineFlow(s) {
   const win=panels.lastElementChild
-  if(s===state&&following?.workerSerial!=null) return drawFollowedWorker(s,win,following.workerSerial)
+  const serial=following?.workerSerial??(flowFrame?.personnel?flowFrame.target.serial:undefined)
+  if(s===state&&serial!=null) return drawFollowedWorker(s,win,serial)
   if(!flowFrame) return false
   const now=motionTime(s)
   const {nodes,links,queues,range}=refreshMachineFlow(s,now)

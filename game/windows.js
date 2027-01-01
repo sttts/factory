@@ -554,6 +554,9 @@ function personnelFace(w,s,mood) {
   const appearance=s&&workerAppearance(s,w,workerAir(s,w),mood)
   return '<img class="mug" src="'+portrait(w.look,w.serial,appearance)+'" alt="">'
 }
+function personnelTalkButton(s,w) {
+  return '<button type="button" data-action="stationTalk:'+w.serial+'" aria-label="'+tr('Gespräch')+'">'+personnelFace(w,s)+'</button>'
+}
 
 // The roster and office visits use the same scale as the bars on the shop floor.
 function moodMeter(mood) {

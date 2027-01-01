@@ -350,6 +350,7 @@ function openPanel(id,subject) {
   const driver=id==='cart'?(subject?.driver??state.posts[2]):null
   const sameCart=win&&id==='cart'&&win.cartDriver===driver
   const sameFile=win?.id==='win-worker'&&subject?.fromTalk&&personSerial===state.workers[personIndex]?.serial
+  const sameTalk=talking&&win&&win.talkSerial===state.workers[personIndex]?.serial
   const sameStaffDraft=subject&&['staffScope','staffTransfer'].includes(id)&&win?.draft===subject
   if(!win) {
     win=createPanel(id)
@@ -357,7 +358,7 @@ function openPanel(id,subject) {
     installReadingWindow(win)
     panels.layoutKey=null
   } else {
-    if(!sameFile&&!sameCart&&!sameStaffDraft&&!productionDesk(win)&&id!=='cartReport'&&previous?.dataset.kind!=='cart')
+    if(!sameFile&&!sameTalk&&!sameCart&&!sameStaffDraft&&!productionDesk(win)&&id!=='cartReport'&&previous?.dataset.kind!=='cart')
       win.querySelector('.content').scrollTop=0
 
     // Choosing the career star again ends its one-off map preview.
@@ -368,7 +369,7 @@ function openPanel(id,subject) {
   }
 
   // A phone can change the width of a hidden window and clamp its previous scroll position.
-  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.cartReport,.cart,.guide,.career,.lab,.catalog,#win-workerTalk'))) {
+  if(previous&&previous!==win&&(id==='management'||id==='paper'||previous.matches('.flow-view,.cartReport,.cart,.guide,.career,.lab,.catalog,.staffScope,#win-workerTalk'))) {
     previous.inspectionTop=previous.querySelector('.content').scrollTop
     if(previous.lab) rememberLabView(previous)
   }
@@ -388,7 +389,7 @@ function openPanel(id,subject) {
   if(id==='cash') win.fromSupplier=subject?.fromSupplier
   if(id==='worker') {
     const serial=state.workers[personIndex]?.serial
-    win.reply=null
+    if(!sameTalk) win.reply=null
     if(talking) win.talkSerial=serial
     else {
       personSerial=serial
@@ -546,6 +547,7 @@ function openPanel(id,subject) {
     win.cartRobot=subject?.robot
     if(subject?.path||subject?.robot!=null) win.cartPath=subject.path||cartLeg(state,cartActor(state,win,workerBySerial(state,driver)))
   }
+  if(id==='staffScope'||talking) win.classList.add('map-preview')
   const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -596,6 +598,9 @@ function act(win,action) {
     updateUI(true)
     if(suppliers) resumeSupplier(suppliers)
     const talk=panels.lastElementChild
+    if(inWorkerTalk(win)&&win.returnTo===talk) {
+      talk.querySelector('[data-action="stationTalk:'+win.talkSerial+'"]')?.focus({preventScroll:true})
+    }
     if(win.fromTalk&&talk?.talkSerial===personSerial) talk.querySelector(win.fromTalk)?.focus({preventScroll:true})
     if(talk&&win.staffSource===talk&&win.draft) {
       talk.querySelector('[data-action="'+id+':'+win.draft.serial+'"]')?.focus({preventScroll:true})
@@ -1578,7 +1583,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('.staffScope input[type=checkbox],.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,[data-action^="meterPick:"],.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('.staffScope input[type=checkbox],.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,[data-action^="meterPick:"],[data-action^="stationTalk:"],.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return

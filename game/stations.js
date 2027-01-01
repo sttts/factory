@@ -579,11 +579,14 @@ function stationCommand(s,win,command,arg) {
     return true
   }
   if(!command.startsWith('station')) return false
-  if(command==='stationTalk'&&win.dataset.kind==='cart') {
-    const index=s.workers.findIndex(w=>w.serial===win.cartDriver&&w.serial===+arg)
+  if(command==='stationTalk'&&win.matches('.cart,.staffScope')) {
+    const serial=win.draft?.serial??win.cartDriver
+    const index=s.workers.findIndex(w=>w.serial===serial&&w.serial===+arg)
     if(index>=0) {
       personIndex=index
       openPanel('worker','talk')
+      const talk=panels.lastElementChild
+      if(win.dataset.kind==='staffScope'&&inWorkerTalk(talk)) talk.returnTo=win
     }
     return true
   }
