@@ -540,6 +540,25 @@ def check_transport_analysis(page, click, photo):
     assert name in page.locator('#win-workerTalk').inner_text()
     click('#win-workerTalk [data-action=close]')
     click('#win-cart [data-action=close]')
+
+    # When a hidden observation expires, focus goes to the visible title control.
+    viewport = page.viewport_size
+    page.set_viewport_size({'width': 320, 'height': viewport['height']})
+    portrait = team.locator('.title [data-action="meterPick:toggle"]')
+    options = team.locator('.title [data-action=windowOptions]')
+    assert options.is_visible() and options.get_attribute('aria-expanded') == 'false'
+    portrait.focus()
+    js("""()=>{
+        setSpeed(0)
+        state.lineMeters.days.forEach(r=>r.day-=92*secondsPerDay)
+        state.revision++
+        updateUI(true)
+    }""")
+    assert not portrait.count() and options.evaluate('b=>document.activeElement===b')
+    page.keyboard.press('Space')
+    assert options.get_attribute('aria-expanded') == 'true' and js('speed') == 0
+    page.keyboard.press('Escape')
+    page.set_viewport_size(viewport)
     click('#win-cartReport [data-action=close]')
     click('#win-constraints [data-action=close]')
 

@@ -321,7 +321,8 @@ function syncMeterHelp(win,note) {
   if(!visible) {
     // When the observation expires, keep keyboard input in this window.
     if(button&&button===document.activeElement&&(!note||note.hidden)) {
-      const next=win.querySelector('[data-action="meterPick:cause"]')||title.querySelector('[data-hint=recall]')
+      const next=win.querySelector('[data-action="meterPick:cause"]')||
+        title.querySelector('[data-action=windowOptions]')||title.querySelector('[data-hint=recall]')
       next?.focus({preventScroll:true})
     }
     return button?.remove()
