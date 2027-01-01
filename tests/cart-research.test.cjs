@@ -254,6 +254,27 @@ test('an empty cart can reverse through a staffed handover but never into a pede
   assert.deepEqual([...results],['0,1','-','-','-',0,'-'])
 })
 
+test('the main cart holds both tiles until it has completed its step in either direction',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    grantTechnology(s,79)
+    const m={costs:new Uint8Array(4096),busy:new Uint8Array(4096),flows:new Map(),handlers:[],roster:[]}
+    for(const [x,y] of cardinal) m.costs[cell(5+x,5+y)]=10
+    m.costs[cell(5,5)]=10
+    const check=(dx,dy,left)=>{
+      m.busy.fill(0)
+      Object.assign(s.cart,{x:5-dx*left,y:5-dy*left,next:left?[5,5]:null})
+      const walker={serial:4,agent:{...walkerAt(s,[5+dx,5+dy]),targetX:5,targetY:5,wait:2}}
+      m.roster[0]=walker
+      cartTraffic(s,m,true)
+      walk(s,walker,m,step/secondsPerDay)
+      return [m.busy[cell(5-dx,5-dy)],walker.agent.frac>0]
+    }
+    cardinal.flatMap(([dx,dy])=>[.7,.3,0].map(left=>check(dx,dy,left)))
+  `)
+  for(let i=0;i<results.length;i++) assert.deepEqual([...results[i]],i%3===2?[0,true]:[1,false])
+})
+
 test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{
   const results=model(`
     let s=automatedShift(null,0,112350)

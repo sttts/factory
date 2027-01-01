@@ -389,6 +389,14 @@ function advanceDepartures(s,m,dt) {
 function walkerAt(s,[x,y]) {
   return {x,y,distance:0,dx:0,dy:0,frac:0,face:1,wait:0,totalWait:0,since:s.time,activity:'idle'}
 }
+
+// The main cart stores continuous coordinates. Keep the same step until its wheels reach the next tile.
+function currentCartStep(c) {
+  if(!c.next) return {x:Math.round(c.x),y:Math.round(c.y),dx:0,dy:0}
+  const [u,v]=c.next,dx=Math.sign(u-c.x),dy=Math.sign(v-c.y)
+  return {x:u-dx,y:v-dy,dx,dy}
+}
+
 function initAgent(s,w,m) {
   const exit=w.post===2||w.post===7?driverStep(s,w,m):null
   const spot=w.entryAt!=null?shiftGate(m,w):exit||stationPoint(s,w.post)||(s.workers.length>30?m.spots[w.slot%m.spots.length]:[w.serial%3+4,13])
@@ -396,8 +404,8 @@ function initAgent(s,w,m) {
 
   // Finish the current step when an empty trolley changes course, preserving its exact position.
   if(w.post===2&&!w.lineId&&s.cart.next&&m.partJobs?.has(w.serial)) {
-    const {x,y,next:[u,v]}=s.cart,dx=Math.sign(u-x),dy=Math.sign(v-y)
-    Object.assign(w.agent,{x:u-dx,y:v-dy,dx,dy,frac:1-Math.hypot(u-x,v-y)})
+    const {x,y,next:[u,v]}=s.cart
+    Object.assign(w.agent,currentCartStep(s.cart),{frac:1-Math.hypot(u-x,v-y)})
     s.cart.x=u
     s.cart.y=v
     s.cart.next=null
@@ -555,7 +563,8 @@ function cartTraffic(s,m,plan) {
   }
   const c=s.cart
   if(!employee(s,2)?.agent) {
-    const i=cell(Math.round(c.x),Math.round(c.y)),j=c.next?cell(...c.next):i
+    const {x,y,dx,dy}=currentCartStep(c)
+    const i=cell(x,y),j=cell(x+dx,y+dy)
     occupy(i,j,cell(...cartTarget(s)))
     if(plan&&!c.next&&!c.load&&!cartBatch(s)) t.idle=i
     m.busy[i]++
