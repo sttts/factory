@@ -327,6 +327,19 @@ def check_floor_talk(page, touch):
     assert win.locator('.worker-answer').inner_text() == answer
     assert assignment.evaluate('(el,draft)=>el.draft===draft&&draft.mode==="product"', draft)
     assert js("render(state);flowFrame?.personnel?.id==='win-workerTalk' && flowFrame.target.serial===0")
+    if touch:
+        viewport = page.viewport_size
+        page.set_viewport_size({'width': 568, 'height': 320})
+        page.wait_for_function('camera.width===innerWidth')
+        assert js("""()=>{
+            arrangeDesk();render(state)
+            return ['#win-workerTalk','#win-staffScope'].every(id=>{
+                const title=document.querySelector(id+' .title > span'),box=title.getBoundingClientRect()
+                return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('.window')===title.closest('.window')
+            })
+        }""")
+        page.set_viewport_size(viewport)
+        page.wait_for_function('camera.width===innerWidth')
     activate(assignment.locator('.title > span'))
     activate(assignment.locator('.title [data-action=close]'))
     assert js('serialize(state)') == before and not assignment.count()

@@ -419,6 +419,9 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
     left:auto; bottom:4px; width:min(54vw,364px);
     max-height:calc(100% - var(--map-inset,8px)) !important;
   }
+  #windows > :is(.staffScope,#win-workerTalk).map-preview.cascade:has(+ :is(.staffScope,#win-workerTalk).map-preview:last-child) {
+    left:8px; right:auto; width:calc(46vw - 20px);
+  }
 
   /* Show a plant action under the tabs and keep the accounting notes in the same report. */
   .groupDesk .content:has(> section.siteLine):not(:has(> .treeIntro)) {
