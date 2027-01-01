@@ -18,13 +18,14 @@ function liftModel(s) { return s.lift.motor||ownedMotor(s,'lift') }
 function truckDeckHeight(model=foundingMotor) {return [.64,.7,.77][model.size]}
 function liftRearAxle(model) {return [.45,.54,.5,.34,.29][Math.floor((model.year-1950)/20)]}
 function liftLimit(s) { return motorLoad('lift',liftModel(s)) }
-function truckLimit(s) { return motorLoad('truck',ownedMotor(s,'truck')) }
+function loadingTruck(s) { return s.network.traffic?.shipment?.loading||ownedMotor(s,'truck') }
+function truckLimit(s) { return motorLoad('truck',loadingTruck(s)) }
 function tripLimit(t) { return t.type===1?motorLoad('fleet',t.motor):vehicles[t.type].lot }
 function tripSpeed(t) { return vehicles[t.type].speed/motorTime(t.vintage?{year:t.vintage}:t.motor) }
 
 // Leave a loaded vehicle on its original route and clock until it is back at the gate.
 function travellingTruck(s) {
-  return s.network.traffic?.shipment?.loading?ownedMotor(s,'truck'):s.shipment?.motor||foundingMotor
+  return s.network.traffic?.shipment?.loading||s.shipment?.motor||foundingMotor
 }
 function truckFactor(s) { return motorTime(travellingTruck(s)) }
 function truckPeriod(s) { return truckTurnaround*motorTime(ownedMotor(s,'truck')) }
@@ -73,6 +74,7 @@ function validateMotors(s,fail) {
   previous('lift',s.lift?.motor)
   if(s.lift?.motor&&!liftInTrip(s)) fail()
   previous('truck',s.shipment?.motor)
+  previous('truck',s.network.traffic?.shipment?.loading)
   if(!Array.isArray(s.network.routes)) fail()
   restoreFleet(s,valid,fail)
   for(const t of s.network.trips) if(t?.motor!==undefined) {

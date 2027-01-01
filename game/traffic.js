@@ -717,7 +717,7 @@ function reserveShipmentBay(s) {
   const dock=shippingDock(s)
   clearRoadWait(s,traffic.shipment)
   traffic.shipment={event,delay:0,dock}
-  if(loading) traffic.shipment.loading=true
+  if(loading) traffic.shipment.loading=ownedMotor(s,'truck')
 }
 
 function advanceGates(s,dt) {

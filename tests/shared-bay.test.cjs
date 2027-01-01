@@ -132,7 +132,7 @@ test('both trucks and the full forklift turn clear the actual trestles at every 
 })
 
 const gantryYard=oldYard+`
-    function staffedDock(x) {
+    function staffedDock(x,ramp=false) {
       let s=startShift(null,0,112350)
       s.money=10000
       s.network.upgrades.push(10)
@@ -143,6 +143,7 @@ const gantryYard=oldYard+`
       } else {
         const p=newRemodel(s)
         editRemodel(p,{kind:'add',cells:[craneSite()]})
+        if(ramp) editRemodel(p,{kind:'add',cells:[footprint('dock',6,10,0)]})
         if(!orderRemodel(s,p)) throw Error(reviewRemodel(p).issue)
       }
       Object.assign(s.applicants[0],{job:'Versand',trait:0,ability:2})
@@ -176,10 +177,9 @@ test('a second dispatcher runs the gantry from the floor and keeps a pallet thro
   `)
 })
 
-test('a truck keeps its first pallet and clears the crane before returning to the forklift',()=>{
+for(const ramp of [false,true]) test('a loaded truck changes bay before replacement, rear ramp '+ramp,()=>{
   model(gantryYard+`
-    let s=staffedDock(0)
-    s.motorPool={truck:{size:2,year:1950}}
+    let s=staffedDock(0,${ramp})
     for(let i=0;i<6000&&!s.delivered;i++) tick(s,step/secondsPerDay,false)
     if(s.delivered!==6||shippingPosition(s).x!==palletStand.x) throw Error('First load')
     train(s,craneDriver(s,9))
@@ -188,20 +188,27 @@ test('a truck keeps its first pallet and clears the crane before returning to th
     let left=false,back=false
     for(let i=0;i<6000&&s.delivered===6;i++) {
       const {x,y,departure}=shippingPosition(s)
-      if(!shippingTruckReturned(s)&&travellingTruck(s).size!==2) throw Error('Wrong vehicle')
+      if(travellingTruck(s).size||truckCargo(s,departure).total!==48) throw Error('Wrong vehicle')
       if(truckCargo(s,departure).n!==6||s.totalSales) throw Error('Changed load')
       if(!left&&x!==palletStand.x) throw Error('Changed bay before leaving')
       if(!left&&y>16) {
         left=true
+        if(!buyMotor(s,motorQuote(s,'truck',2).token)) throw Error('Replacement')
         s=deserialize(serialize(s))
       }
       if(left&&shippingTruckReady(s)) {
-        if(x!==2.94) throw Error('Wrong bay')
+        if(x!==${ramp?7:2.94}) throw Error('Wrong bay')
         back=true
       }
       tick(s,step/secondsPerDay,false)
     }
     if(!back||s.delivered!==12||loadingList(s).n!==12) throw Error('Handoff')
+
+    // The operator returns while the remaining pallets still need the forklift's turn.
+    for(let i=0;i<8000&&!s.totalSales;i++) tick(s,step/secondsPerDay,false)
+    if(s.totalSales!==24||travellingTruck(s).size||!ownedMotor(s,'truck').size) throw Error('First departure')
+    for(let i=0;i<3000&&!shippingTruckReturned(s);i++) tick(s,step/secondsPerDay,false)
+    if(!shippingTruckReturned(s)||truckLimit(s)!==96) throw Error('Replacement did not arrive')
   `)
 })
 

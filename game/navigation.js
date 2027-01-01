@@ -436,10 +436,9 @@ function liftRetreat(a,m,blocking=false) {
     const next=walkerBody(a,a.x+x,a.y+y)
     if(liftOverlap(p,next,.08)) continue
 
-    // In a bend the only exit can be the previous tile, closer to the
-    // current axle line but clear of the forks' next sweep.
+    // A bend can leave just one step along the aisle outside both sweeps.
     if(Math.abs(offset+y*c-x*v)<=Math.abs(offset)+.5) {
-      if(i===a.previous&&!m.busy[i]&&m.liftAhead&&liftOverlap(m.liftAhead,body,.08)&&
+      if(!m.busy[i]&&m.liftAhead&&liftOverlap(m.liftAhead,body,.08)&&
         !liftOverlap(m.liftAhead,next,.08)) back=[x,y]
       continue
     }
@@ -826,10 +825,14 @@ function planRelief(s,m,staff=m.roster) {
   const portal=s.objects.find(o=>rollerCrane(o)&&!(o.buildUntil>s.time))
   if(portal||s.lift.dock&&deviceActive(s,'crane')) {
     const x=portal?.x??shippingDock(s)
-    const spots=[8,7].flatMap(y=>[x,x+1,x-1,x+2].map(i=>[i,y]))
+    const reserved=new Set([cell(...shipmentFeed)])
+    reserveDispatch(s,m,reserved)
+    const columns=[x,x+1,x-1,x+2]
+    if(portal) columns.push(x+portal.w)
+    const spots=[8,7].flatMap(y=>columns.map(i=>[i,y]))
     for(const spot of spots) {
       const body=walkerBody({},...spot)
-      if(cell(...spot)===cell(...shipmentFeed)||pickupSweep.some(p=>liftOverlap(p,body,.08))) continue
+      if(reserved.has(cell(...spot))||pickupSweep.some(p=>liftOverlap(p,body,.08))) continue
       const w=choose('Versand',spot)
       if(!w) continue
       duties.set(w.serial,{crane:x,spot})

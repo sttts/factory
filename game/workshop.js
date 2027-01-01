@@ -163,7 +163,7 @@ function loadingBay(o,ready) {
 function paintPaving(s,o) {
   const {x,y,w,d,type}=o
   if(type==='dock') {
-    if((o.mode!=='Eingang'||shippingDock(s)===o.x)&&(!s.objects.includes(o)||rearDock(s,o.x))) return dispatchSlope(o,ownedMotor(s,'truck'))
+    if((o.mode!=='Eingang'||shippingDock(s)===o.x)&&(!s.objects.includes(o)||rearDock(s,o.x))) return dispatchSlope(o,loadingTruck(s))
     return loadingBay(o,dockReady(s,o))
   }
   if(type==='path') {
@@ -896,7 +896,7 @@ function rollerGantry(s,o,layer) {
   const active=s.lift.hoist&&hoisting(s,o)&&s.objects.includes(o)
   const p=active?s.lift.progress:0
   const ease=(a,b,t=p)=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,(t-a)/(b-a))))
-  const model=ownedMotor(s,'truck'),platform=shippingDeck(model)
+  const model=loadingTruck(s),platform=shippingDeck(model)
   const {deck,scale}=platform
   const start=palletStand.y-trolleyStand[1]
   const length=(deck[4]-deck[0])*scale/dx
@@ -966,7 +966,7 @@ function portalCrane(s,era,o,layer) {
   const y=gantryBeam+reach*((direct?palletStand.y-.025:liftLane)-o.y-gantryBeam)
   const n=active&&onHook(s)?loadingUnits(s):0
   const pick=ease((phase-.3)*5)-ease((phase-.5)*8)
-  const bed=active?truckDeckHeight(ownedMotor(s,'truck')):0
+  const bed=active?truckDeckHeight(loadingTruck(s)):0
   const z=1.86+pick*((direct?.34:.67)-1.86)+ease((phase-.86)/.14)*(bed+.07-1.86)
   if(reach>0) {
     pipe([...iso(x,gantryBeam,3.18),...iso(x,y,3.18)],6)

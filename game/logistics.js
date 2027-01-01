@@ -228,7 +228,7 @@ function truckManifest(s,{n,rows}) {
 function departLoaded(s,load) {
   const shipment=truckManifest(s,load)
   s.shipment={...shipment,departed:s.time}
-  if(s.motorPool?.truck) s.shipment.motor=s.motorPool.truck
+  if(s.motorPool?.truck) s.shipment.motor=loadingTruck(s)
   for(const {lot,line,done} of load.rows) {
     if(done<lot.qty) {
       lot.hauled=done

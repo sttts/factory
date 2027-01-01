@@ -28,7 +28,7 @@ function outgoingVehicle(s,x,y,load,leaving) {
     })
   }
   if(delivery!=='heavy') {
-    const model=shippingTruckReturned(s)?ownedMotor(s,'truck'):travellingTruck(s)
+    const model=shippingTruckReturned(s)?loadingTruck(s):travellingTruck(s)
 
     // At the bay only the forks need side access. A crane always lowers the pallet from above.
     const loading=s.lift.progress>0||load.items&&load.n>0

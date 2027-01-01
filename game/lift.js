@@ -135,7 +135,7 @@ function liftCycle(s,dock,model=liftModel(s)) {
 
 function rampPose(s,pose) {
   if(pose.y<=rearFoot-liftAxle||Math.sin(pose.angle)>-.99999) return pose
-  const height=truckDeckHeight(ownedMotor(s,'truck'))
+  const height=truckDeckHeight(loadingTruck(s))
   const ground=y=>height*Math.min(1,Math.max(0,(y-rearFoot)/(rearCrest-rearFoot)))
   const rear=liftRearAxle(liftModel(s)),base=liftAxle+rear
   const front=pose.y+liftAxle,z=ground(front)
@@ -177,7 +177,14 @@ function withdrawLift(s,seconds) {
   const next=Math.max(park,dist-seconds*laneSpeed*s.liftSpeed/motorTime(liftModel(s)))
   const pose=rearPose(s,dock,0,{dist:next})
   const ahead=rearPose(s,dock,0,{dist:Math.max(park,next-.35)})
-  if(s.posts[7]===null||employee(s,7)?.agent||crossing(s,pose,ahead)||liftTraffic(s,pose,ahead)) return
+  if(s.posts[7]===null||employee(s,7)?.agent) return
+
+  // Pedestrians also need the yield signal while the empty forks reverse off the ramp.
+  if(crossing(s,pose,ahead)||liftTraffic(s,pose,ahead)) {
+    lift.blocked=true
+    return
+  }
+  delete lift.blocked
   if(next>park) lift.withdraw.dist=next
   else {
     // A split pallet stays on the forks. Resume at the gear change on the same path.

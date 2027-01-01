@@ -29,7 +29,8 @@ test('each founder can review, move and undo a complete line before paying in an
   assert.deepEqual([...prices],Array(3).fill('press 230, finish-metal 165, finish-wood 200, finish-textile 185'))
 })
 
-test('one roller crane serves the founding table and two additional lines through a suspended reload',()=>{
+for(const [ramp,training] of [[false,true],[true,false],[true,true]]) test(
+  'all three lines share the crane, rear ramp '+ramp+', operator training '+training,()=>{
   model(`
     let s=automatedShift(null,0,1)
     arrangeWorkshop(s,0)
@@ -39,11 +40,13 @@ test('one roller crane serves the founding table and two additional lines throug
     s.network.upgrades.push(10)
     const plan=newRemodel(s)
     editRemodel(plan,{kind:'add',cells:[craneSite()]})
+    if(${ramp}) editRemodel(plan,{kind:'add',cells:[footprint('dock',6,10,0)]})
     if(!orderRemodel(s,plan)) throw Error('Gantry')
     s.applicants.unshift({...candidate(s),job:'Versand',trait:0,ability:2})
     if(!hire(s,0)) throw Error('Missing second dispatcher')
     for(let i=0;i<500&&s.remodel;i++) tick(s,.1,false)
-    const lifts=new Set()
+    const lifts=new Set(),forks=new Set()
+    const manifest=()=>JSON.stringify(loadingList(s).rows.map(r=>[r.line,r.now]))
     for(let n=0;n<2;n++) {
       selectOrder(s,{...s.contracts[0],routeLine:0})
       hireLineCrew(s)
@@ -55,16 +58,18 @@ test('one roller crane serves the founding table and two additional lines throug
     let changed=false
     for(let i=0;i<30000;i++) {
       tick(s,step/secondsPerDay,false)
-      if(!changed&&!s.lift.progress&&loadingList(s).rows.some(r=>r.line)&&craneDriver(s,9)) {
-        const load=JSON.stringify(loadingList(s).rows.map(r=>[r.line,r.now]))
+      if(${training}&&!changed&&!s.lift.progress&&loadingList(s).rows.some(r=>r.line)&&craneDriver(s,9)) {
+        const load=manifest()
         train(s,craneDriver(s,9))
         s=deserialize(serialize(s))
-        if(shippingPosition(s).x!==palletStand.x||JSON.stringify(loadingList(s).rows.map(r=>[r.line,r.now]))!==load)
-          throw Error('Mixed load left the crane')
+        if(shippingPosition(s).x!==palletStand.x||manifest()!==load) throw Error('Mixed load left the crane')
         changed=true
       }
+      if(s.totalSales===168) break
+      if(!loadingUnits(s)&&!onHook(s)) continue
+      const id=s.sideDispatch?.stage==='forks'?liftCargoLot(s).line??liftCargoLot(s).id:0
+      if(liftCargo(s)) forks.add(id)
       if(onHook(s)) {
-        const id=s.sideDispatch?.stage==='forks'?liftCargoLot(s).line??liftCargoLot(s).id:0
         if(liftCargo(s)||!loadingUnits(s)||s.lift.hoist!=='direct') throw Error('Duplicate pallet')
         if(!lifts.has(id)) {
           lifts.add(id)
@@ -73,10 +78,12 @@ test('one roller crane serves the founding table and two additional lines throug
           if(!onHook(s)||loadingUnits(s)!==held) throw Error('Reload')
         }
       }
-      if(lifts.size===3&&s.totalSales>=72&&s.lines.every(l=>l.done>=24)&&!s.freight?.length) break
     }
-    if(!changed||![0,1,2].every(id=>lifts.has(id))||s.totalSales<72||s.lines.some(l=>l.done<24)||s.freight?.length)
-      throw Error('Shared dispatch '+[...lifts]+' sales '+s.totalSales)
+    // With both a ramp and an absent operator, the forklift takes the second side line.
+    const handled=lifts.has(0)&&lifts.has(1)&&(${ramp&&training}?forks:lifts).has(2)
+    if(changed!==${training}||!handled||
+       s.totalSales!==168||s.lines.some(l=>l.done<24)||s.freight?.length)
+      throw Error('Crane '+[...lifts]+' forklift '+[...forks]+' sales '+s.totalSales)
   `)
 })
 
