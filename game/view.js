@@ -246,7 +246,7 @@ function findFocus(s) {
 
   // Use the ordinary map cutaway for a followed worker, including a driver still at the shared cart.
   const workerSerial=following?.workerSerial??(flowFrame?.personnel?flowFrame.target.serial:undefined)
-  if(s===state&&workerSerial!=null) {
+  if(s===state&&workerSerial!=null&&!liveLanePreview(s)) {
     const index=s.workers.findIndex(w=>w.serial===workerSerial)
     if(index>=0) {
       focusIDs.add('worker:'+index)
@@ -619,7 +619,7 @@ function drawYard(s,enqueue,sky,fire,tasting) {
   hallAtmosphere(s,enqueue)
   if(rescueGear.includes(selected?.type)&&document.getElementById('win-object')&&!building) drawSafetyRange(s,selected.x,selected.y)
   const personnel=flowFrame?.personnel?flowFrame.target:null
-  if(personnel||document.getElementById('win-worker')||document.getElementById('win-workerTalk')) {
+  if(!liveLanePreview(s)&&(personnel||document.getElementById('win-worker')||document.getElementById('win-workerTalk'))) {
     for(const [x,y] of plannedWalk(s,personnel||s.workers[personIndex])) {
       at(x+.5,y+.5,.04,()=>dot(0,0,5,'#4de5c7','#0d6457',1.8))
     }

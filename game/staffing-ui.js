@@ -581,9 +581,12 @@ function showLane(el) {
   focusInRoom(room,(left+right)/2,(top+bottom)/2-22,scale)
   sceneDirty=true
 }
+function liveLanePreview(s) {
+  return lanePreview?.owner===s&&lanePreview.target.isConnected&&lanePreview.target.closest('.window')===panels.lastElementChild
+}
 function drawLanePreview(s) {
-  const {owner,target,markers}=lanePreview
-  if(!target.isConnected||owner!==s||target.closest('.window')!==panels.lastElementChild) return clearLane()
+  if(!liveLanePreview(s)) return clearLane()
+  const {markers}=lanePreview
   ctx.save()
   const c=camera,k=c.scale
   ctx.fillStyle='#122e4559'
@@ -613,9 +616,15 @@ function drawLanePreview(s) {
   }
   ctx.restore()
 }
-document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showLane(e.target)})
+function showPointerLane(el) {
+  // A tap can move the picker while WebKit is still dispatching mouse events at the old position.
+  const target=el?.closest?.('[data-route-tip],[data-lane],[data-lanes]')
+  const focused=document.activeElement
+  showLane(target||(focused?.matches('.lane-grid input')?focused:null))
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showPointerLane(e.target)})
 document.addEventListener('inspectover',e=>showLane(e.target))
 document.addEventListener('inspectout',()=>showLane(null))
-document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&(lanePreview||document.getElementById('route-tip'))) showLane(e.relatedTarget)})
+document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&(lanePreview||document.getElementById('route-tip'))) showPointerLane(e.relatedTarget)})
 document.addEventListener('focusin',e=>showLane(e.target))
 document.addEventListener('focusout',e=>{if(lanePreview||document.getElementById('route-tip')) showLane(e.relatedTarget)})

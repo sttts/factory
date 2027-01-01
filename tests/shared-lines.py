@@ -1048,6 +1048,18 @@ def check(engine, width, touch):
             page.locator('.lane-grid input[value="1"]').hover()
         assert js('lanePreview?.markers[0].id===1')
         page.wait_for_function('lanePreview && !sceneDirty', timeout=5000)
+        assert js("""()=>{
+            const before=JSON.stringify(cameraPosition())
+            const target=lanePreview.target,worker=workerBySerial(state,2),name=worker.name
+            worker.name=name+' Jr.'
+            updateUI(true)
+            worker.name=name
+            updateUI(true)
+            render(state)
+            if(lanePreview?.target!==target||!target.isConnected) return false
+            const {a,b}=lanePreview.markers[0]
+            return before===JSON.stringify(cameraPosition())&&[a,b].every(([u,v])=>projectedInView(u,v,0))
+        }""")
         photo('picker')
         all_routes = page.locator('[data-staff-all="1"]')
         paths = page.locator('[data-staff-path="1"]')

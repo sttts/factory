@@ -401,6 +401,9 @@ function rackFlow(s,rack) {
 }
 
 function frameMachine(s,force=false) {
+  // The chosen line borrows the map until the player leaves its preview.
+  if(liveLanePreview(s)) return
+  if(lanePreview) clearLane()
   if(s===state&&following?.workerSerial!=null&&frameFollowedWorker(s,force)) return
   const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
   const air=win?.dataset.kind==='exhaust'
@@ -606,6 +609,7 @@ function drawFollowedWorker(s,win,serial) {
 }
 
 function drawMachineFlow(s) {
+  if(liveLanePreview(s)) return false
   const win=panels.lastElementChild
   const serial=following?.workerSerial??(flowFrame?.personnel?flowFrame.target.serial:undefined)
   if(s===state&&serial!=null) return drawFollowedWorker(s,win,serial)

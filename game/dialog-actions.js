@@ -156,6 +156,11 @@ function updateDialogMarkup(root,html) {
   // Keep the inspected route list attached to the card during a live shift update.
   const route=root.closest('.staffing')&&document.getElementById('route-tip')?.routeTarget
   if(route) active.push(route)
+  const lane=lanePreview?.target
+  if(lane&&root.contains(lane)) {
+    active.push(lane)
+    if(lane.contains(document.activeElement)) active.push(document.activeElement)
+  }
 
   // The native line picker can stay open between pointer events and without DOM focus.
   active.push(...root.querySelectorAll('select.desk-lines,select.cart-path'))
@@ -180,7 +185,7 @@ function updateDialogMarkup(root,html) {
       const current=parent.childNodes[i]
       if(!current) parent.append(next)
       else if(current.nodeName!==next.nodeName||!active.some(b=>current.contains(b))||
-              current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call) {
+              current.dataset.action!==next.dataset.action||current.dataset.call!==next.dataset.call||current.dataset.lane!==next.dataset.lane) {
         current.replaceWith(next)
       } else {
         // Replacing even an option can dismiss an open native picker.
