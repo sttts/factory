@@ -55,7 +55,9 @@ def check(engine):
             const [u,v]=iso(5.5,5.5,.035)
             const hot=hits.findLast(h=>h.id===id&&h.contains?.(u,v))
             if(!hot||hot.contains(hot.u,hot.v)||hot.contains(...iso(6.5,5.5,.035))) throw Error('Diamond picking')
-            if(!hits.some(h=>h.id===id&&h.contains?.(...iso(7.5,liftLane,.035)))) throw Error('Lift lane')
+            for(let x=Math.floor(liftHome);x<=Math.floor(liftBay);x++) {
+                if(!hits.some(h=>h.id===id&&h.contains?.(...iso(x+.5,liftLane,.035)))) throw Error('Lift lane '+x)
+            }
         }""")
         if '--capture' in sys.argv and engine.name == 'chromium':
             page.screenshot(path=Path(gettempdir()) / 'factory-problem-door.png')

@@ -400,7 +400,15 @@ function dispatchTrail(s,dock=shippingDock(s)) {
   const route=!floorPlan&&s.lift.route?.points
   const aisle=route?(liftCargo(s)?route:route.slice().reverse()):outbound
   if(!aisle) return [[forkStop,handoverLane],[forkBay(dock),liftLane]]
-  return [[forkStop,handoverLane],...pickupCurve.slice().reverse(),...aisle]
+
+  // Long straights only store their endpoints. Include every crossed tile in the problem layer.
+  const trail=[[forkStop,handoverLane]]
+  for(const [x,y] of [...pickupCurve.slice().reverse(),...aisle]) {
+    const [u,v]=trail.at(-1),steps=Math.ceil(Math.hypot(x-u,y-v))
+    for(let i=1;i<steps;i++) trail.push([u+(x-u)*i/steps,v+(y-v)*i/steps])
+    trail.push([x,y])
+  }
+  return trail
 }
 
 function planDispatch(s,preview) {
