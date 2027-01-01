@@ -453,6 +453,11 @@ function cartPassage(m,from,to) {
   return {key:Math.min(to,exit-step),step,exit}
 }
 
+// A stationary operator shares a handover with the cart. A pedestrian crossing it must clear it first.
+function cartCrossing(m,i) {
+  return m.traffic.crossing.has(i)||m.busy[i]&&!m.traffic.station.has(i)
+}
+
 // Consider the exit and any opposing request before entering. Only a real step claims a lane.
 function passageClear(m,from,to,dest,enter=false) {
   const lane=cartPassage(m,from,to)
@@ -477,7 +482,7 @@ function passageClear(m,from,to,dest,enter=false) {
       return false
     }
   } else if(t.group&&turn.n>=3&&turn.waiting!=null&&turn.waiting>t.time-.5) return false
-  if(t.taken.has(exit)||exit!==dest&&(t.crossing.has(exit)||m.busy[exit]&&!t.station.has(exit))) {
+  if(t.taken.has(exit)||exit!==dest&&cartCrossing(m,exit)) {
     // At opposite mouths one vehicle holds its place, the other leaves the exit clear.
     if(t.taken.has(exit)&&turn.step===step&&!occupied) {
       // Reserve the exit from all other approaches, including turns immediately beyond a door.
@@ -591,7 +596,10 @@ function nextTile(a,m,handler=false,reserve=false) {
 
     // A queued robot may have to retreat twice to clear an oncoming cart's exit.
     const side=field[i]>=field[from]
-    if(side&&(a.wait<(yieldFirst?.15:.35)||m.busy[i]||(!traffic||a.wait<.6)&&(a.detour||i===a.previous))) continue
+    if(side) {
+      if(a.wait<(yieldFirst?.15:.35)||(traffic?cartCrossing(m,i):m.busy[i])) continue
+      if((!traffic||a.wait<.6)&&(a.detour||i===a.previous)) continue
+    }
     if(m.busy[i]&&a.wait<(handler||traffic ? .15 : pedestrianWait)) continue
     if(traffic&&traffic.outlets.has(i)&&traffic.outlets.get(i)!==i-from&&i!==dest) continue
     if(traffic) {

@@ -209,6 +209,33 @@ test('a blocked exit holds traffic and swarm routing reconsiders the other doorw
   assert.deepEqual([...results],['1,0','-','1,0','0,1','1,0'])
 })
 
+test('an empty cart can reverse through a staffed handover but never into a pedestrian or another cart',()=>{
+  const results=model(`
+    const s=startShift(null,0,112350)
+    grantTechnology(s,79)
+    const m={costs:new Uint8Array(4096),busy:new Uint8Array(4096),flows:new Map(),handlers:[],roster:[]}
+    for(let y=0;y<4;y++) m.costs[cell(4,y)]=10
+    Object.assign(s.cart,{x:4,y:1})
+    const a={x:4,y:1,cargo:'trolley',targetX:4,targetY:0,previous:cell(4,2),wait:1}
+    const operator={...walkerAt(s,[4,2]),targetX:4,targetY:2}
+    m.roster.push({agent:operator})
+    m.busy[cell(4,2)]=1
+    m.handlers.push({operatorId:2,agent:{...walkerAt(s,[4,0]),cargo:'trolley',targetX:4,targetY:3}})
+    const retreat=()=>{
+      cartTraffic(s,m,true)
+      return nextTile(a,m,true,true)?.join(',')||'-'
+    }
+    const result=[retreat()]
+    m.roster.push({agent:{...operator,y:3,dy:-1}})
+    result.push(retreat())
+    m.roster.pop()
+    m.handlers.push({operatorId:3,agent:{...operator,cargo:'trolley'}})
+    result.push(retreat())
+    result
+  `)
+  assert.deepEqual([...results],['0,1','-','-'])
+})
+
 test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{
   const results=model(`
     let s=automatedShift(null,0,112350)
