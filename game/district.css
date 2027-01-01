@@ -387,7 +387,7 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
 
   @media (max-width:479px), (min-height:491px) {
     /* A short assignment can fit without scrolling while the employee stays visible above it. */
-    #windows > .staffScope.map-preview:last-child:not(#win-workerTalk + .staffScope) {
+    #windows > .staffScope.map-preview:last-child:not(:is(#win-workerTalk,.cart) + .staffScope) {
       max-height:calc(52% + var(--zoom-gain)) !important;
     }
 
