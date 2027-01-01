@@ -538,7 +538,7 @@ function ship(s, dt) {
     delete lift.hoist
     delete lift.targetDock
   }
-  if(lift.motor) delete lift.motor
+  if(lift.motor&&!liftInTrip(s)) delete lift.motor
 }
 function loadGoods(s,dt) {
   const lot=dispatchLot(s)
@@ -570,7 +570,7 @@ function loadGoods(s,dt) {
     }
   }
   const lift = s.lift
-  if(!lift.progress&&!lift.withdraw&&lift.dock&&!shippingDock(s)) clearLiftBay(s,motionSeconds(dt))
+  if(!liftInTrip(s)&&lift.dock&&!shippingDock(s)) clearLiftBay(s,motionSeconds(dt))
   advanceRollers(s,motionSeconds(dt))
   if(lift.withdraw) {
     withdrawLift(s,motionSeconds(dt))
@@ -678,7 +678,7 @@ function updateSpeed(s) {
   s.travel=(fast?1.5:1)*Math.max(.5,morale)
   s.packSpeed=morale*packingContribution(s,true)/2*(s.boxes?1:.6)
   const dock=activeDock(s,'Versand')
-  if(!s.lift.progress&&!s.lift.withdraw&&s.lift.dock!==dock?.x) {
+  if(!liftInTrip(s)&&s.lift.dock!==dock?.x) {
     s.lift.parkedX=liftOrigin(s)
     s.lift.dock=dock?.x
   }

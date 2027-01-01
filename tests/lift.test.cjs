@@ -531,6 +531,27 @@ const rampYard=`
     const drive=()=>{s.time+=step/secondsPerDay;advanceGates(s,step);ship(s,step/secondsPerDay)}
 `
 
+test('a replacement forklift waits until the previous driver has reversed clear of the truck',()=>{
+  for(const onReturn of [false,true]) {
+    const years=model(`
+      ${rampYard}
+      s.month=releaseMonth(1990,6)
+      s.time=s.month*MONTH+5
+      s.job.due=s.month+12
+      s.purchase=null
+      for(let i=0;i<600&&!(${onReturn}?s.lift.withdraw:liftPosition(s).pitch>.1);i++) drive()
+      if(!buyMotor(s,motorQuote(s,'lift',2).token)) throw Error('Purchase')
+      for(let i=0;i<600&&!s.lift.withdraw;i++) drive()
+      const before=liftModel(s).year
+      s=deserialize(serialize(s))
+      const after=liftModel(s).year
+      for(let i=0;i<600&&s.lift.withdraw;i++) drive()
+      ;[before,after,liftModel(s).year]
+    `)
+    assert.deepEqual([...years],[1950,1950,1990])
+  }
+})
+
 test('a truck waits for the remaining half pallet to reverse clear of the sill and come back after reload',()=>{
   const result=model(`
     ${rampYard}

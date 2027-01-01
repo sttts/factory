@@ -1023,7 +1023,7 @@ function advanceStaff(s,dt) {
   const workers=m.carriers
 
   // After a shared retreat the returning crew must still walk around the cab during unloading.
-  m.lift=s.lift.progress||s.lift.withdraw||s.lift.blocked||s.lift.clearing?liftPosition(s):null
+  m.lift=liftInTrip(s)||s.lift.blocked||s.lift.clearing?liftPosition(s):null
   if(plan) {
     s.nextPlan=s.time+.26
     s.planned=s.revision

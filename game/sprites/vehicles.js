@@ -398,7 +398,7 @@ function forklift(s,pose=liftPosition(s)) {
   const {size,year}=liftModel(s)
   const era=Math.floor((year-1950)/20),electric=era>=3
   const heavy=size===2
-  const moving=(s.lift.progress||s.lift.withdraw)&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
+  const moving=liftInTrip(s)&&gear&&!s.lift.blocked&&!s.strike&&!s.incident&&driver
   const stripe=(a,b,h,u,w,z,color,width)=>line([...point(a,b,h),...point(u,w,z)],color,width)
 
   const back=liftRearAxle(liftModel(s))

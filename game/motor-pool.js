@@ -43,7 +43,7 @@ function buyMotor(s,token) {
   const [key,size]=token.split('/')
   const q=motorQuote(s,key,+size)
   if(!q?.available||q.token!==token) return false
-  if(key==='lift'&&s.lift.progress) s.lift.motor??=q.old
+  if(key==='lift'&&liftInTrip(s)) s.lift.motor??=q.old
   if(key==='fleet') {
     const truck=transferCar(s,2)
     if(!truck) return false
@@ -68,7 +68,7 @@ function validateMotors(s,fail) {
     if(m!==undefined&&(!valid(m)||m.year>current.year||m.size>current.size)) fail()
   }
   previous('lift',s.lift?.motor)
-  if(s.lift?.motor&&!s.lift.progress) fail()
+  if(s.lift?.motor&&!liftInTrip(s)) fail()
   previous('truck',s.shipment?.motor)
   if(!Array.isArray(s.network.routes)) fail()
   restoreFleet(s,valid,fail)

@@ -575,7 +575,7 @@ function ambulanceAtGate(s,start) {
 }
 function roadUsers(s,key,includeCars=true) {
   const others=roadOccupants(s,key)
-  if(key!=='shipment'&&(s.lift.progress||s.lift.withdraw)) {
+  if(key!=='shipment'&&liftInTrip(s)) {
     const forklift=liftPosition(s)
     others.push({...liftBody(forklift),forklift})
   }

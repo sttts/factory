@@ -26,6 +26,7 @@ function rearDock(s,x) {
   return !!o?.rear&&!dockCrane(s,o)&&!dockRoads(s,o).length
 }
 function rearCenter(x) {return x+1}
+function liftInTrip(s) {return !!(s.lift.progress||s.lift.withdraw)}
 function liftRamp(s) {return forkBay(shippingDock(s))}
 
 // Pick up from the side facing the ramp. Follow the front axle through
