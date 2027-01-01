@@ -230,12 +230,18 @@ test('an empty cart can reverse through a staffed handover but never into a pede
     result.push(retreat())
     m.roster[1].agent={...operator,dy:1,frac:.15,targetY:3}
     result.push(retreat())
+    const passerby=m.roster[1]
+    Object.assign(passerby,{serial:4,agent:{...walkerAt(s,[4,3]),targetX:4,targetY:1,wait:2}})
+    cartTraffic(s,m,true)
+    walk(s,passerby,m,step/secondsPerDay)
+    if(passerby.agent.dy!==-1||!passerby.agent.frac) throw Error('Pedestrian did not move')
+    result.push(nextTile(a,m,true,true)?.join(',')||'-')
     m.roster.pop()
     m.handlers.push({operatorId:3,agent:{...operator,cargo:'trolley'}})
     result.push(retreat())
     result
   `)
-  assert.deepEqual([...results],['0,1','-','-','-'])
+  assert.deepEqual([...results],['0,1','-','-','-','-'])
 })
 
 test('upgrading a loaded robot keeps it in the packing forecast and completes the deferred assignment after handover',()=>{

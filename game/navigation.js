@@ -453,6 +453,12 @@ function cartPassage(m,from,to) {
   return {key:Math.min(to,exit-step),step,exit}
 }
 
+// Carry over ongoing steps and reserve newly started ones immediately, before the next cart moves.
+function reserveCrossing(traffic,a) {
+  traffic.crossing.add(cell(a.x,a.y))
+  if(a.dx||a.dy) traffic.crossing.add(cell(a.x+a.dx,a.y+a.dy))
+}
+
 // A stationary operator shares a handover with the cart. A pedestrian crossing it must clear it first.
 function cartCrossing(m,i) {
   return m.traffic.crossing.has(i)||m.busy[i]&&!m.traffic.station.has(i)
@@ -524,12 +530,8 @@ function cartTraffic(s,m,plan) {
   for(const w of m.roster||[]) {
     const a=w.agent
     if(!a) continue
-    const here=cell(a.x,a.y)
-    if(atStation(a)) t.station.add(here)
-    else {
-      t.crossing.add(here)
-      if(a.dx||a.dy) t.crossing.add(cell(a.x+a.dx,a.y+a.dy))
-    }
+    if(atStation(a)) t.station.add(cell(a.x,a.y))
+    else reserveCrossing(t,a)
   }
   const predict=plan&&cartStage(s).count>=12
   if(plan) {
@@ -640,6 +642,7 @@ function cartWalkingPace(s,w) {
 function walk(s,w,m,dt) {
   const a=w.agent
   if (!a.dx&&!a.dy) {
+    const traffic=m.traffic
     m=walkingMap(s,w,m)
     let next
     if(a.x===a.targetX&&a.y===a.targetY) {
@@ -671,6 +674,7 @@ function walk(s,w,m,dt) {
     a.dy=next[1]
     a.face=Math.sign(a.dx-a.dy)
     if(a.cargo==='trolley') a.cartBack=a.dx+a.dy<0
+    if(traffic) reserveCrossing(traffic,a)
     m.busy[cell(a.x+a.dx,a.y+a.dy)]++
   }
   const pace=a.cargo==='trolley'?cartWalkingPace(s,w):walkingPace(w)
