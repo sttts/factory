@@ -112,7 +112,7 @@ test('the early land purchase survives a reload and the comparison reconciles to
     ;[s.lost,r.verdict.plot,r.opening,purchase.cash,purchase.example,r.firstRed.cash,
       r.final,r.points.at(-1).example,r.wages,s.delivered,s.job.qty,serialize(s)===before]
   `)
-  assert.deepEqual([...result],[true,true,20000,3879,17879,-367,-6739,7261,1800,81,120,true])
+  assert.deepEqual([...result],[true,true,20000,3879,17879,-360,-6711,7289,1800,62,120,true])
 })
 
 test('the example preserves same-day transactions, net share proceeds and every unrelated credit',()=>{

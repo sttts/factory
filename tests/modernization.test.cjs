@@ -38,6 +38,9 @@ test('each founding crew commissions a useful invention and proves its drive wit
       const paid=workshopProject(s)
       if(paid.phase!=='running'||paid.research||paid.cost!==24||careerDone(s,'invention')) throw Error('Lab bill')
       until(()=>!s.research)
+
+      // Clear any sustained pickup backlog before asking the workshop to recommend a drive.
+      until(()=>modernizationPlan(s).phase==='ready')
       const offer=modernizationPlan(s)
       if(!careerDone(s,'invention')||offer.phase!=='ready'||offer.cost!==24||
         !orderRetrofit(s,offer.quote.token)) throw Error('No drive '+id)

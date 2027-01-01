@@ -414,11 +414,12 @@ def play(browser, width, out):
         const machine=installBuilding(s,footprint('finish-wood',8,8,0))
         const table=installBuilding(s,footprint('bench',9,5,0))
         if(!commission(s,machine,table,9)) throw Error('missing line')
-        // Keep the main lot's payment in the month after the first side-line payment.
+        // Wait for the main invoice after the first side payment, before its own due date.
         s.job.qty=72
         s.job.price=12
         s.autoBuy=true
-        for(let i=0;i<16000&&!paidDuoProgress(s,true);i++) {
+        for(let i=0;i<16000;i++) {
+            if(paidDuoProgress(s,true)&&s.accounts.some(a=>a.product===1&&a.qty===72)) break
             if(!s.lines[0].remaining&&!s.orderQueue.length&&!s.freight?.length)
                 selectOrder(s,{...automaticOrder(s,9),qty:24,price:12,routeLine:1})
             tick(s)

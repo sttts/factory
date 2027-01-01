@@ -173,7 +173,8 @@ def check(engine):
         js("""() => {
             // The cart finishes its press run before supplying the newly staffed shop.
             const input=()=>inputLoad(state,-cell(selected.x,selected.y),'blank')
-            for(let i=0;i<60*60&&!readyQty(input());i++) tick(state)
+            const deadline=state.time+3*MONTH
+            while(!state.lost&&state.time<deadline&&!readyQty(input())&&!selected.cuts) tick(state)
             if(!readyQty(input())&&!selected.cuts) throw Error('No sheet at the machine')
             for(let i=0;i<60*15&&!state.network.parts.stamp;i++) tick(state)
             if(!state.network.parts.stamp||state.stock[shopMaterials.stamp[0]]||!selected.cuts)

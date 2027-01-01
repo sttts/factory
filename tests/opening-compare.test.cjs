@@ -26,9 +26,9 @@ test('a second passage and staggered breaks keep their real trade-offs at Christ
     JSON.stringify(rows)
   `)
   assert.deepEqual(JSON.parse(results),[
-    [46.38,70.43,120.02,12,257.58,78,40,null,false,0],
-    [27.32,63.1,104.7,28,336.43,78,45,'door',true,32],
-    [27.32,51.77,96.57,24,361.43,74,45,'stagger',true,32],
+    [46.38,69.87,120.02,12,257.67,78,40,null,false,0],
+    [27.32,62.53,104.13,28,336.43,78,45,'door',true,32],
+    [27.32,51.2,96,24,361.43,74,45,'stagger',true,32],
   ])
 })
 

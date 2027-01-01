@@ -226,7 +226,7 @@ def play(browser, choice, width, height):
     activate(page.locator('[data-edit=pickDoor]'))
     activate(page.locator('.trial-details summary'))
     js("document.querySelector('#planner').scrollTop=0")
-    assert forecast == [[18, False, 78], [29, True, 78], [30, True, 74]], forecast
+    assert forecast == [[12, False, 78], [29, True, 78], [30, True, 74]], forecast
     assert js("""[...document.querySelectorAll('#planner .plan-head button')].every(btn=>{
         const r=btn.getBoundingClientRect()
         return buttonHelp(btn)&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))

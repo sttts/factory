@@ -406,7 +406,7 @@ def check_tile_calendar(page, tile, photo):
     assert abs(side['done'] / side['forecast'] - .4) < .001
     assert abs(main['date'] - side['date']) < .1 and abs(main['width'] - side['width']) < .1, (main, side)
     assert main['forecast'] == 75 and main['due'] == side['forecast'] == 100
-    assert abs(side['due'] - 100 * 36 / 73) < .01
+    assert abs(side['due'] - 100 * 36 / 70) < .01
     for done in (0, 24, 72, 120):
         js('done=>{state.delivered=done;updateUI(true)}', done)
         bar = tile_calendar(tile)[0]
@@ -502,7 +502,7 @@ def check(browser, width):
             }""")
             if name == 'before':
                 # All flags show November 30. The side lot clears the shared loading bay in January.
-                check_november(bubble, [17, 27, 66])
+                check_november(bubble, [17, 27, 63])
             else:
                 calendar_marks(bubble)
             for lot, count in [(1, (12, 8)), (2, (4, 6)), (3, (0, 4))]:
@@ -527,7 +527,7 @@ def check(browser, width):
             page.locator('#buttonHelp').wait_for(state='hidden')
         check_tile_calendar(page, tile, photo)
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.race.start,l.race.load,l.race.gap])") == [
-            [0, 1440, 1457, 12], [1, 1440, 1506, -37], [0, 1453, 1467, 2]]
+            [0, 1440, 1457, 12], [1, 1440, 1503, -34], [0, 1453, 1467, 2]]
         if not touch:
             hover([[1, 3], [2]], 'before')
             check_illustration(page)
@@ -560,7 +560,7 @@ def check(browser, width):
         assert cards.locator('.race-track:visible').count() == 3
         steps(cards.first.locator('.race-track'), 12, 8)
         steps(cards.last.locator('.race-track'), 4, 6)
-        check_november(cards, [17, 27, 66])
+        check_november(cards, [17, 27, 63])
         assert cards.first.locator('.race-caption strong').all_inner_texts() == ['18. Nov 1954', '30. Nov 1954']
         assert cards.first.locator('.race-flag').evaluate("""flag=>
             flag.getBoundingClientRect().top>=flag.closest('.load-race').querySelector('.race-count').getBoundingClientRect().bottom""")
@@ -580,7 +580,7 @@ def check(browser, width):
         assert toggles.nth(1).get_attribute('aria-expanded') == 'true'
         press(cards.nth(1).locator('.order-slip'))
         assert not cards.locator('.order-detail:visible').count()
-        check_november(cards, [17, 27, 66])
+        check_november(cards, [17, 27, 63])
         steps(reservation.locator('.race-track'), 0, 4)
         assert '14. Nov 1954' in reservation.inner_text() and '28. Nov 1954' in reservation.inner_text()
         assert js('serialize(state)') == before
@@ -611,9 +611,9 @@ def check(browser, width):
             assert js('serialize(state)') == before
         plan = reservation.locator('.plan-advice')
         suggestion = plan.locator('[data-action^="chooseLane:"]')
-        assert '7. Jan.' in plan.inner_text(), plan.inner_text()
+        assert '4. Jan.' in plan.inner_text(), plan.inner_text()
         press(suggestion)
-        assert 'Beginn 10. Nov. → 7. Jan.' in preview.inner_text() and '40 Tage früher' in preview.inner_text()
+        assert 'Beginn 10. Nov. → 4. Jan.' in preview.inner_text() and '43 Tage früher' in preview.inner_text(), preview.inner_text()
         assert js('serialize(state)') == before
         photo('trial')
         press(preview.locator('[data-action=cancelStaff]'))
@@ -625,7 +625,7 @@ def check(browser, width):
         press(preview.locator('[data-action=reserveLane]'))
         assert js('state.orderQueue[0].routeLine===1')
         assert js("$('#counter').deal.lots.map(l=>[l.track,l.entry.done,Math.floor(l.plan.start),l.race.load])") == [
-            [0, 72, 1440, 1510], [1, 24, 1440, 1506], [1, 0, 1449, 1506]]
+            [0, 72, 1440, 1510], [1, 24, 1440, 1503], [1, 0, 1449, 1503]]
         assert cards.locator('.lane-tag').all_inner_texts() == ['H', '1', '1']
         assert not plan.count() and cards.last.locator('.race-wait').is_visible()
         photo('moved')
@@ -633,7 +633,7 @@ def check(browser, width):
         js('state=deserialize(serialize(state));updateUI(true)')
         if not touch:
             hover([[1], [2, 3]], 'after')
-        assert js("$('#counter').deal.lots.at(-1).race.gap===-37 && state.orderQueue[0].routeLine===1")
+        assert js("$('#counter').deal.lots.at(-1).race.gap===-34 && state.orderQueue[0].routeLine===1")
 
         # The second reservation on H appears above the first on line 1 in the grouped view.
         js("selectOrder(state,{...marketLot(state,0),routeLine:0});updateUI(true)")

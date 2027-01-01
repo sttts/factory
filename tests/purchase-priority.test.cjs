@@ -92,7 +92,10 @@ test('a later switch with an empty bin cannot consume the money for the running 
     handleMarket(s)
     if(s.purchase||s.money!==130) throw Error('Premature changeover')
     const trucks=[]
-    for(let i=0;i<14400&&!s.lost;i++) {
+
+    // The follow-up can be split across purchases. Keep the original day-120 cash check.
+    for(let i=0;i<18000&&!s.lost;i++) {
+      if(i===14400&&(s.money<=0||s.lastBill?.qty!==48)) throw Error('First contract not covered')
       const current=s.purchase
       tick(s,step/secondsPerDay,true)
       if(s.purchase&&current!==s.purchase) trucks.push(s.purchase)

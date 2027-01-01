@@ -57,6 +57,9 @@ test('drum-buffer-rope counts work in transit and only an upstream rack protects
       s.paceStation='pack'
       const packers=s.workers.splice(3,2)
       addBuilding(s,footprint('buffer',...pos,0))
+
+      // This rack now reaches both the roller inlet and the upstream packing buffer.
+      if(pos[0]===8) assignRack(s,s.objects[0],'pack')
       for(let i=0;i<60*60;i++) tick(s)
       trials.push(s.constraint,s.waiting,rackLoad(s,s.objects[0]),upstreamWork(s,'pack'),
         releaseLimit(s,'pack'),holdRelease(s),s.presses[0].state)

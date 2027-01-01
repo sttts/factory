@@ -156,7 +156,9 @@ test('only pallets staged by pickup ride together and a blocked dispatch path ca
     const two=orderOutlook(s)
     s.lift.progress=0
     const one=orderOutlook(s)
-    s.objects.push({type:'wall',x:9,y:9,w:1,d:1})
+    // Seal the three walkable sides of the operator's position at the roller inlet.
+    const [x,y]=dispatchSpot(s)
+    for(const [u,v] of [[x-1,y],[x,y-1],[x,y+1]]) s.objects.push({type:'wall',x:u,y:v,w:1,d:1})
     s.revision++
     const before=serialize(s)
     const blocked=orderOutlook(s)
@@ -196,7 +198,7 @@ test('the 120 → 13 → 7 sequence leaves time for the last cart, the short pal
     }
     const [first,second]=snapshots
     ;[loaded.length===3,first.unchanged,second.unchanged,
-      first.atLift===6,first.inTransit===3,first.packed===9,
+      first.atLift===0,first.inTransit===3,first.packed===3,
       second.carried===6,second.inTransit===1,second.packed===6,
       Math.abs(first.old.load-loaded[0])<1.5,Math.abs(second.old.load-loaded[1])<1,
       first.next.range[0]<=loaded[1],loaded[1]<=first.next.range[1],

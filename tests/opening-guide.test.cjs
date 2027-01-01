@@ -45,7 +45,7 @@ test('the trial honours a late deadline, preserves its monthly comparison and ne
     JSON.stringify([holiday.map(m=>m.shipped),holiday.some(m=>m.earned),
       results.map(m=>m.delivered),events,serialize(s)===snapshot])
   `)
-  assert.deepEqual(JSON.parse(results),[[12,12,12],false,[18,22,18],[],true])
+  assert.deepEqual(JSON.parse(results),[[12,12,12],false,[12,16,18],[],true])
 })
 
 test('a shortfall keeps the toolbox quote visible while the first payment is pending',()=>{

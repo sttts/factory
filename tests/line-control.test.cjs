@@ -139,7 +139,7 @@ test('small transfers can save a deadline or spend a round trip on an almost emp
     }
     ;[7,12].flatMap(n=>['now','full'].map(rule=>ship(n,rule)))
   `)
-  assert.deepEqual(structuredClone(results),[[3,23.5],[2,25.6],[4,30.8],[2,27.4]])
+  assert.deepEqual(structuredClone(results),[[3,23.2],[2,25.3],[4,30.5],[2,27.1]])
 })
 
 test('the first line does not reset a shared carrier or grant a manager authority on hire',()=>{

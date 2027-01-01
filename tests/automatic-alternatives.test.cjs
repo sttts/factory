@@ -180,7 +180,10 @@ test('at 1× a cash sale pays once after reload and normal repeat orders resume'
     s.autoOrder=true
     advance(()=>s.job?.spot)
     const {lotId,qty,price}=s.job
-    const rows=[s.accounts[0]?.month-s.month,s.contracts[1].qty,qty,price===s.prices[1],s.purchase?.qty]
+
+    // The cash order's truck can queue behind a one-sheet refill for the preceding contract.
+    const booked=supplierPurchases(s).at(-1)
+    const rows=[s.accounts[0]?.month-s.month,s.contracts[1].qty,qty,price===s.prices[1],booked?.product===s.job.product&&booked.qty]
     s=deserialize(serialize(s))
     const receipts=()=>s.settlements.rows.filter(r=>r.lotId===lotId)
     advance(()=>receipts().length&&s.job&&!s.job.spot)
