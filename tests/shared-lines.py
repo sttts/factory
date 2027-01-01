@@ -92,7 +92,13 @@ def check_meter(page, click):
 
     assert anchored()
     click('#win-constraints .meter-note [data-action="meterPick:hide"]')
-    assert win.locator('.meter-note').is_hidden()
+    note = win.locator('.meter-note')
+    portrait = win.locator('.title [data-action="meterPick:toggle"]')
+    assert note.is_hidden() and portrait.is_visible()
+    key = note.get_attribute('data-key')
+    js('updateUI(true)')
+    click('#win-constraints .title [data-action="meterPick:toggle"]')
+    assert note.is_visible() and note.get_attribute('data-key') == key and portrait.is_hidden()
     jump()
 
     # A desk refresh after inspecting a lower station must keep it in sight in WebKit.
@@ -294,6 +300,40 @@ def check_meter(page, click):
     click('#win-constraints .meter-note button:last-child')
     assert js("panels.lastElementChild.id==='win-press0'")
 
+    # A dismissed live explanation must not turn into a shortcut to a different fault.
+    prepare_shared_lines(page)
+    js("""()=>{
+        panels.replaceChildren()
+        const s=state
+        for(let i=0;i<800;i++) tick(s,.1,false)
+        s.presses[0].health=0
+        s.presses[0].auto=false
+        for(let i=0;i<60;i++) tick(s,.1,false)
+        updateUI(true)
+        openPanel('constraints')
+    }""")
+    click('#win-constraints [data-action="floorPeriod:live"]')
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Bodenpresse')
+    click('#win-constraints .meter-note [data-action="meterPick:hide"]')
+    portrait = report.locator('.title [data-action="meterPick:toggle"]')
+    assert portrait.is_visible()
+    portrait.focus()
+    js("""()=>{
+        const s=state
+        s.presses[0].health=100
+        s.presses[0].service=0
+        s.presses[1].health=0
+        s.presses[1].auto=false
+        for(let i=0;i<100;i++) tick(s,.1,false)
+        updateUI(true)
+    }""")
+    assert report.locator('.meter-note').is_hidden() and portrait.is_hidden()
+    cause = report.locator('.meter-result [data-action="meterPick:cause"]')
+    assert cause.evaluate('b=>document.activeElement===b')
+    page.keyboard.press('Space')
+    assert js('speed===0')
+    assert report.locator('.meter-speaker strong').inner_text().startswith('Deckelpresse')
+
     # The speech bubble follows the analysis colours when one station has all three types of wait.
     js("""()=>{
         panels.replaceChildren()
@@ -414,7 +454,13 @@ def check_transport_analysis(page, click, photo):
     assert cart.locator('.meter-note').is_hidden()
     assert folds() == [True, True, False]
     click('#win-cart [data-fold=cart-time] summary')
-    click('#win-cart [data-action=haulHide]')
+    click('#win-cart .meter-note [data-action="meterPick:hide"]')
+    assert cart.locator('.meter-note').is_hidden()
+    click('#win-cart [data-fold=cart-time] summary')
+    click('#win-cart .title [data-action="meterPick:toggle"]')
+    assert cart.locator('.meter-note').is_visible() and folds() == [True, True, True]
+    assert cart.evaluate('w=>w.haulDetail') == 'change'
+    click('#win-cart .meter-note [data-action="meterPick:hide"]')
     cart.locator('.cart-path').select_option('1:input:blank')
     assert cart.locator('.drum-side .stop').evaluate_all('els=>new Set(els.map(e=>e.offsetHeight)).size') == 1
 
@@ -448,7 +494,12 @@ def check_transport_analysis(page, click, photo):
     assert team.locator('.desk-lines').input_value() == '1'
     assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
     assert team.locator('.haul-paths').is_visible()
-    click('#win-cartReport [data-action=haulHide]')
+    click('#win-cartReport .meter-note [data-action="meterPick:hide"]')
+    assert team.locator('.meter-note').is_hidden()
+    click('#win-cartReport .title [data-action="meterPick:toggle"]')
+    assert team.locator('.meter-note').is_visible()
+    assert team.evaluate(inspect)[:3] == [1, 90, 'change']
+    click('#win-cartReport .meter-note [data-action="meterPick:hide"]')
 
     # A second employee gets a personal window, with their own conversation and roster.
     name = js("""() => {

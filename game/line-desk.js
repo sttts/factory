@@ -32,6 +32,11 @@ function meterReason(n) {
     power:'Ausgeschaltet',busy:'Am Limit',pace:'Am Limit'}[cause]||'Engpass'
 }
 
+// Counts and wording can refresh while the explanation still refers to the same observation.
+function meterNoteCause(n) {
+  return encodeURIComponent(JSON.stringify([n.liveCause?.id,meterReason(n)]))
+}
+
 function meterPortLabel(event) {
   const {kind,via}=event
   if(kind==='out') return tr(via&&(event.pickup??event.time)===event.time?'Abholung zu spät':'Ausgabe voll')
@@ -162,11 +167,16 @@ function lineSheet(s,win,linked) {
 
   // A direct link inspects its own station. Never explain a different machine for an old observation.
   const direct=ranked.find(r=>r.id===win.problemId)
-  const selected=g.nodes.find(n=>n.key===win.meterPick)||(direct&&meterRoot(s,g,direct))||
+  let selected=g.nodes.find(n=>n.key===win.meterPick)||(direct&&meterRoot(s,g,direct))||
     (linked&&meterCause(s,g,linked.scene))||g.pace
+  if(win.meterHidden) {
+    const {key,cause}=win.meterDismissed||{}
+    selected=g.nodes.find(n=>n.key===key&&meterNoteCause(n)===cause)
+    if(!selected) delete win.meterDismissed
+  }
   win.leadId=selected?.liveCause?.id
-  const note='<aside class="meter-note"'+(win.meterHidden||!selected?' hidden':'')+' data-key="'+(selected?.key||'')+'">'+
-    (selected?meterHilde(s,g,selected):'')+'</aside>'
+  const note='<aside class="meter-note"'+(win.meterHidden||!selected?' hidden':'')+' data-key="'+(selected?.key||'')+
+    '" data-cause="'+(selected?meterNoteCause(selected):'')+'">'+(selected?meterHilde(s,g,selected):'')+'</aside>'
   const mapHelp='<details class="problem-guide" data-fold="problem-guide"><summary>Kartenzeichen</summary>'+problemLegend()+'</details>'
   return meterTree(g,result+key,tile,note)+(!win.days?problemFollowup(s,ranked)+mapHelp:'')
 }
@@ -251,7 +261,7 @@ function connectMeters(map,graph) {
 
 function focusMeterPath(win) {
   const note=win.querySelector('.meter-note')
-  if(!note) return
+  if(!note||!win.meterGraph) return
   const n=win.meterGraph.nodes.find(n=>n.key===note.dataset.key)
   const near=new Set()
   if(n&&!note.hidden) near.add(n.at)
@@ -272,12 +282,15 @@ function inspectMeter(win,n) {
   const note=win.querySelector('.meter-note')
   if(!note||!n) return
   win.meterHidden=false
+  delete win.meterDismissed
   win.meterPick=n.key
   win.problemId=n.liveCause?.id
   win.leadId=win.problemId
   note.hidden=false
-  if(note.dataset.key!==n.key) {
+  const cause=meterNoteCause(n)
+  if(note.dataset.key!==n.key||note.dataset.cause!==cause) {
     note.dataset.key=n.key
+    note.dataset.cause=cause
     note.innerHTML=meterHilde(state,win.meterGraph,n)
     styleDialogActions(note,win.dataset.kind)
     translateTree(note)
@@ -300,10 +313,35 @@ function scrollToMeter(win,n) {
   placeMeterNote(win)
 }
 
+// These windows share the title button. Control also keeps it as an open-state toggle.
+function syncMeterHelp(win,note) {
+  const visible=win.dataset.kind==='production'||!!(win.meterHidden&&note?.firstElementChild)
+  const title=win.querySelector('.title')
+  let button=title.querySelector('[data-action="meterPick:toggle"]')
+  if(!visible) {
+    // When the observation expires, keep keyboard input in this window.
+    if(button&&button===document.activeElement&&(!note||note.hidden)) {
+      const next=win.querySelector('[data-action="meterPick:cause"]')||title.querySelector('[data-hint=recall]')
+      next?.focus({preventScroll:true})
+    }
+    return button?.remove()
+  }
+  if(!button) {
+    title.querySelector('span').insertAdjacentHTML('afterend',
+      '<button type="button" data-action="meterPick:toggle">'+hildePortrait('listen')+'</button>')
+    button=title.querySelector('[data-action="meterPick:toggle"]')
+  }
+  const expanded=String(!!note&&!note.hidden)
+  const label=tr('Hilde erklärt’s')
+  if(button.getAttribute('aria-expanded')!==expanded) button.setAttribute('aria-expanded',expanded)
+  if(button.getAttribute('aria-label')!==label) button.setAttribute('aria-label',label)
+}
+
 // Keep the evidence outside the scrollable content. On a phone reserve room above
 // the title bar and return that space as soon as the player dismisses Hilde.
 function placeMeterNote(win) {
   const note=win.querySelector('.meter-note')
+  syncMeterHelp(win,note)
   if(!note||note.hidden||note.closest('details:not([open])')||win!==panels.lastElementChild) {
     win.classList.remove('meter-above')
     return
@@ -360,7 +398,6 @@ document.addEventListener('toggle',event=>{
 function paintLineSheet(s,win,content) {
   win.meterObserver?.disconnect()
   const map=content.querySelector('.meter-map')
-  if(win.dataset.kind==='production') syncControlHelp(win)
   if(!map) return placeMeterNote(win)
   const graph=win.meterGraph
   map.id=win.id+'-map'

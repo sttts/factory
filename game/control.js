@@ -148,13 +148,6 @@ function controlChoice(s,line,win,tab) {
   return releaseMode(s,line)
 }
 
-function syncControlHelp(win) {
-  const button=win.querySelector('.title [data-action="meterPick:toggle"]')
-  const note=win.querySelector('.control-note')
-  button.setAttribute('aria-expanded',String(!!note&&!note.hidden))
-  button.setAttribute('aria-label',tr('Hilde erklärt’s'))
-}
-
 function controlLessonLink() {
   return '<button class="control-lesson" data-action="drumLesson:start" translate="no">Drum-Buffer-Rope ↗</button>'
 }

@@ -63,7 +63,6 @@ function dialogIntent(btn,kind) {
     if(['station','locate','next','pause'].includes(key)) return 'view'
     return 'filter'
   }
-  if(cmd==='haulHide') return 'decline'
   if(cmd==='haulPath') return 'view'
   if(cmd==='meterPick') return arg==='hide'?'decline':'view'
   if(['productionMode','lineMode','reserveSize','floorPeriod','autoOrder','labFlow'].includes(cmd)) return 'filter'

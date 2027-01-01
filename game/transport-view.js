@@ -262,11 +262,11 @@ function haulTime(s,win,report,person) {
   }
   for(const [other,r] of report.lines) if(other!==id) html+=row(lineLabel(other),r.time,laneColour(other),'haul-other')
   html+=row(tr('Ohne Auftrag'),report.idle,'var(--hatch)')+row(tr('Gesamt'),total,'transparent','haul-total')
-  if(!win.haulHidden&&activity(win.haulDetail)) {
+  if(activity(win.haulDetail)) {
     const [label,,copy]=haulLabels[win.haulDetail]
-    html+='<aside class="meter-note"><div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+
+    html+='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+'><div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+
       '<strong>Hilde Band<small>'+lineLabel(id)+' · '+tr(label)+' · '+meterNumber(activity(win.haulDetail))+' '+unit+'</small></strong></div>'+
-      '<button data-action="haulHide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+tr(copy)+'“</p></div></aside>'
+      '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+tr(copy)+'“</p></div></aside>'
   }
   return html
 }
@@ -335,5 +335,4 @@ panel:cartReport|Vergleiche Lieferungen, Leerfahrten und Wartezeiten aller Trans
 stationCarts|Zeigt die Fahrer für diesen Weg. Wer gerade hier fährt, steht oben.|Shows drivers for this route, current drivers first.|Affiche les conducteurs de ce trajet, ceux en service ici en premier.|Mostra i conducenti di questo percorso, prima quelli in servizio qui.|Muestra primero a quienes conducen ahora por esta ruta.|この経路の担当者を走行中の人から表示します。|显示这条路线的司机，当前在此行驶的排在前面。
 inspectCart|Öffnet den Wagen dieser Person für dieselbe Linie und denselben Zeitraum.|Open this person’s cart for the same line and period.|Ouvre le chariot de cet employé pour la même ligne et période.|Apre il carrello della persona per la stessa linea e lo stesso periodo.|Abre el carro de esta persona para la misma línea y periodo.|同じラインと期間でこの人の台車を開きます。|打开该人员同一生产线和时段的小车详情。
 haulPath|Zeigt die Wege und die Zeit pro Strecke.|Show the routes and time per route.|Affiche les trajets et leur durée.|Mostra i percorsi e i tempi.|Muestra las rutas y su duración.|経路と所要時間を表示します。|显示各条路线与耗时。
-haulHide|Schließt Hildes Erklärung zu dieser Tätigkeit.|Close Hilde’s explanation of this activity.|Ferme l’explication de Hilde sur cette activité.|Chiude la spiegazione di Hilde per questa attività.|Cierra la explicación de Hilde sobre esta actividad.|この作業に関するヒルデの説明を閉じます。|关闭希尔德对此项活动的解释。
 `)

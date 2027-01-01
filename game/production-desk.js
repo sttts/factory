@@ -54,6 +54,7 @@ function setDeskPage(s,win,scope,days=win.days??90) {
   delete win.historyIndex
   delete win.grantDraft
   if(id!=='production') delete win.meterHidden
+  delete win.meterDismissed
   delete win.flowDetail
   delete win.review
   delete win.readingPage
@@ -99,11 +100,25 @@ function deskCommand(s,win,command,arg) {
       if(win.review?.lesson) return drumLesson(win,'done')
       if(win.readingPage!=null) return turnReadingPage(s,win,'done')
       const note=win.querySelector('.meter-note')
-      if(!note) return
+      if(!note?.firstElementChild) return
+      const keyboard=win.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')
       win.meterHidden=note.hidden=arg==='hide'||!note.hidden
-      if(win.dataset.kind==='production') syncControlHelp(win)
+      if(win.dataset.kind==='constraints') {
+        const {key,cause}=note.dataset
+        if(note.hidden) win.meterDismissed={key,cause}
+        else {
+          win.meterPick=key
+          delete win.meterDismissed
+        }
+      }
+      if(!note.hidden) {
+        const fold=note.closest('details:not([open])')
+        if(fold) fold.open=true
+      }
       focusMeterPath(win)
       placeMeterNote(win)
+      if(keyboard) win.querySelector(note.hidden||win.dataset.kind==='production'?
+        '.title [data-action="meterPick:toggle"]':'.meter-note [data-action="meterPick:hide"]')?.focus({preventScroll:true})
       return
     }
     return scrollToMeter(win,win.meterGraph?.pace)

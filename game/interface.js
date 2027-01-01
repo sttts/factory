@@ -324,10 +324,7 @@ function createPanel(id) {
   if(win.matches('.lost.paper')) win.querySelector('.title span').after(document.createElement('small'))
   translateTree(win.querySelector('.title'),true)
   titleArt(win,id)
-  if(id==='production') win.querySelector('.title > span').insertAdjacentHTML('afterend',
-    '<button type="button" data-action="meterPick:toggle" aria-expanded="true" aria-label="'+tr('Hilde erklärt’s')+'">'+
-      hildePortrait('listen')+'</button>')
-  else addHintButton(win.querySelector('.title'))
+  if(id!=='production') addHintButton(win.querySelector('.title'))
   return win
 }
 
@@ -538,7 +535,7 @@ function openPanel(id,subject) {
     win.days=subject?.days===MONTH||past?.days===MONTH?MONTH:90
     win.scope=previous?.scope??cartLine(workerBySerial(state,driver)||{})??0
     delete win.haulDetail
-    delete win.haulHidden
+    delete win.meterHidden
     delete win.cartPath
     delete win.stockSide
     delete win.inspectionTop
@@ -670,12 +667,12 @@ function act(win,action) {
     if(path&&!stationDrivers(s,path).some(w=>w.serial===n)) return refreshPanel(win)
     return openPanel('cart',{driver:n,days:win.days,path})
   }
-  if(command==='haulPath'||command==='haulHide') {
-    win.haulHidden=command==='haulHide'
-    if(!win.haulHidden) win.haulDetail=win.haulDetail===arg?null:arg
+  if(command==='haulPath') {
+    win.meterHidden=false
+    win.haulDetail=win.haulDetail===arg?null:arg
     panels.layoutKey=null
     updateUI(true)
-    if(!win.haulHidden&&win.haulDetail) {
+    if(win.haulDetail) {
       const row=win.querySelector('.control-anchor')
       row?.scrollIntoView({block:'center'})
       placeMeterNote(win)
@@ -1581,7 +1578,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!floorPlan&&floorStationKey(e)) return
-  if(e.code==='Space'&&e.target.closest('.staffScope input[type=checkbox],.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
+  if(e.code==='Space'&&e.target.closest('.staffScope input[type=checkbox],.speeds,#volumeMenu,[data-action=readingSize],#counter,#win-order button,#officeCall button,[data-rating],[data-action=fileBack],.retrofit-offer button,.floor-period button,.production-desk button,[data-action^="meterPick:"],.review-path button,.drum-sheet button,.drum-sheet+.group button,.reading-invite,.hover-summary,[data-action^="deskBook:"]')) return
   sceneDirty=true
   if(e.key.startsWith('Arrow')) {keys.add(e.key);e.preventDefault()}
   if(state.lost&&panels.lastElementChild?.id==='win-lost') return
