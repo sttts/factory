@@ -1059,6 +1059,15 @@ def check(engine, width, touch):
         assert bank.get_attribute('aria-describedby') == 'buttonHelp'
         all_routes.dispatch_event('pointercancel', point)
         assert page.locator('#buttonHelp').is_hidden() and all_routes.is_checked() and not paths.count()
+        if touch:
+            # The same gesture must scroll when it starts in a shorter, overflowing editor.
+            page.set_viewport_size({'width': width, 'height': 680})
+            assert all_routes.evaluate("el=>{const box=el.closest('.content');return box.scrollHeight>box.clientHeight}")
+            point = slide(all_routes, bank)
+            assert bank.get_attribute('aria-describedby') is None
+            all_routes.dispatch_event('pointercancel', point)
+            assert all_routes.is_checked() and not paths.count()
+            page.set_viewport_size({'width': width, 'height': 820})
         click('[data-staff-all="1"]')
         assert not all_routes.is_checked()
         assert {box.get_attribute('value') for box in paths.all()} == {'input:blank', 'input:join', 'output'}

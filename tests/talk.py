@@ -312,6 +312,12 @@ def check_floor_talk(page, touch):
     js('render(state)')
     assert js("flowFrame?.personnel?.id==='win-staffScope' && flowFrame.target.serial===0")
     draft = assignment.evaluate_handle('el=>el.draft')
+    camera_before = js('flowFrame.before')
+    activate(page.locator('#tools [data-tool=region]'))
+    activate(page.locator('#win-region .title [data-action=close]'))
+    assert js("render(state);flowFrame?.personnel?.id==='win-staffScope' && flowFrame.target.serial===0")
+    assert js('flowFrame.before') == camera_before
+    assert assignment.evaluate('(el,draft)=>el.draft===draft&&draft.mode==="product"', draft)
     avatar = assignment.locator('.shift-head [data-action="stationTalk:0"]')
     if touch:
         activate(avatar)

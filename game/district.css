@@ -385,8 +385,13 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
     max-height:calc(46% + var(--zoom-gain));
   }
 
-  /* Keep the pond visible between the expanded appeal and the mayor's reply sheet. */
   @media (max-width:479px), (min-height:491px) {
+    /* A short assignment can fit without scrolling while the employee stays visible above it. */
+    #windows > .staffScope.map-preview:last-child:not(#win-workerTalk + .staffScope) {
+      max-height:calc(52% + var(--zoom-gain)) !important;
+    }
+
+    /* Keep the pond visible between the expanded appeal and the mayor's reply sheet. */
     #notifications.compact:has(.pond-alarm) + #windows #win-mayor.map-preview {
       max-height:calc(min(46%,100% - var(--reading-top) - 54px - 80px) + var(--zoom-gain)) !important;
     }

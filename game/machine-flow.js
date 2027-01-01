@@ -372,7 +372,7 @@ function frameFollowedWorker(s,force) {
   const {win,workerSerial}=track
   const w=s.workers.find(person=>person.serial===workerSerial)
   const personnel=personnelMapSerial(win)===workerSerial
-  const selected=personnel?!toolView&&!decisionDesk.open:
+  const selected=personnel?flowFrame?.personnel===win&&flowFrame.target===w&&!toolView&&!decisionDesk.open:
     win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
   if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
      win.classList.contains('stowed')||!selected||!staffOnMap(s,w)) {
@@ -381,7 +381,7 @@ function frameFollowedWorker(s,force) {
   }
   if(win.dataset.kind==='cart'||personnel) {
     focusWorkerOnMap(s,win,w)
-    if(personnel&&flowFrame?.personnel===win) flowFrame.framed=cameraPosition()
+    if(personnel) flowFrame.framed=cameraPosition()
   } else {
     focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
     following=track
