@@ -94,6 +94,27 @@ test('a supplier keeps the booked model over New Year, unloading and reload',()=
   assert.deepEqual([...values],[1990,1990,2000,2000])
 })
 
+test('waiting at the dock cannot age an imported truck without a booking date',()=>{
+  const values=model(workshop+`
+    advance(2000)
+    const boundary=releaseMonth(2000)*MONTH
+    s.time=boundary+7.999
+    s.month=Math.floor(s.time/MONTH)
+    const older={product:0,vendor:0,dock:6,qty:12,arrives:s.time}
+    s.purchase={...older}
+    s.purchaseQueue=[{...older}]
+    reload()
+    const before=supplierYear(s,s.purchase)
+    s.lift.targetDock=6
+    s.nextCheck=s.time+1
+    for(let i=0;i<2;i++) tick(s,step/secondsPerDay,false)
+    if(s.purchase.arrives<=boundary+8||!receivingPosition(s)) throw Error('Expected delay at the dock')
+    reload()
+    ;[before,...supplierPurchases(s).map(p=>supplierYear(s,p))]
+  `)
+  assert.deepEqual([...values],[1990,1990,1990])
+})
+
 test('a truck in traffic keeps its load, geometry and clock until the next departure',()=>{
   const values=model(workshop+`
     advance(1996)

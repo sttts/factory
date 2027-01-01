@@ -503,6 +503,9 @@ function receiving(s,enqueue,depthAt) {
         clipBed(rail)
         ctx.setTransform(transform)
       }
+
+      // Keep the same sampling as the truck when the load rises above its outline.
+      ctx.imageSmoothingQuality='high'
       if(!order.qty&&order.parts) return partBundle(order.parts[0].type,order.parts[0].qty)
       const count=Math.min(4,Math.ceil(order.qty/24))
       const columns=count>2?2:1,rows=Math.ceil(count/columns)

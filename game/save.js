@@ -696,6 +696,9 @@ function validateState(s,fail) {
        p.ordered!==undefined&&(!Number.isFinite(p.ordered)||p.ordered<0||p.ordered>s.time||p.ordered>p.arrives)||
        p.cost!==undefined&&(!Number.isFinite(p.cost)||p.cost<0)||
        p.vendor!=null&&(!Number.isInteger(p.vendor)||!vendors[p.vendor])) fail()
+
+    // Infer a missing booking date once, before traffic can push the arrival into another decade.
+    p.ordered??=Math.min(s.time,supplierDeparture(p))
   }
   // Timers and transient items are never saved. A release must refer to an actual product.
   if(s.noticeBoard!==undefined) {
