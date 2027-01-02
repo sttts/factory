@@ -506,6 +506,12 @@ def check_transport_analysis(page, click, photo, touch):
         assert 'Ø 1,2 Tage pro Fahrt' in tip.inner_text()
         if touch:
             start.dispatch_event('pointerup', point)
+
+            # A real mouse over a different row works immediately after release.
+            other.hover()
+            tip.wait_for()
+            assert 'Ø 2,4 Tage pro Fahrt' in tip.inner_text()
+            page.mouse.move(1, 1)
         else:
             page.mouse.move(1, 1)
             row.focus()

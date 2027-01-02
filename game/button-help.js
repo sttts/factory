@@ -407,11 +407,11 @@ function hasTouchDrag(e) {
 
 function installButtonHelp() {
   // Mobile WebKit can synthesize a mouse hover over tools revealed by a tap.
-  let touchUntil=0
-  let touch
-  const mouseReady=()=>!touch&&performance.now()>=touchUntil
+  let touch,lastTouch
+  const moved=(e,p)=>Math.hypot(e.clientX-p.x,e.clientY-p.y)>10
+  const mouseReady=e=>!touch&&(!lastTouch||performance.now()>=lastTouch.until||moved(e,lastTouch))
   document.addEventListener('pointerover',e=>{
-    if(e.pointerType==='touch'||!mouseReady()) return
+    if(e.pointerType==='touch'||!mouseReady(e)) return
     if(e.pointerType==='mouse') showPointerLane(e.target)
 
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
@@ -419,7 +419,7 @@ function installButtonHelp() {
     if(!e.buttons&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
   },true)
   document.addEventListener('pointerout',e=>{
-    if(e.pointerType==='mouse'&&mouseReady()&&(lanePreview||document.getElementById('route-tip'))) showPointerLane(e.relatedTarget)
+    if(e.pointerType==='mouse'&&mouseReady(e)&&(lanePreview||document.getElementById('route-tip'))) showPointerLane(e.relatedTarget)
     if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
   },true)
   document.addEventListener('focusin',e=>{
@@ -473,13 +473,19 @@ function installButtonHelp() {
     if(e.pointerType==='touch') {
       if(!touch||touch.id!==e.pointerId) return
       touch.point=e
-      if(!held&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<=10) return
+      if(!held&&!moved(e,touch)) return
       clearTimeout(touch.timer)
       return inspectTouch()
     }
 
+    // WebKit may have sent pointerover during the touch. Resume on the first real mouse move.
+    if(lastTouch&&e.pointerType==='mouse'&&mouseReady(e)) {
+      lastTouch=null
+      showPointerLane(e.target)
+    }
+
     // Scrolling to the diamond can put another station under a stationary mouse.
-    if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&mouseReady())
+    if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&mouseReady(e))
       return queueButtonHelp(e,'mouse',300)
     if(!hint) return
     if(hint.mode==='focus'&&!e.buttons) return queueButtonHelp(e,'mouse',300)
@@ -494,9 +500,9 @@ function installButtonHelp() {
   },true)
   document.addEventListener('pointerup',e=>{
     if(e.pointerType!=='touch') return
-    touchUntil=performance.now()+500
+    lastTouch={x:e.clientX,y:e.clientY,until:performance.now()+500}
     if(!touch||touch.id!==e.pointerId) return
-    if(e.timeStamp-touch.start>=500||Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) held=true
+    if(e.timeStamp-touch.start>=500||moved(e,touch)) held=true
     if(!held) showLane(e.target)
     finishTouch()
   },true)
