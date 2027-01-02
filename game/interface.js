@@ -677,6 +677,7 @@ function act(win,action,trigger) {
     return openPanel('cart',{driver:n,days:win.days,path})
   }
   if(command==='haulPath') {
+    clearLane()
     win.meterHidden=false
     win.haulDetail=win.haulDetail===arg?null:arg
     panels.layoutKey=null

@@ -489,11 +489,38 @@ def check_transport_analysis(page, click, photo, touch):
     assert '12 Felder' in tree.locator('.meter-note .change').inner_text()
     assert '1 Wechsel' in tree.locator('.meter-note p').inner_text()
     team = page.locator('#win-cartReport')
+    def check_average(panel):
+        row = panel.locator('[data-action="haulPath:loaded"]')
+        row.scroll_into_view_if_needed()
+        if touch:
+            start = page.locator('header [data-panel=bank]')
+            point = slide(start, row)
+        else:
+            row.hover()
+        tip = page.locator('#route-tip')
+        tip.wait_for()
+        assert 'Ø 1,2 Tage pro Fahrt' in tip.inner_text()
+        if touch:
+            start.dispatch_event('pointerup', point)
+        else:
+            page.mouse.move(1, 1)
+            row.focus()
+            tip.wait_for()
+            assert 'Ø 1,2 Tage pro Fahrt' in tip.inner_text()
+        (row.tap if touch else row.click)()
+        assert 'Ø 1,2 Tage pro Fahrt' in panel.locator('.haul-paths').inner_text()
+
     for origin in ('.meter-note', '.meter-map'):
         click(f'#win-constraints {origin} [data-haul="1:output"]')
         assert team.locator('.desk-lines').input_value() == '1:output'
         assert team.evaluate('w=>w.scope===1&&w.days===90')
         assert team.locator('.change small').inner_text().startswith('Ø 12 Felder')
+        if origin == '.meter-note':
+            check_average(team)
+            click('#win-cartReport .haul-driver')
+            click('#win-cart [data-fold=cart-time] summary')
+            check_average(page.locator('#win-cart'))
+            click('#win-cart .title [data-action=close]')
         click('#win-cartReport .title [data-action=close]')
         assert tree.locator('.desk-lines').input_value() == '1'
     click('#win-constraints .title [data-action=close]')

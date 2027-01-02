@@ -249,13 +249,14 @@ test('machine and line changes are charged once to the next pickup, excluding bl
       measureHaul(s,w,.4,last===1?7:10)
       finishHaulLeg(s,w)
     }
+    measureHaul(s,w,.1,3)
     const r=haulSummary(s,30),line=r.lines.get(1),a=r.routes.get('1:output').activities
     check(r)
     const c=haulChanges(a),blocked=a.blocked
-    ;[r.lines.size,r.routes.size,a.switch.trips,a.change.trips,c.tiles/c.trips,c.moving.toFixed(2),
+    ;[r.lines.size,r.routes.size,a.switch.trips,a.change.trips,c.tiles,c.completed/c.trips,c.moving.toFixed(2),
       blocked.time,blocked.tiles,blocked.paths.every(p=>p.direction==='back'),line.time.toFixed(2)]
   `)
-  assert.deepEqual([...results],[1,1,3,2,14.2,'3.00',1.5,0,true,'4.50'])
+  assert.deepEqual([...results],[1,1,3,2,74,14.2,'3.00',1.5,0,true,'4.60'])
 })
 
 test('transport times on all three working lines reconcile with real drivers, including autonomous carts',()=>{
@@ -266,6 +267,20 @@ test('transport times on all three working lines reconcile with real drivers, in
     s.money=10000
     s.autoOrder=s.talks=false
     grantTechnology(s,77)
+
+    // A reassignment may interrupt a long trip. Reconcile every step with the
+    // distance on the moving cart before the dispatcher assigns its next route.
+    let moved=0,rerouted=false
+    const measure=measureHaul
+    measureHaul=(state,w,dt,distance,unloading)=>{
+      const previous=w.haulLeg,before=previous?.tiles
+      measure(state,w,dt,distance,unloading)
+      if(distance>0&&w.haulLeg&&(previous!==w.haulLeg||before!==w.haulLeg.tiles)) {
+        moved+=distance
+        if(previous&&previous!==w.haulLeg&&previous.tiles>1) rerouted=true
+      }
+    }
+
     for(let i=0;i<2;i++) {
       selectOrder(s,{...s.contracts[0],routeLine:0})
       hireLineCrew(s)
@@ -277,9 +292,12 @@ test('transport times on all three working lines reconcile with real drivers, in
       tick(s,.1,false)
       if(i===200) s=deserialize(serialize(s))
     }
+    while(Math.abs(s.time*2-Math.round(s.time*2))>1e-6) tick(s,.1,false)
     const team=haulSummary(s,360),people=[...team.drivers.keys()].map(id=>haulSummary(s,360,id))
+    const measured=[...team.lines.values()].reduce((v,line)=>v+Object.values(line.activities).reduce((n,a)=>n+a.tiles,0),0)
+    if(!rerouted||Math.abs(measured-moved)>1e-6) throw Error('rerouted '+rerouted+' logged '+measured+' moved '+moved)
     for(const [key,route] of team.routes) {
-      for(const [name,part] of Object.entries(route.activities)) for(const field of ['trips','time','tiles','moving']) {
+      for(const [name,part] of Object.entries(route.activities)) for(const field of ['trips','time','tiles','moving','completed']) {
         const sum=people.reduce((n,r)=>n+(r.routes.get(key)?.activities[name]?.[field]||0),0)
         if(Math.abs(sum-part[field])>1e-6) throw Error(key+' '+name+' '+field)
       }

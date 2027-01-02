@@ -383,7 +383,7 @@ function queueButtonHelp(event,mode,delay) {
     }
   }
   dismissButtonHelp()
-  if(!button) return
+  if(!button||button.hasAttribute('data-route-tip')) return
   hint={button,mode,x:event.clientX,y:event.clientY}
   if(delay) hint.timer=setTimeout(showButtonHelp,delay)
   else showButtonHelp()

@@ -74,7 +74,7 @@ function finishHaulLeg(s,w) {
   const leg=w?.haulLeg
   if(!leg||s.design) return
   countMeter(s,leg.key+':trips')
-  countMeter(s,leg.key+':tiles',leg.tiles)
+  countMeter(s,leg.key+':completed',leg.tiles)
   countMeter(s,leg.key+':moving',leg.moving)
   delete w.haulLeg
 }
@@ -126,17 +126,21 @@ function measureHaul(s,w,dt,moved,unloading=false) {
   markCartLeg(s,w,kind,id+':'+path)
   countMeter(s,metric,dt)
   if(moved>0) {
+    // Count each step immediately, even if the cart is reassigned before arrival.
+    countMeter(s,metric+':tiles',moved)
     if(w.haulLeg?.key!==metric) w.haulLeg={key:metric,tiles:0,moving:0}
     w.haulLeg.tiles+=moved
     w.haulLeg.moving+=elapsed
   }
 }
 
+const haulMeasures=['trips','tiles','moving','completed']
 function addHaul(target,part) {
-  for(const key of ['time','trips','moving','tiles']) target[key]+=part[key]
+  target.time+=part.time
+  for(const key of haulMeasures) target[key]+=part[key]
 }
 function haulActivity() {
-  return {time:0,trips:0,moving:0,tiles:0,paths:[]}
+  return {time:0,trips:0,moving:0,tiles:0,completed:0,paths:[]}
 }
 
 // Keep the two reasons for a change available in the expanded row.
@@ -205,10 +209,10 @@ function haulSummary(s,days,serial,totals=meterTotals(s,days)) {
       const activity=direction?'blocked':kind
       if(!/^\d+$/.test(l)||!/^\d+$/.test(from)||!a||!b||!haulKinds.includes(activity)) continue
       const id=+l
-      const field=['trips','tiles','moving'].includes(way.at(-1))?way.pop():'time'
+      const field=haulMeasures.includes(way.at(-1))?way.pop():'time'
       const code=field==='time'?key:key.slice(0,-field.length-1)
       const first=!paths.has(code)
-      if(first) paths.set(code,{from:+from,a,b,direction,kind:activity,time:0,trips:0,moving:0,tiles:0})
+      if(first) paths.set(code,{from:+from,a,b,direction,kind:activity,time:0,trips:0,moving:0,tiles:0,completed:0})
       const path=paths.get(code)
       path[field]+=n
       record(lines,id,activity,first&&path,field,n)

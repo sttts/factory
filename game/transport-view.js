@@ -78,11 +78,16 @@ function haulPlace(s,key) {
 function haulTiles(n) { return tr('{0} Felder').replace('{0}',meterNumber(n)) }
 function haulTrips(n) { return n===1?tr('1 Fahrt'):n+' '+tr('Fahrten') }
 function haulMean(item) {
-  return item.trips?'Ø '+haulTiles(item.tiles/item.trips):''
+  return item.trips?'Ø '+haulTiles(item.completed/item.trips):''
+}
+function haulTravel(item,separator=' · ') {
+  const tiles=haulTiles(item.tiles)
+  if(!item.trips) return tiles
+  const days=(item.moving/item.trips).toLocaleString(languageTags[language],{maximumFractionDigits:2})
+  return tiles+' · '+haulTrips(item.trips)+separator+haulMean(item)+' · '+tr('Ø {0} Tage pro Fahrt').replace('{0}',days)
 }
 function haulTip(item,kind) {
-  if(item.trips) return haulTiles(item.tiles)+' · '+haulTrips(item.trips)+'\n'+
-    tr('Ø {0} Tage pro Fahrt').replace('{0}',(item.moving/item.trips).toLocaleString(languageTags[language],{maximumFractionDigits:2}))
+  if(item.tiles||item.trips) return haulTravel(item,'\n')
   if(kind==='blocked') {
     const times=[]
     for(const dir of ['loaded','back']) {
@@ -107,7 +112,7 @@ function haulPaths(s,item,id,kind,unit) {
   }
   const rows=[...times].sort((a,b)=>b[1].time-a[1].time).map(([label,p])=>
     '<div><span>'+label+'</span><b>'+meterNumber(p.time)+' '+unit+'</b>'+
-    (p.trips?'<span>'+haulTrips(p.trips)+' · '+haulTiles(p.tiles)+' · '+haulMean(p)+'</span>':'')+'</div>')
+    (p.tiles||p.trips?'<span>'+haulTravel(p)+'</span>':'')+'</div>')
   return '<div class="haul-paths">'+rows.join('')+'</div>'
 }
 function haulLine(s,win) {
@@ -258,6 +263,7 @@ function cartWindow(s,win) {
   const route=way?cartRoute(s,win,actor,ways,way):paragraph('Ohne Auftrag')
   const actions=group(button('Personalakte','staffFile:'+w.serial),link('Transportanalyse','cartReport'))
   const doorway=w.post===2&&s.chatting?group(passageAction(s)):''
+  const people=report.drivers.size
   return '<section class="haul-sheet">'+head+staffing+route+haulSheet(s,win,w)+actions+doorway+'</section>'
 }
 
@@ -280,8 +286,8 @@ function haulRows(s,line,id,win,person) {
     const entry='<span class="haul-row '+kind+'"><b>'+tr(label)+'</b>'+bar+
       '<span>'+(mean?'<small>'+mean+' · </small>':'')+meterNumber(time)+(win?'':' '+tr('T.'))+'</span>'+
       (win?'<span>'+share(time)+'</span>':'')+'</span>'
-    const attrs=' style="--ink:'+color+'" aria-description="'+hint+'"'
-    if(!win) html+='<div class="haul-mini" tabindex="0" data-route-tip="'+hint+'"'+attrs+'>'+entry+'</div>'
+    const attrs=' style="--ink:'+color+'" data-route-tip="'+hint+'" aria-description="'+hint+'"'
+    if(!win) html+='<div class="haul-mini" tabindex="0"'+attrs+'>'+entry+'</div>'
     else if(!time) html+='<div class="haul-zero">'+entry+'</div>'
     else html+='<button data-action="haulPath:'+kind+'" aria-expanded="'+open+'"'+attrs+' class="haul-toggle'+
       (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'
@@ -293,7 +299,7 @@ function haulRows(s,line,id,win,person) {
     }
   }
   if(!win) {
-    if(changes.trips) note=tr('Für {0} Wechsel fuhr der Wagen {1} Felder leer.').replace('{0}',changes.trips).replace('{1}',meterNumber(changes.tiles))
+    if(changes.trips) note=tr('Für {0} Wechsel fuhr der Wagen {1} Felder leer.').replace('{0}',changes.trips).replace('{1}',meterNumber(changes.completed))
     else {
       const longest=Object.keys(activities).sort((a,b)=>activities[b].time-activities[a].time)[0]
       note=tr(haulLabels[longest][2])
@@ -336,12 +342,14 @@ function haulSheet(s,win,w) {
       panelFold('cart-delivery',tr('Lieferungen')+' · '+haulTrips(trips),table,true)+
       panelFold('cart-time',tr('Zeitanalyse'),haulLine(s,win)+time)
   }
+  const people=report.drivers.size
   return '<section class="haul-sheet">'+floorPeriod({days},false,win.haulYear)+table+haulTeam(s,report,win,ids)+
-    haulHeading('Zeitanalyse',report.drivers.size+' '+tr('Transportkräfte'))+haulLine(s,win)+time+
+    haulHeading('Zeitanalyse',people+' '+tr(people===1?'Transportkraft':'Transportkräfte'))+haulLine(s,win)+time+
     (!win.scope?readingShortcut(s,'cart'):'')+'</section>'
 }
 
 registerLocale(`
+Transportkraft|Handler|Manutentionnaire|Trasportatore|Transportista|運搬担当|搬运工
 Ø Felder · Zeit|Ø tiles · Time|Ø cases · Temps|Ø caselle · Tempo|Ø casillas · Tiempo|平均マス数 · 時間|平均格数 · 时间
 Wechselfahrt|Repositioning|Changement|Cambio percorso|Cambio de ruta|持ち替え移動|换线空驶
 Für {0} Wechsel fuhr der Wagen {1} Felder leer.|The cart travelled {1} tiles empty for {0} changes.|Le chariot a parcouru {1} cases à vide pour {0} changements.|Il carrello ha percorso {1} caselle a vuoto per {0} cambi.|El carro recorrió {1} casillas en vacío en {0} cambios.|集荷先を{0}回替えるために空車で{1}マス走りました。|为切换取货点 {0} 次，小车空驶了 {1} 格。
