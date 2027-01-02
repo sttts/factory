@@ -311,6 +311,11 @@ function pickupPosition(s,dt=0) {
   return {x:x+Math.max(0,3-elapsed,elapsed-6)**2*.91,y}
 }
 
+function staffOnMap(s,w) {
+  return w&&!w.plantId&&w.onDuty!==false&&!w.training&&!w.sick&&s.incident?.victim!==w.serial&&
+    (w.agent||w.post===2||w.post===7)
+}
+
 function staffPoint(s,w) {
   if(!w) return officeDesk(s)
   const a=w.agent

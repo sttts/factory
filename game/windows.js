@@ -1106,8 +1106,12 @@ function inWorkerTalk(win) {
   return win?.id==='win-workerTalk'
 }
 
+function windowWorkerSerial(win) {
+  return inWorkerTalk(win)?win.talkSerial:personSerial
+}
+
 function windowWorkerIndex(s,win) {
-  const serial=personnelMapSerial(win)
+  const serial=windowWorkerSerial(win)
   return s.workers.findIndex(w=>w.serial===serial)
 }
 

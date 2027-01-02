@@ -332,13 +332,8 @@ function cameraPosition() {
 }
 
 function personnelMapSerial(win) {
-  if(win?.dataset.kind==='worker') return inWorkerTalk(win)?win.talkSerial:personSerial
+  if(win?.dataset.kind==='worker') return windowWorkerSerial(win)
   if(win?.dataset.kind==='staffScope') return win.draft?.serial
-}
-
-function staffOnMap(s,w) {
-  return w&&!w.plantId&&w.onDuty!==false&&!w.training&&!w.sick&&s.incident?.victim!==w.serial&&
-    (w.agent||w.post===2||w.post===7)
 }
 
 function followStationPerson(s,win,w) {
