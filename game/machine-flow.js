@@ -358,7 +358,7 @@ function focusWorkerOnMap(s,win,w) {
   const actor=cartActor(s,win,w)
   const point=actor===w&&restingByCart(s,w)||staffPoint(s,actor)
   focusInRoom(room,...iso(...point),Math.max(.32,Math.min(3.2,scale/baseScale())))
-  following={win,workerSerial:w.serial}
+  following={win,workerSerial:w.serial,front:panels.lastElementChild}
 }
 
 function frameFollowedWorker(s,force) {
@@ -368,7 +368,10 @@ function frameFollowedWorker(s,force) {
   const personnel=personnelMapSerial(win)===workerSerial
   const selected=personnel?flowFrame?.personnel===win&&flowFrame.target===w&&!toolView&&!decisionDesk.open:
     win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
-  if(force||floorPlan||building||briefingFocus||win!==panels.lastElementChild||
+
+  // A location shortcut can focus a background file without rearranging the windows.
+  const front=panels.lastElementChild
+  if(force||floorPlan||building||briefingFocus||!win.isConnected||front!==win&&front!==track.front||
      win.classList.contains('stowed')||!selected||!staffOnMap(s,w)) {
     following=null
     return false
@@ -400,12 +403,12 @@ function rackFlow(s,rack) {
   return {nodes,links,queues:new Set()}
 }
 
-function frameMachine(s,force=false) {
+function frameMachine(s,force=false,source=panels.lastElementChild) {
   // The chosen line borrows the map until the player leaves its preview.
   if(liveLanePreview(s)) return
   if(lanePreview) clearLane()
   if(s===state&&following?.workerSerial!=null&&frameFollowedWorker(s,force)) return
-  const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:panels.lastElementChild
+  const win=decisionDesk.classList.contains('show-floor')?decisionDesk:briefingFocus?null:source
   const air=win?.dataset.kind==='exhaust'
   const review=win?.review
   const analysis=win?.dataset.kind==='constraints'
@@ -612,7 +615,7 @@ function drawMachineFlow(s) {
   if(liveLanePreview(s)) return false
   const win=panels.lastElementChild
   const serial=following?.workerSerial??(flowFrame?.personnel?flowFrame.target.serial:undefined)
-  if(s===state&&serial!=null) return drawFollowedWorker(s,win,serial)
+  if(s===state&&serial!=null) return drawFollowedWorker(s,following?.win??flowFrame?.personnel??win,serial)
   if(!flowFrame) return false
   const now=motionTime(s)
   const {nodes,links,queues,range}=refreshMachineFlow(s,now)

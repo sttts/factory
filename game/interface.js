@@ -830,7 +830,7 @@ function act(win,action,trigger) {
       const w=s.workers[windowWorkerIndex(s,win)]
       if(!staffOnMap(s,w)) break
       if(win.classList.contains('reading-large')) expandReading(win,false)
-      frameMachine(s,true)
+      frameMachine(s,true,win)
       sceneDirty=true
       break
     }

@@ -371,6 +371,24 @@ def check_floor_talk(page, touch):
     # Looking up somebody else must not redirect the conversation or overwrite its answer.
     js("personIndex=1;openPanel('worker');updateUI(true)")
     assert js('state.workers[1].name') in file.locator('.dossier').inner_text()
+    if not touch:
+        activate(title)
+
+        # A map shortcut belongs to its own file even when another person is in front.
+        js("""()=>{
+            for(const [win,x] of [[$('#win-worker'),590],[$('#win-workerTalk'),92]]) {
+                win.classList.remove('cascade');win.style.margin='0';win.style.bottom=win.style.right='auto'
+                moveWindow(win,x,100)
+            }
+        }""")
+        focus = file.locator('[data-action=focusWorker]')
+        focus.scroll_into_view_if_needed()
+        bounds = file.bounding_box(), win.bounding_box()
+        assert js("render(state);following?.workerSerial===0")
+        activate(focus)
+        assert worker_focus_on_map(page, 1) and js("following?.workerSerial===1")
+        assert win.evaluate('el=>el===panels.lastElementChild')
+        assert (file.bounding_box(), win.bounding_box()) == bounds
     activate(file.locator('[data-action="interview:mood"]'))
     activate(file.locator('[data-action=close]'))
     assert 'Erna Kroll' in win.locator('.speech').inner_text() and js('personIndex') == 0
