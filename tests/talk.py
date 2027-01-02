@@ -173,6 +173,7 @@ def check_trades(page, touch):
           job.getBoundingClientRect().top-mood.getBoundingClientRect().bottom<12
     }""")
     warning = mood.locator('[data-action=transferWarning]')
+    warning.scroll_into_view_if_needed()
     assert warning.evaluate("""b=>{
         const sign=b.getBoundingClientRect(),labels=b.parentElement.querySelectorAll('span')
         const top=labels[0].getBoundingClientRect(),bottom=labels[1].getBoundingClientRect()
