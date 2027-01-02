@@ -263,7 +263,6 @@ function cartWindow(s,win) {
   const route=way?cartRoute(s,win,actor,ways,way):paragraph('Ohne Auftrag')
   const actions=group(button('Personalakte','staffFile:'+w.serial),link('Transportanalyse','cartReport'))
   const doorway=w.post===2&&s.chatting?group(passageAction(s)):''
-  const people=report.drivers.size
   return '<section class="haul-sheet">'+head+staffing+route+haulSheet(s,win,w)+actions+doorway+'</section>'
 }
 
