@@ -352,13 +352,18 @@ function followStationPerson(s,win,w) {
 }
 
 // A resting driver stands next to the parked vehicle.
-function focusWorkerOnMap(s,win,w) {
+function focusWorkerOnMap(s,win,w,personnel=false) {
+  const before=personnel&&!flowFrame&&cameraPosition()
   const room=locationRoom(win)
   const scale=Math.min(1.6,(room.bottom-room.top)/128,(room.right-room.left)/125)
   const actor=cartActor(s,win,w)
   const point=actor===w&&restingByCart(s,w)||staffPoint(s,actor)
   focusInRoom(room,...iso(...point),Math.max(.32,Math.min(3.2,scale/baseScale())))
   following={win,workerSerial:w.serial,front:panels.lastElementChild}
+  if(personnel) {
+    flowFrame??={target:w,personnel:win,before,width:camera.width,height:camera.height}
+    flowFrame.framed=cameraPosition()
+  }
 }
 
 function frameFollowedWorker(s,force) {
@@ -366,7 +371,7 @@ function frameFollowedWorker(s,force) {
   const {win,workerSerial}=track
   const w=s.workers.find(person=>person.serial===workerSerial)
   const personnel=personnelMapSerial(win)===workerSerial
-  const selected=personnel?flowFrame?.personnel===win&&flowFrame.target===w&&!toolView&&!decisionDesk.open:
+  const selected=personnel?(!flowFrame||flowFrame.personnel===win&&flowFrame.target===w)&&!toolView&&!decisionDesk.open:
     win.dataset.kind==='cart'?win.cartDriver===workerSerial:win.dataset.kind==='shipping'?employee(s,win.shippingPost)===w:win.stationTab==='staff'
 
   // A location shortcut can focus a background file without rearranging the windows.
@@ -376,10 +381,8 @@ function frameFollowedWorker(s,force) {
     following=null
     return false
   }
-  if(win.dataset.kind==='cart'||personnel) {
-    focusWorkerOnMap(s,win,w)
-    if(personnel) flowFrame.framed=cameraPosition()
-  } else {
+  if(win.dataset.kind==='cart'||personnel) focusWorkerOnMap(s,win,w,personnel)
+  else {
     focusInRoom(locationRoom(win),...iso(...staffPoint(s,w)),camera.zoom)
     following=track
   }
@@ -432,12 +435,7 @@ function frameMachine(s,force=false,source=panels.lastElementChild) {
     return
   }
   if(!target) return
-  if(personnel) {
-    const before=cameraPosition()
-    focusWorkerOnMap(s,win,worker)
-    flowFrame={target,personnel,before,framed:cameraPosition(),width:camera.width,height:camera.height}
-    return
-  }
+  if(personnel) return focusWorkerOnMap(s,win,worker,true)
   const graph=()=>{
     if(rack) return rackFlow(s,rack)
     if(air) return ductFlow(s,target)

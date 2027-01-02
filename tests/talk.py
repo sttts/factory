@@ -389,6 +389,12 @@ def check_floor_talk(page, touch):
         assert worker_focus_on_map(page, 1) and js("following?.workerSerial===1")
         assert win.evaluate('el=>el===panels.lastElementChild')
         assert (file.bounding_box(), win.bounding_box()) == bounds
+        before_map = js('flowFrame.before')
+        activate(page.locator('#tools [data-tool=region]'))
+        activate(page.locator('#win-region .title [data-action=close]'))
+        assert worker_focus_on_map(page, 1) and js("following?.workerSerial===1")
+        assert js('flowFrame.before') == before_map
+        assert win.evaluate('el=>el===panels.lastElementChild')
     activate(file.locator('[data-action="interview:mood"]'))
     activate(file.locator('[data-action=close]'))
     assert 'Erna Kroll' in win.locator('.speech').inner_text() and js('personIndex') == 0
