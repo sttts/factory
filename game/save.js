@@ -596,6 +596,11 @@ function validateState(s,fail) {
 
   // Older retirees sometimes passed on a personal title when they had no assigned station.
   const trades=new Map(crew.map((person,i)=>[person[1],duties[i]]).filter(([title,job])=>title!==job))
+  for(const w of [...s.workers,...robots.values()]) {
+    const leg=w.haulLeg
+    if(leg!==undefined&&(!leg||typeof leg.key!=='string'||!leg.key.startsWith('haul:'+cartOperator(w)+':')||
+      !/^[\w:-]{1,112}$/.test(leg.key)||![leg.tiles,leg.moving].every(n=>Number.isFinite(n)&&n>0&&n<=1e9))) delete w.haulLeg
+  }
   for(const w of [...s.workers,...s.applicants]) {
     if(w.advertLevel!==undefined&&(!w.advertised||!validJobLevel(w.advertLevel)||w.ability<w.advertLevel)) fail()
     if(!validScope(s,w.assignment)||!validScope(s,w.pendingScope)) fail()

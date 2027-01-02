@@ -394,6 +394,7 @@ function pickCart(s,c) {
     if(c.pickup) c.pickup=0
     return false
   }
+  finishHaulLeg(s,c===s.cart?employee(s,2):c)
   if(!c.pickup&&cartStops(s).length>1) c.pickup=1
   else {
     c.pickup=0
@@ -446,8 +447,10 @@ function transport(s, dt) {
       if (c.load) {
         if(s.localPress?.trip) finishDoorTrip(s,c)
         if(!unloadCart(s,c,dt)) return
-      } else if(c.parked?.length) recoverLoad(c)
-      else if(!pickCart(s,c)) return
+      } else if(c.parked?.length) {
+        finishHaulLeg(s,driver)
+        recoverLoad(c)
+      } else if(!pickCart(s,c)) return
     }
 
     // A relocated bench can send the trolley back on the road mid-transfer.
@@ -810,7 +813,7 @@ function tick(s, dt = step, observe=true) {
   observeMarketStops(s,dt)
   const {distance,handoff}=s.cart,driver=employee(s,2)
   transport(s,dt)
-  if(driver&&!driver.agent) measureHaul(s,driver,dt,s.cart.distance>distance,handoff!==s.cart.handoff&&!!(handoff||s.cart.handoff))
+  if(driver&&!driver.agent) measureHaul(s,driver,dt,s.cart.distance-distance,handoff!==s.cart.handoff&&!!(handoff||s.cart.handoff))
 
   // Older saves recorded packing deliveries before machine handovers were measured.
   if(!s.design) {

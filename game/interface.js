@@ -525,14 +525,17 @@ function openPanel(id,subject) {
   } else if(target&&previous!==win) delete win.review
 
   // Only a new report borrows the line and period from the bottleneck tree.
-  if(id==='cartReport'&&win.days==null) {
+  const jump=id==='cartReport'&&win.days==null
+  if(jump) {
     const tree=previous?.dataset.kind==='constraints'?previous:null
     win.scope=tree?.scope||0
+    win.haulRoute=tree&&subject?.route
     win.days=tree?(tree.days||30):90
     win.haulYear=win.days===meterYear
   }
   if(id==='cart'&&!sameCart) {
     win.cartDriver=driver
+    win.haulRoute=previous?.dataset.kind==='cartReport'?previous.haulRoute:null
     win.days=subject?.days===MONTH||past?.days===MONTH?MONTH:90
     win.scope=previous?.scope??cartLine(workerBySerial(state,driver)||{})??0
     delete win.haulDetail
@@ -562,6 +565,7 @@ function openPanel(id,subject) {
   if(previous!==win&&(panelCoversAlarm(id)||panelCoversAlarm(previous?.dataset.kind))) updateNotices(state,readPressure(state))
   arrangeDesk()
   refreshPanel(win)
+  if(jump&&win.haulRoute) win.querySelector('.haul-select')?.scrollIntoView({block:'start'})
   if(id==='paper') markArticleRead(win)
   if(id==='career') revealCareer(win,subject)
 }
@@ -582,7 +586,7 @@ function showApplicant(serial,win) {
   letter.scrollIntoView({block:tall?'start':'center',inline:'nearest'})
 }
 
-function act(win,action) {
+function act(win,action,trigger) {
   const [command,arg]=action.split(":")
   const n=Number(arg),s=state
   const id=win.dataset.kind, p=id==='object'?win.objectTarget:state.presses[+id.slice(-1)]
@@ -730,7 +734,7 @@ function act(win,action) {
   switch(command) {
     case 'wealthPick': case 'wealthShow': case 'wealthReturn': wealthAction(s,win,command,arg); break
     case 'service': service(state,p); break
-    case 'panel': openPanel(arg); break
+    case 'panel': openPanel(arg,trigger?.dataset.haul?{route:trigger.dataset.haul}:undefined); break
     case 'tradePress':
       if(!id.startsWith('trade')) return proposeWork({kind:'replace',i:s.presses.indexOf(p)},equipmentPoint(p))
       if(!p.removed) tradePress(s,p)
@@ -1223,7 +1227,7 @@ document.addEventListener('click',e=>{
       if(state.applicants[index]?.serial!==Number(letter.dataset.candidate)) return refreshPanel(win)
     }
     const entry=win&&productNavigation(win,btn.dataset.action)
-    act(win,btn.dataset.action)
+    act(win,btn.dataset.action,btn)
     if(win?.id==='win-guide') showGoalRoute(win,btn.dataset.action)
 
     // On a phone the map shares the screen with a shorter version of the same panel.

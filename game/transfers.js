@@ -610,6 +610,7 @@ function cartLine(w) {
 function parkPartTrip(s,w) {
   if(!w.agent) return
   for(const b of s.partLoads||[]) if(b.worker===w.serial) {
+    delete w.haulLeg
     b.parked=[w.agent.x,w.agent.y]
     delete b.worker
     delete b.stop
@@ -692,6 +693,7 @@ function partsRun(s,w,m) {
       const spot=nearGoal(m,moving.parked)
       if(flow(m,cell(...spot))[cell(a.x,a.y)]===65535) return blocked(moving)
       if(!here(spot)) return goal(spot,'Teile abholen · '+partLabel(moving),'getParts')
+      finishHaulLeg(s,w)
       delete moving.parked
       moving.worker=w.serial
     }
@@ -703,7 +705,7 @@ function partsRun(s,w,m) {
       s.cart.x=a.x
       s.cart.y=a.y
     }
-    if(shiftTrade(w)==='Transport'&&!s.design) haulSupply(s,w,line.id,to,moving)
+    if(shiftTrade(w)==='Transport'&&!s.design) haulSupply(s,w,line.id,to,moving,slot)
     meterInput(s,to,slot,moving.carrying)
     if(to===0&&slot==='blank') {
       s.feeder.qty+=moving.carrying
@@ -728,6 +730,7 @@ function partsRun(s,w,m) {
   if(!here(pickup.point)&&!(pickup.machine&&shiftTrade(w)==='Transport'&&alongside(pickup.point)&&!here(drop)&&!alongside(drop)))
     return goal(pickup.point,'Teile abholen · '+partLabel(b),'getParts')
   if(!takeShare(s,w,route,slot,batch,pickup,cartStage(s).units)) return
+  finishHaulLeg(s,w)
   combinePickups(s,m,w,call,b,pickup)
   return deliver(b)
 }

@@ -19,17 +19,19 @@ function isCartDriver(s,w) {
 function cartLeg(s,w) {
   const id=cartLine(w)
   if(id==null||w.onDuty===false||w.training||w.sick) return
-  const a=w.agent
-  if(a?.partTo==null) return id+':output'
-  const asset=a.partTo<0?s.objects.find(o=>-cell(o.x,o.y)===a.partTo)?.assetId:null
-  return id+':'+inputPath(a.partTo,a.partSlot,asset)
+  return id+':'+haulPath(s,w.agent?.partTo,w.agent?.partSlot)
 }
-function markCartLeg(s,w,kind) {
-  const leg=cartLeg(s,w)
+function haulPath(s,to,slot) {
+  if(to==null) return 'output'
+  const asset=to<0?s.objects.find(o=>-cell(o.x,o.y)===to)?.assetId:null
+  return inputPath(to,slot,asset)
+}
+function markCartLeg(s,w,kind,leg=cartLeg(s,w)) {
   if(leg) meterDay(s)['leg:'+cartOperator(w)+':'+leg+':'+kind]=1
 }
 function haulReceipt(s,w,lot,n,done) {
   if(!w||!lot||!n||s.design) return
+  finishHaulLeg(s,w)
   const id=lot.line??lot.id??0,key='drop:'+cartOperator(w)+':'+id+':'+lot.product+':'
   markCartLeg(s,w,'sort')
   countMeter(s,key+'units',n)
@@ -51,12 +53,14 @@ function supplyStops(s,w,line,to,b) {
 }
 
 // Supply is handed over in one batch. Record it before the destination clears the load.
-function haulSupply(s,w,id,to,b) {
-  markCartLeg(s,w,'sort')
+function haulSupply(s,w,id,to,b,slot) {
+  finishHaulLeg(s,w)
+  const path=haulPath(s,to,slot)
+  markCartLeg(s,w,'sort',id+':'+path)
   w.cartOrigin=supplyStops(s,w,id,to,b)
   const cargo=b.type==='blank'?'blank_'+b.product:b.type??'goods_'+b.product
   const more=b.stop!=null&&partCargo(s,w.serial)>b.carrying
-  countMeter(s,['supply',cartOperator(w),id,w.cartOrigin[2],cargo,b.carrying].join(':')+(more?':stop':''))
+  countMeter(s,['supply',cartOperator(w),id,w.cartOrigin[2],cargo,b.carrying,more?'stop':'end',path].join(':'))
 }
 function haulMaterial(cargo) {
   if(Object.hasOwn(departments,cargo)) return departments[cargo][3]
@@ -64,11 +68,23 @@ function haulMaterial(cargo) {
   if(match&&products[match[2]]) return products[match[2]][match[1]==='blank'?'material':'name']
 }
 
+// Close a moving leg at its physical pickup or handover, once even when unloading in batches.
+// The clock is shared between concurrent carts. Distance and moving time belong to each cart.
+function finishHaulLeg(s,w) {
+  const leg=w?.haulLeg
+  if(!leg||s.design) return
+  countMeter(s,leg.key+':trips')
+  countMeter(s,leg.key+':tiles',leg.tiles)
+  countMeter(s,leg.key+':moving',leg.moving)
+  delete w.haulLeg
+}
+
 // Use the same half-day buckets as the station diagram. One elapsed slice, one driver,
 // one destination line. A blocked trolley cannot simultaneously accrue travel time.
 function measureHaul(s,w,dt,moved,unloading=false) {
   if(!w||s.design||w.plantId||w.post===7||w.sick||w.training||w.onDuty===false) return
-  const a=w.agent,parts=a?.partTo!=null
+  const a=w.agent,parts=a?.partTo!=null,elapsed=dt
+  if(moved>0) unloading=false
   const id=cartLine(w)
   const owner=cartOperator(w)
   const key='haul:'+owner+':'
@@ -102,14 +118,49 @@ function measureHaul(s,w,dt,moved,unloading=false) {
   const [last,prior,origin]=second?[id,'dieBase','dieBase']:w.cartOrigin||[id,source,'start']
   const kind=unloading?'sort':!moved?'blocked':loaded?'loaded':
     last!==id?'change':prior!==source?'switch':'back'
-  const route=loaded||unloading?id+':'+source+':'+target:last+':'+origin+':'+source
-  markCartLeg(s,w,kind)
-  countMeter(s,key+id+':'+kind+':'+route,dt)
+  const onward=loaded&&b?.stop>0
+  const route=onward?last+':'+origin+':'+target:loaded||unloading?id+':'+source+':'+target:last+':'+origin+':'+source
+  const activity=kind==='blocked'?(loaded?'held':'waiting'):kind
+  const path=haulPath(s,a?.partTo,a?.partSlot)
+  const metric=key+id+':'+activity+':'+route+':'+path
+  markCartLeg(s,w,kind,id+':'+path)
+  countMeter(s,metric,dt)
+  if(moved>0) {
+    if(w.haulLeg?.key!==metric) w.haulLeg={key:metric,tiles:0,moving:0}
+    w.haulLeg.tiles+=moved
+    w.haulLeg.moving+=elapsed
+  }
 }
 
-function haulSummary(s,days,serial) {
-  const totals=meterTotals(s,days)
-  const drivers=new Map(),outputs=new Map(),supplies=new Map(),lines=new Map()
+function addHaul(target,part) {
+  for(const key of ['time','trips','moving','tiles']) target[key]+=part[key]
+}
+function haulActivity() {
+  return {time:0,trips:0,moving:0,tiles:0,paths:[]}
+}
+
+// Keep the two reasons for a change available in the expanded row.
+function haulChanges(activities) {
+  const item=haulActivity()
+  for(const a of [activities.switch,activities.change]) if(a) {
+    addHaul(item,a)
+    item.paths.push(...a.paths)
+  }
+  return item
+}
+function haulSummary(s,days,serial,totals=meterTotals(s,days)) {
+  const drivers=new Map(),outputs=new Map(),supplies=new Map(),lines=new Map(),routes=new Map()
+  function scope(map,id) {
+    if(!map.has(id)) map.set(id,{time:0,deliveries:0,activities:{}})
+    return map.get(id)
+  }
+  const paths=new Map()
+  function record(map,id,kind,path,field,n) {
+    const row=scope(map,id),item=row.activities[kind]??=haulActivity()
+    if(field==='time') row.time+=n
+    item[field]+=n
+    if(path) item.paths.push(path)
+  }
   const driver=id=>{
     if(!drivers.has(id)) drivers.set(id,{worker:workerBySerial(s,id),time:0,idle:0,lines:new Map()})
     return drivers.get(id)
@@ -118,7 +169,7 @@ function haulSummary(s,days,serial) {
   let total=0,idle=0
   for(const [key,n] of Object.entries(totals)) {
     if(!key.startsWith('haul:')&&!key.startsWith('drop:')&&!key.startsWith('supply:')) continue
-    const [type,who,l,kind,from,a,b]=key.split(':')
+    const [type,who,l,kind,from,a,b,...way]=key.split(':')
     if(!/^\d+$/.test(who)||serial!=null&&+who!==serial) continue
     if(type==='supply') {
       const material=haulMaterial(from),qty=+a
@@ -127,7 +178,11 @@ function haulSummary(s,days,serial) {
       if(!supplies.has(k)) supplies.set(k,{id:+l,target:kind,material,units:0,trips:0})
       const r=supplies.get(k)
       r.units+=qty*n
-      if(b!=='stop') r.trips+=n
+      if(b!=='stop') {
+        r.trips+=n
+        scope(lines,+l).deliveries+=n
+      }
+      if(way.length) scope(routes,l+':'+way.join(':')).deliveries+=n
       continue
     }
     if(type==='drop') {
@@ -135,6 +190,10 @@ function haulSummary(s,days,serial) {
       const k=l+':'+kind
       if(!outputs.has(k)) outputs.set(k,{id:+l,product:+kind,units:0,trips:0,load:0})
       outputs.get(k)[from]+=n
+      if(from==='trips') {
+        scope(lines,+l).deliveries+=n
+        scope(routes,l+':output').deliveries+=n
+      }
       continue
     }
     const d=driver(+who)
@@ -142,19 +201,25 @@ function haulSummary(s,days,serial) {
       idle+=n
       d.idle+=n
     } else {
-      if(!/^\d+$/.test(l)||!/^\d+$/.test(from)||!a||!b||!haulKinds.includes(kind)) continue
+      const direction=kind==='held'?'loaded':kind==='waiting'?'back':null
+      const activity=direction?'blocked':kind
+      if(!/^\d+$/.test(l)||!/^\d+$/.test(from)||!a||!b||!haulKinds.includes(activity)) continue
       const id=+l
-      if(!lines.has(id)) lines.set(id,{time:0,activities:{}})
-      const row=lines.get(id),item=row.activities[kind]??={time:0,paths:[]}
-      row.time+=n
-      item.time+=n
-      item.paths.push({from:+from,a,b,time:n})
+      const field=['trips','tiles','moving'].includes(way.at(-1))?way.pop():'time'
+      const code=field==='time'?key:key.slice(0,-field.length-1)
+      const first=!paths.has(code)
+      if(first) paths.set(code,{from:+from,a,b,direction,kind:activity,time:0,trips:0,moving:0,tiles:0})
+      const path=paths.get(code)
+      path[field]+=n
+      record(lines,id,activity,first&&path,field,n)
+      if(way.length) record(routes,l+':'+way.join(':'),activity,first&&path,field,n)
+      if(field!=='time') continue
       d.lines.set(id,(d.lines.get(id)||0)+n)
     }
     total+=n
     d.time+=n
   }
-  return {days:totals.cartClock||0,supplyDays:totals.supplyClock||0,total,idle,drivers,outputs,supplies,lines}
+  return {days:totals.cartClock||0,supplyDays:totals.supplyClock||0,total,idle,drivers,outputs,supplies,lines,routes}
 }
 const haulKinds=['loaded','sort','back','switch','change','blocked']
 

@@ -49,6 +49,14 @@ function meterLength(time,observed) {
   return 18+67*Math.log1p(time/secondsPerDay/2)/Math.log1p(Math.max(time,observed)/secondsPerDay/2)
 }
 
+function meterHaul(s,g,n) {
+  if(n.machine===s.cart) return g.id+':'+(n===g.cart?'output':inputPath(g.id,n.slot))
+}
+function meterLink(s,g,n) {
+  const way=meterHaul(s,g,n)
+  return ' data-action="'+meterAction(s,n)+'"'+(way?' data-haul="'+way+'"':'')
+}
+
 function meterHilde(s,g,n,lesson='') {
   // Match the analysis colours while keeping the order within each group.
   const rows={in:[],local:[],out:[]}
@@ -98,14 +106,19 @@ function meterHilde(s,g,n,lesson='') {
   const actions=root?remedyPanel(s,root)+stationAction+problemEvidence(s,root):quiet
   const details=actions?'<details class="meter-remedy" data-fold="meter-remedy"><summary>'+tr('Details')+
     '</summary>'+actions+'</details>':''
-  const evidence=(cart?['out','local','in']:['in','local','out']).flatMap(kind=>rows[kind]).join('')
+  const way=g.period&&meterHaul(s,g,n)
+  const route=way&&(g.hauls??=haulSummary(s,g.period,null,g.values)).routes.get(way)
+  const summary=route?.time?haulRows(s,route,g.id):null
+  const path=summary&&transportPaths(s,{id:g.id,product:g.product}).find(p=>g.id+':'+p.key===way)
+  const head=path?'<div class="haul-mini-head">'+cartPathLabel(path)+'<span>'+haulTrips(route.deliveries)+'</span></div>':''
+  const evidence=summary?head+summary.html:(cart?['out','local','in']:['in','local','out']).flatMap(kind=>rows[kind]).join('')
   const topic=cart&&n.duration('both')?'cart':evidence?'delay':'normal'
-  const note=meterRemark(s,n,topic)
-  const name=n===g.cart?tr('Transport'):meterTitle(n)
+  const note=summary?.note||meterRemark(s,n,topic)
+  const name=meterHaul(s,g,n)?tr('Transport'):meterTitle(n)
   return '<div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+'<strong class="'+(n===g.pace?'diamond':'')+'">'+meterTitle(n)+
     '<small translate="no">Hilde Band · Theory of Constraints</small>'+lesson+'</strong></div>'+
     '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+note+'“</p>'+evidence+details+
-    '<button data-action="'+meterAction(s,n)+'">'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
+    '<button'+meterLink(s,g,n)+'>'+tr('{0} ansehen').replace('{0}',name)+' ↗</button></div>'
 }
 
 // Throughput is relative to each station's estimated capacity. Flow times share an elapsed-time scale.
@@ -159,9 +172,14 @@ function lineSheet(s,win,linked) {
     const issue=bottleneck?'<span class="meter-status local">! '+tr(meterReason(n))+'</span>':''
     const classes=[name.length>23?'long-label':'',bottleneck?'bottleneck':'',n.branch?'branch':'',n===g.pace?'line-pace':''].join(' ')
     const known=scale>0&&Number.isFinite(amount)
-    return '<button class="meter-station '+classes+'" data-index="'+n.at+'" data-action="'+meterAction(s,n)+'">'+
+
+    // Measured pauses share the unused part of the track. Never claim more than that space.
+    const empty=n.wait.empty,out=n.wait.out
+    const size=win.days&&known&&n.ports.length?Math.min(100,(100-width)/(empty+out)):0
+    const stripe=(side,n)=>n>0&&size>0?'<i class="'+side+'" style="width:'+size*n+'%"></i>':''
+    return '<button class="meter-station '+classes+'" data-index="'+n.at+'"'+meterLink(s,g,n)+'>'+
       '<canvas></canvas><strong class="'+(n===g.pace?'diamond':'')+'">'+name+(n.shared?'<sup>*</sup>':'')+'</strong>'+stock+
-      '<span class="meter-track"><span class="meter-bar'+(known?' measured':'')+'"><b style="width:'+width+'%"></b></span>'+
+      '<span class="meter-track"><span class="meter-bar'+(known?' measured':'')+'"><b style="width:'+width+'%"></b>'+stripe('in',empty)+stripe('out',out)+'</span>'+
       '<span class="meter-amount">'+stats+'</span></span>'+waits+issue+'</button>'
   }
 

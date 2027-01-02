@@ -1,11 +1,11 @@
 'use strict'
 
 const haulLabels={
-  loaded:['Lastfahrt','#007864','Hier war Ware an Bord. Kürzere Wege sparen auch die Rückfahrt.'],
+  loaded:['Lastfahrt','#21658c','Hier war Ware an Bord. Kürzere Wege sparen auch die Rückfahrt.'],
   sort:['Be- und Entladen','#955909','Das Aufnehmen geht sofort. Die Zeit vergeht beim Sortieren am Packtisch.'],
-  back:['An- und Rückweg','#216490','Leer zur ersten Abholung oder zurück zur selben Abholstelle.'],
+  back:['Rückfahrt','#607b99','Leer zur ersten Abholung oder zurück zur selben Abholstelle.'],
   switch:['Maschinenwechsel','#8d519e','Die nächste Abholung lag an einer anderen Station derselben Linie.'],
-  change:['Linienwechsel','#7138b7','Die Leerfahrt zur neuen Linie zählt nur dort. Vergleichen Sie die Wege der Springer.'],
+  change:['Wechselfahrt','#99652c','Die Leerfahrt zählt zur nächsten Abholung.'],
   blocked:['Blockiert','#ba3421','Der Weg oder die Ablage war voll. Prüfen Sie die Strecke und den Platz am Ziel.']
 }
 function haulHeading(title,info) {
@@ -75,19 +75,43 @@ function haulPlace(s,key) {
   if(type==='inlet'&&/^\d+$/.test(id)&&products[id]) return tr(finishingLine(s,+id)?.names[0]||'Pressen')
   return Object.hasOwn(buildables,type)&&/^\d+$/.test(id)?tr(buildables[type][0])+' #'+id:tr('Fertigung')
 }
+function haulTiles(n) { return tr('{0} Felder').replace('{0}',meterNumber(n)) }
+function haulTrips(n) { return n===1?tr('1 Fahrt'):n+' '+tr('Fahrten') }
+function haulMean(item) {
+  return item.trips?'Ø '+haulTiles(item.tiles/item.trips):''
+}
+function haulTip(item,kind) {
+  if(item.trips) return haulTiles(item.tiles)+' · '+haulTrips(item.trips)+'\n'+
+    tr('Ø {0} Tage pro Fahrt').replace('{0}',(item.moving/item.trips).toLocaleString(languageTags[language],{maximumFractionDigits:2}))
+  if(kind==='blocked') {
+    const times=[]
+    for(const dir of ['loaded','back']) {
+      const t=item.paths.reduce((v,p)=>v+(p.direction===dir?p.time:0),0)
+      if(t) times.push(tr(dir==='loaded'?'Lastfahrt':'Leer unterwegs')+' · '+meterNumber(t)+' '+tr('Personentage'))
+    }
+    if(times.length) return times.join('\n')
+  }
+  return tr(haulLabels[kind][2])
+}
 function haulPaths(s,item,id,kind,unit) {
   const times=new Map()
-  for(const {from,a,b,time} of item.paths) {
+  for(const p of item.paths) {
+    const {from,a,b,direction}=p
+    const reason=kind==='change'?tr(p.kind==='switch'?'Maschinenwechsel':'Linienwechsel'):
+      direction?tr(direction==='loaded'?'Lastfahrt':'Leer unterwegs'):''
     const path=kind==='sort'?tr('Abladen')+' · '+haulPlace(s,b):
       (from!==id?laneBadge(from):'')+haulPlace(s,a)+' → '+(from!==id?laneBadge(id):'')+haulPlace(s,b)
-    times.set(path,(times.get(path)||0)+time)
+    const label=(reason?'<strong>'+reason+'</strong> · ':'')+path
+    if(!times.has(label)) times.set(label,haulActivity())
+    addHaul(times.get(label),p)
   }
-  const rows=[...times].sort((a,b)=>b[1]-a[1]).map(([path,n])=>
-    '<div><span>'+path+'</span><b>'+meterNumber(n)+' '+unit+'</b></div>')
+  const rows=[...times].sort((a,b)=>b[1].time-a[1].time).map(([label,p])=>
+    '<div><span>'+label+'</span><b>'+meterNumber(p.time)+' '+unit+'</b>'+
+    (p.trips?'<span>'+haulTrips(p.trips)+' · '+haulTiles(p.tiles)+' · '+haulMean(p)+'</span>':'')+'</div>')
   return '<div class="haul-paths">'+rows.join('')+'</div>'
 }
 function haulLine(s,win) {
-  return '<div class="haul-select">'+laneBadge(win.scope)+lineChoice(s,win)+'</div>'
+  return '<div class="haul-select">'+laneBadge(win.scope)+lineChoice(s,win,true)+'</div>'
 }
 
 // Identify the assignment by line and physical intake, independently of the time report.
@@ -107,6 +131,12 @@ function servesWay(s,w,{line,shop,to,slot,key}) {
   return coversPartRoute(s,w,to,line,slot,shop?.assetId)
 }
 
+function cartPathLabel(path) {
+  const from=tr(path.from)+(path.source?' / '+tr(path.source):'')
+  const detail=path.slot&&path.slot!=='blank'?' · '+tr(path.material):''
+  return from+' → '+tr(path.to)+(path.number?' '+path.number:'')+detail
+}
+
 function cartWays(s,w) {
   const active=cartLeg(s,w)
   const ways=[]
@@ -115,11 +145,7 @@ function cartWays(s,w) {
     for(const path of transportPaths(s,line)) {
       const way=cartWay(s,line,path)
       if(!servesWay(s,w,way)) continue
-      const {slot,shop,key}=way
-      const from=tr(path.from)+(path.source?' / '+tr(path.source):'')
-      const detail=slot&&!shop&&slot!=='blank'?' · '+tr(path.material):''
-      const label=from+' → '+tr(path.to)+(path.number?' '+path.number:'')+detail
-      ways.push({...way,label,active:key===active})
+      ways.push({...way,label:cartPathLabel(path),active:way.key===active})
     }
   }
   return ways
@@ -235,57 +261,79 @@ function cartWindow(s,win) {
   return '<section class="haul-sheet">'+head+staffing+route+haulSheet(s,win,w)+actions+doorway+'</section>'
 }
 
-function haulTime(s,win,report,person) {
-  const id=win.scope,total=report.total,line=report.lines.get(id)
+// Hilde and both time reports use one breakdown and the same measured denominator.
+function haulRows(s,line,id,win,person) {
+  const {activities,time:total}=line
   const unit=tr(person?'Tage':'Personentage')
-  const base=person&&Math.abs(total-1)<1e-6?tr('1 Tag'):meterNumber(total)+' '+unit
   const share=n=>total?meterNumber(100*n/total)+' %':'—'
-  const value=n=>'<span>'+meterNumber(n)+'</span><span>'+share(n)+'</span>'
-  const row=(label,n,color,style='')=>'<div class="haul-row '+style+'"><b>'+label+'</b><i><em style="width:'+
-    (total?100*n/total:0)+'%;background:'+color+'"></em></i>'+value(n)+'</div>'
-  const activity=k=>line?.activities[k]?.time||0
-  if(!total) return paragraph('Noch keine Messung')
-  const time=line?.time||0
-  let html='<div class="haul-base"><b>100 % = '+base+'</b><span>'+lineLabel(id)+
-    ' · '+meterNumber(time)+' ('+share(time)+')</span></div>'+
-    '<div class="haul-row haul-title"><b>'+tr('Tätigkeit')+'</b><span>'+unit+'</span><span>'+tr('Anteil')+'</span></div>'
-  for(const kind of haulKinds) {
-    if(kind==='back') {
-      const empty=activity('back')+activity('switch')+activity('change')
-      html+='<div class="haul-row haul-empty"><b>'+tr('Leer unterwegs')+'</b><i></i>'+value(empty)+'</div>'
+  const changes=haulChanges(activities)
+  let html='',note=''
+  for(const kind of ['loaded','back','blocked','sort','change']) {
+    const item=kind==='change'?changes:activities[kind]||haulActivity()
+    const {time}=item
+    if(!time&&(!win||kind==='change')) continue
+    const [label,color,copy]=haulLabels[kind]
+    const open=win?.haulDetail===kind&&time>0
+    const hint=haulTip(item,kind)
+    const bar='<i><em style="width:'+(total?100*time/total:0)+'%"></em></i>'
+    const mean=haulMean(item)
+    const entry='<span class="haul-row '+kind+'"><b>'+tr(label)+'</b>'+bar+
+      '<span>'+(mean?'<small>'+mean+' · </small>':'')+meterNumber(time)+(win?'':' '+tr('T.'))+'</span>'+
+      (win?'<span>'+share(time)+'</span>':'')+'</span>'
+    const attrs=' style="--ink:'+color+'" aria-description="'+hint+'"'
+    if(!win) html+='<div class="haul-mini" tabindex="0" data-route-tip="'+hint+'"'+attrs+'>'+entry+'</div>'
+    else if(!time) html+='<div class="haul-zero">'+entry+'</div>'
+    else html+='<button data-action="haulPath:'+kind+'" aria-expanded="'+open+'"'+attrs+' class="haul-toggle'+
+      (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'
+    if(open) {
+      html+=haulPaths(s,item,id,kind,unit)
+      note='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+'><div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+
+        '<strong>Hilde Band<small>'+lineLabel(id)+' · '+tr(label)+' · '+meterNumber(time)+' '+unit+'</small></strong></div>'+
+        '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+tr(copy)+'“</p></div></aside>'
     }
-    const [label,color]=haulLabels[kind],n=activity(kind),open=win.haulDetail===kind&&n>0
-    const entry=row(tr(label),n,color)
-    if(!n) html+='<div class="haul-zero">'+entry+'</div>'
-    else html+='<button data-action="haulPath:'+kind+'" aria-expanded="'+open+'" style="--ink:'+color+'" class="haul-toggle'+
-      (open?' control-anchor':'')+'">'+entry+'<span>'+(open?'▾':'▸')+'</span></button>'+(open?haulPaths(s,line.activities[kind],id,kind,unit):'')
   }
-  for(const [other,r] of report.lines) if(other!==id) html+=row(lineLabel(other),r.time,laneColour(other),'haul-other')
-  html+=row(tr('Ohne Auftrag'),report.idle,'var(--hatch)')+row(tr('Gesamt'),total,'transparent','haul-total')
-  if(activity(win.haulDetail)) {
-    const [label,,copy]=haulLabels[win.haulDetail]
-    html+='<aside class="meter-note"'+(win.meterHidden?' hidden':'')+'><div class="meter-copy"><div class="meter-speaker">'+hildePortrait('brow')+
-      '<strong>Hilde Band<small>'+lineLabel(id)+' · '+tr(label)+' · '+meterNumber(activity(win.haulDetail))+' '+unit+'</small></strong></div>'+
-      '<button data-action="meterPick:hide" aria-label="'+tr('Schließen')+'"><span>×</span></button><p>„'+tr(copy)+'“</p></div></aside>'
+  if(!win) {
+    if(changes.trips) note=tr('Für {0} Wechsel fuhr der Wagen {1} Felder leer.').replace('{0}',changes.trips).replace('{1}',meterNumber(changes.tiles))
+    else {
+      const longest=Object.keys(activities).sort((a,b)=>activities[b].time-activities[a].time)[0]
+      note=tr(haulLabels[longest][2])
+    }
+    return {html,note}
   }
-  return html
+  return html+'<div class="haul-row haul-total"><b>'+tr('Gesamt')+'</b><i></i><span>'+meterNumber(total)+'</span><span>'+share(total)+'</span></div>'+note
+}
+
+function haulTime(s,win,report,person) {
+  const id=win.scope,line=win.haulRoute?report.routes.get(win.haulRoute):report.lines.get(id)
+  const unit=tr(person?'Tage':'Personentage')
+  if(!line?.time) return paragraph('Noch keine Messung')
+  const base=person&&Math.abs(line.time-1)<1e-6?tr('1 Tag'):meterNumber(line.time)+' '+unit
+  const trips=line.deliveries
+  return '<div class="haul-base"><b>100 % = '+base+'</b><span>'+(trips?haulTrips(trips):'')+'</span></div>'+
+    '<div class="haul-row haul-title"><b>'+tr('Tätigkeit')+'</b><span>'+tr('Ø Felder · Zeit')+'</span><span>'+tr('Anteil')+'</span></div>'+
+    haulRows(s,line,id,win,person)
 }
 
 // The line picker scopes the time breakdown. Keep the delivery totals across lines.
 function haulSheet(s,win,w) {
   const days=win.days||90
-  if(!shiftLines(s).some(l=>l.id===win.scope)) win.scope=0
+  const lines=shiftLines(s),line=lines.find(l=>l.id===win.scope)
+  if(!line) win.scope=0
+  if(win.haulRoute&&(line?.product==null||!transportPaths(s,line).some(p=>line.id+':'+p.key===win.haulRoute))) {
+    delete win.haulRoute
+    delete win.haulDetail
+  }
   const serial=w?.serial,stamp=problemSecond(s.time)
   let cache=win.haulCache
   if(!cache||cache.state!==s||stamp!==cache.stamp||days!==cache.days||serial!==cache.serial||cache.revision!==s.revision)
     cache=win.haulCache={state:s,revision:s.revision,stamp,days,serial,report:haulSummary(s,days,serial)}
-  const report=cache.report,ids=[...new Set([...shiftLines(s).map(l=>l.id),...report.lines.keys()])]
+  const report=cache.report,ids=[...new Set([...lines.map(l=>l.id),...report.lines.keys()])]
   const table=haulDeliveries(s,report,true)+haulDeliveries(s,report,false)
   const time=haulTime(s,win,report,w)
   if(w) {
     const trips=[...report.supplies.values(),...report.outputs.values()].reduce((n,r)=>n+r.trips,0)
     return '<div class="cart-period"><b>'+tr('Gesamter Einsatz')+'</b>'+floorPeriod({days},false)+'</div>'+
-      panelFold('cart-delivery',tr('Lieferungen')+' · '+(trips===1?tr('1 Fahrt'):trips+' '+tr('Fahrten')),table,true)+
+      panelFold('cart-delivery',tr('Lieferungen')+' · '+haulTrips(trips),table,true)+
       panelFold('cart-time',tr('Zeitanalyse'),haulLine(s,win)+time)
   }
   return '<section class="haul-sheet">'+floorPeriod({days},false,win.haulYear)+table+haulTeam(s,report,win,ids)+
@@ -294,6 +342,12 @@ function haulSheet(s,win,w) {
 }
 
 registerLocale(`
+Ø Felder · Zeit|Ø tiles · Time|Ø cases · Temps|Ø caselle · Tempo|Ø casillas · Tiempo|平均マス数 · 時間|平均格数 · 时间
+Wechselfahrt|Repositioning|Changement|Cambio percorso|Cambio de ruta|持ち替え移動|换线空驶
+Für {0} Wechsel fuhr der Wagen {1} Felder leer.|The cart travelled {1} tiles empty for {0} changes.|Le chariot a parcouru {1} cases à vide pour {0} changements.|Il carrello ha percorso {1} caselle a vuoto per {0} cambi.|El carro recorrió {1} casillas en vacío en {0} cambios.|集荷先を{0}回替えるために空車で{1}マス走りました。|为切换取货点 {0} 次，小车空驶了 {1} 格。
+Die Leerfahrt zählt zur nächsten Abholung.|Empty travel counts towards the next pickup.|Le trajet à vide compte pour le prochain enlèvement.|Il viaggio a vuoto conta per il prossimo ritiro.|El viaje en vacío se asigna a la siguiente recogida.|空車移動は次の集荷に計上されます。|空驶计入下一次取货。
+Ø {0} Tage pro Fahrt|Ø {0} days per trip|Ø {0} jours par trajet|Ø {0} giorni per viaggio|Ø {0} días por viaje|1便平均 {0} 日|平均每趟 {0} 天
+T.|d|j|g|d|日|天
 Transportweg|Transport route|Trajet|Percorso|Ruta de transporte|運搬経路|运输路线
 Puffer am Transportweg|Route buffers|Stocks du trajet|Scorte sul percorso|Reservas de la ruta|経路の在庫|路线缓冲库存
 Zur Abholung|At pickup|Au départ|Al ritiro|En origen|集荷元|取货点

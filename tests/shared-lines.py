@@ -6,6 +6,15 @@ from founding import found_company, prepare_shared_lines
 dist = Path(__file__).resolve().parents[1] / 'dist'
 
 
+def slide(origin, target):
+    for event, control in [('pointerdown', origin), ('pointermove', target)]:
+        box = control.bounding_box()
+        point = dict(pointerType='touch', isPrimary=True,
+                     clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
+        origin.dispatch_event(event, point)
+    return point
+
+
 def check_meter(page, click):
     def destination(key):
         click('#desk-production')
@@ -361,7 +370,14 @@ def check_meter(page, click):
         ['in', '15 Tage'], ['local', '0,5 Tage'], ['out', '5,5 Tage']
     ]
 
-    # The cart describes the same observations in the direction of material flow.
+    # Hatch the unused capacity with the same two measured stops as the ports.
+    assert win.evaluate("""w=>{
+        const station=w.querySelector('.meter-station.watched')
+        const bar=station.querySelector('.meter-bar')
+        return ['in','out'].every(k=>bar.querySelector('i.'+k).offsetWidth>0)&&bar.scrollWidth<=bar.clientWidth+1
+    }""")
+
+    # Without a route log the cart can still explain the historical station observations.
     win.evaluate("""w=>{
         const {cart,tables}=w.meterGraph
         for(const {day,values} of state.lineMeters.days) {
@@ -387,6 +403,7 @@ def check_meter(page, click):
     ]
     click('#win-constraints .meter-note button:last-child')
     assert page.locator('#win-cartReport').is_visible()
+    assert page.locator('#win-cartReport .desk-lines').input_value() == '0:output'
 
 
 def check_refill_navigation(page, click):
@@ -425,7 +442,7 @@ def check_refill_navigation(page, click):
         click('#win-constraints [data-action="floorPeriod:quarter"]')
         click('#win-constraints .meter-station:has(strong:text-is("Nachschub"))')
         assert report.is_visible() and not market.count()
-        assert report.locator('.desk-lines').input_value() == scope
+        assert report.locator('.desk-lines').input_value() == scope + ':input:blank'
         assert report.locator('[data-action="floorPeriod:quarter"]').get_attribute('aria-pressed') == 'true'
         click('#win-cartReport [data-action="floorPeriod:month"]')
         assert report.locator('[data-action="floorPeriod:month"]').get_attribute('aria-pressed') == 'true'
@@ -439,7 +456,7 @@ def check_refill_navigation(page, click):
         click('#win-market .title [data-action=close]')
 
 
-def check_transport_analysis(page, click, photo):
+def check_transport_analysis(page, click, photo, touch):
     js = page.evaluate
     prepare_shared_lines(page)
     js("""() => {
@@ -450,6 +467,36 @@ def check_transport_analysis(page, click, photo):
         setHints('off')
         updateUI(true)
     }""")
+    # Hilde and the tile lead to the same route. The source survives both round trips.
+    click('#desk-production')
+    click('#deskMenu [data-destination=constraints]')
+    tree = page.locator('#win-constraints')
+    tree.locator('.desk-lines').select_option('1')
+    click('#win-constraints [data-action="floorPeriod:quarter"]')
+    tile = tree.locator('.meter-station[data-haul="1:output"]')
+    tile.scroll_into_view_if_needed()
+    tile.focus()
+    if touch:
+        origin = page.locator('header [data-panel=bank]')
+        point = slide(origin, tile)
+        origin.dispatch_event('pointerup', point)
+    else:
+        page.keyboard.press('Tab')
+        page.keyboard.press('Shift+Tab')
+    hint = tree.locator('.meter-note .haul-mini-head')
+    hint.wait_for(state='visible')
+    assert 'Nietbank → Packtisch' in hint.inner_text()
+    assert '12 Felder' in tree.locator('.meter-note .change').inner_text()
+    assert '1 Wechsel' in tree.locator('.meter-note p').inner_text()
+    team = page.locator('#win-cartReport')
+    for origin in ('.meter-note', '.meter-map'):
+        click(f'#win-constraints {origin} [data-haul="1:output"]')
+        assert team.locator('.desk-lines').input_value() == '1:output'
+        assert team.evaluate('w=>w.scope===1&&w.days===90')
+        assert team.locator('.change small').inner_text().startswith('Ø 12 Felder')
+        click('#win-cartReport .title [data-action=close]')
+        assert tree.locator('.desk-lines').input_value() == '1'
+    click('#win-constraints .title [data-action=close]')
     click('#desk-production')
     click('#deskMenu [data-destination=cartReport]')
     team = page.locator('#win-cartReport')
@@ -458,8 +505,27 @@ def check_transport_analysis(page, click, photo):
     assert supply.locator('[data-lane="1"]').count()
     assert '12 Stahlblech' in supply.inner_text() and '12 / 12' in supply.inner_text()
     assert team.locator('.haul-driver').count() == 1
-    assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
+    def check_time(panel, days, unit):
+        assert panel.evaluate("""(w, [days, unit]) => {
+            const report=w.haulCache.report
+            const row=w.haulRoute?report.routes.get(w.haulRoute):report.lines.get(w.scope)
+            const label=w.querySelector('.haul-base b')?.textContent
+            const bar=w.querySelector('.haul-row.loaded em')
+            return Math.abs(report.total-days)<.001 && (row?.time ?
+              label==='100 % = '+meterNumber(row.time)+' '+unit &&
+              (!row.activities.loaded||Math.abs(parseFloat(bar.style.width)-100*row.activities.loaded.time/row.time)<.01)
+              : !label&&w.textContent.includes(tr('Noch keine Messung')))
+        }""", [days, unit])
+
+    check_time(team, 90, 'Personentage')
     deliveries = team.locator('.haul-output').all_inner_texts()
+    team.locator('.desk-lines').select_option('1:output')
+    check_time(team, 90, 'Personentage')
+    assert team.locator('.loaded small').inner_text().startswith('Ø 6 Felder')
+    assert '6 Felder · 1 Fahrt' in team.locator('[data-action="haulPath:loaded"]').get_attribute('aria-description')
+    team.locator('.desk-lines').select_option('1:input:blank')
+    check_time(team, 90, 'Personentage')
+    assert team.locator('.loaded small').inner_text().startswith('Ø 20 Felder')
     team.locator('.desk-lines').select_option('1')
     assert deliveries == team.locator('.haul-output').all_inner_texts()
     click('#win-cartReport [data-action="haulPath:change"]')
@@ -468,8 +534,8 @@ def check_transport_analysis(page, click, photo):
     assert team.locator('.meter-note').is_visible()
     assert team.evaluate("""w=>{
         const bar=w.querySelector('.control-anchor em')
-        const elapsed=w.haulCache.report.lines.get(1).activities.change.time
-        return Math.abs(parseFloat(bar.style.width)-elapsed/90*100)<.01
+        const line=w.haulCache.report.lines.get(1)
+        return Math.abs(parseFloat(bar.style.width)-haulChanges(line.activities).time/line.time*100)<.01
     }""")
     photo('transport-routes')
 
@@ -497,7 +563,7 @@ def check_transport_analysis(page, click, photo):
 
     assert folds() == [True, True, False]
     click('#win-cart [data-fold=cart-time] summary')
-    assert cart.locator('.haul-base b').inner_text() == '100 % = 90 Tage'
+    check_time(cart, 90, 'Tage')
     click('#win-cart [data-action="haulPath:change"]')
     assert cart.locator('.haul-paths').inner_text() == team.locator('.haul-paths').inner_text().replace('Personentage', 'Tage')
     click('#win-cart [data-fold=cart-time] summary')
@@ -531,7 +597,7 @@ def check_transport_analysis(page, click, photo):
     click('#win-cart [data-fold=cart-buffer] summary')
     click('#win-cart [data-action="floorPeriod:month"]')
     assert folds() == [False, True, True]
-    assert cart.locator('.haul-base b').inner_text() == '100 % = 30 Tage'
+    check_time(cart, 30, 'Tage')
     cart.locator('.desk-lines').select_option('0')
     click('#win-cart [data-fold=cart-buffer] summary')
     assert cart.locator('.cart-path').input_value() == '1:output'
@@ -542,7 +608,7 @@ def check_transport_analysis(page, click, photo):
     assert js("panels.lastElementChild.dataset.kind==='object'")
     click('#windows > .window:last-child .title [data-action=close]')
     assert team.locator('.desk-lines').input_value() == '1'
-    assert team.locator('.haul-base b').inner_text() == '100 % = 90 Personentage'
+    check_time(team, 90, 'Personentage')
     assert team.locator('.haul-paths').is_visible()
     click('#win-cartReport .meter-note [data-action="meterPick:hide"]')
     assert team.locator('.meter-note').is_hidden()
@@ -588,7 +654,7 @@ def check_transport_analysis(page, click, photo):
     assert cart.locator('.desk-lines').input_value() == '1'
     assert folds() == [True, True, False]
     click('#win-cart [data-fold=cart-time] summary')
-    assert cart.locator('.haul-base b').inner_text() == '100 % = 2 Tage'
+    check_time(cart, 2, 'Tage')
     assert not cart.locator('.floor-report,.station-tabs,[data-action="floorPeriod:live"]').count()
     assert cart.locator(f'.cart-assignment [data-action="staffScope:{driver}"]').is_visible()
     click('#win-cart [data-action^="stationTalk:"]')
@@ -837,14 +903,6 @@ def check(engine, width, touch):
 
         def photo(name):
             page.screenshot(path=dist / f'shared-{width}-{name}.png')
-
-        def slide(origin, target):
-            for event, control in [('pointerdown', origin), ('pointermove', target)]:
-                box = control.bounding_box()
-                point = dict(pointerType='touch', isPrimary=True,
-                             clientX=box['x']+box['width']/2, clientY=box['y']+box['height']/2)
-                origin.dispatch_event(event, point)
-            return point
 
         def open_orders(side):
             prepare_shared_lines(page, side=side)
@@ -1217,7 +1275,7 @@ def check(engine, width, touch):
             assert js('laneTags([0,1,2,3,4,5]).endsWith("<b>+3</b>")')
         assert len(labels) >= 6, labels
         check_meter(page, click)
-        check_transport_analysis(page, click, photo)
+        check_transport_analysis(page, click, photo, touch)
         check_carts(page, photo)
 
         # The second cart belongs to the new hire. Select it from the existing machine window.

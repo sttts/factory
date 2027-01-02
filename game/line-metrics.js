@@ -495,6 +495,11 @@ function snapshotLineMeters(h) {
   return saved
 }
 
+// Transport readings carry the two physical stops and the destination route.
+function validMeterKey(key) {
+  return (key.length<=80||key.startsWith('haul:'))&&/^[\w:-]{1,120}$/.test(key)
+}
+
 // Bound the expansion of a user-supplied run before allocating its individual readings.
 function expandMeterDays(h,amount) {
   if(!Array.isArray(h.days)||h.days.length>meterWindow+secondsPerDay||
@@ -502,7 +507,7 @@ function expandMeterDays(h,amount) {
   const rows=h.days.map(day=>({day,values:{}}))
   let cells=0
   for(const [key,runs] of Object.entries(h.columns)) {
-    if(!/^[\w:-]{1,80}$/.test(key)||key==='__proto__'||!Array.isArray(runs)||!runs.length||runs.length%3) return
+    if(!validMeterKey(key)||key==='__proto__'||!Array.isArray(runs)||!runs.length||runs.length%3) return
     let previous=-1
     for(let i=0;i<runs.length;i+=3) {
       const first=runs[i],last=runs[i+1],n=runs[i+2]
@@ -533,7 +538,7 @@ function restoreLineMeters(s) {
   const h=s.lineMeters
   if(h===undefined) return
   const map=(v,max,test)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length<=max&&
-    Object.entries(v).every(([k,n])=>/^[\w:-]{1,80}$/.test(k)&&test(n,k))
+    Object.entries(v).every(([k,n])=>validMeterKey(k)&&test(n,k))
   const amount=n=>Number.isFinite(n)&&n>=0&&n<=1e9
   const validClock=v=>map(v,100,(t,k)=>amount(t)&&(!['origin','at','done','arrived','firstDone','secondDone'].includes(k)||t<=s.time+1e-6))
   if(h?.bins!==undefined&&!map(h.bins,4000,q=>Array.isArray(q)&&q.length<=10000&&
@@ -754,7 +759,7 @@ function lineDiagram(s,line,days,observations) {
     inventory(k+'loaded',truck?truckLimit(s):undefined),{...shared('truckBusy'),focus:'ship',action:shipping,delivery:recipe.delivery})
   row(last[0]?.focus==='lift'?[...last,ship]:[ship])
   const finished=values[k+'finished']||0
-  return {nodes,rows,now,product:p,prefix:k,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,
+  return {nodes,rows,now,id,values,product:p,prefix:k,split,flow:flowAverage(values,k+'total'),cart,tables,period:days,days:ticks/secondsPerDay,
     hand,lift,ship,finished,elapsed:meter(k+'elapsed',finished),
     work:meter(k+'working',finished),ride:meter(k+'moving',finished)}
 }

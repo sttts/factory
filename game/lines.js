@@ -267,6 +267,7 @@ function moveLoad(l,w,qty) {
 
 // A shift change, illness or dismissal leaves a loaded trolley at its last reachable tile.
 function parkCart(l,serial,spot,driver) {
+  if(driver) delete driver.haulLeg
   l.parked??=[]
   const parked={qty:l.loads[serial],spot}
   if(driver?.cartSorted) {
@@ -1001,9 +1002,12 @@ function operateLines(s,dt) {
         l.packed+=accepted
         moveLoad(l,w,-accepted)
       } else if(!canDispatchCart(s,w)) continue
-      else if(l.parked?.length) recoverLoad(l,w)
-      else if(sideDemand(s,l,2)) {
+      else if(l.parked?.length) {
+        finishHaulLeg(s,w)
+        recoverLoad(l,w)
+      } else if(sideDemand(s,l,2)) {
         const batch=outputPickup(s,l).take
+        if(batch) finishHaulLeg(s,w)
         passUnits(s,l,'pickup',batch,l.qty-l.remaining+l.packed+(l.transit||0))
         l.parts-=batch
         moveLoad(l,w,batch)

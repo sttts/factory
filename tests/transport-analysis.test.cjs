@@ -201,3 +201,105 @@ test('route visits use opening stocks and distinguish drivers, lines and machine
   `)
   assert.deepEqual([...results],['5,0,0,0','0,1,2,3','1000','1000','0100','000'])
 })
+
+test('each completed leg keeps its actual detour, moving time and direction through reload and partial unloading',()=>{
+  const results=model(workshop+`
+    let saved=false,partial=false,distance=0,moving=0
+    for(let i=0;i<800;i++) {
+      const was=s.cart.distance
+      tick(s,.1,false)
+      if(s.cart.load&&s.cart.distance>was) {
+        distance+=s.cart.distance-was
+        moving+=.1
+        if(!saved) {
+          s=deserialize(serialize(s))
+          saved=true
+        }
+      }
+      if(!partial&&s.cart.cartSorted===3) {
+        s=deserialize(serialize(s))
+        partial=true
+      }
+      if(partial&&!s.cart.load) break
+    }
+    while(Math.abs(s.time*2-Math.round(s.time*2))>1e-6) tick(s,.1,false)
+    const r=haulSummary(s,30),leg=r.routes.get('0:output'),ride=leg.activities.loaded
+    check(r)
+    ;[saved,partial,leg.deliveries,ride.trips,Math.abs(ride.tiles-distance)<1e-6,
+      Math.abs(ride.moving-moving)<1e-6,leg.activities.sort.trips]
+  `)
+  assert.deepEqual([...results],[true,true,1,1,true,true,0])
+})
+
+test('machine and line changes are charged once to the next pickup, excluding blocked steps',()=>{
+  const results=model(workshop+`
+    const w=employee(s,2)
+    s.time=.5
+    meterDay(s).observed=1
+    w.lineId=1
+    w.station=2
+    w.agent=walkerAt(s,[3,3])
+    for(const last of [1,1,1,0,2]) {
+      w.cartOrigin=[last,'store','bench']
+      w.agent.wait=0
+      measureHaul(s,w,.2,6)
+      w.agent.wait=1
+      measureHaul(s,w,.3,0)
+      w.agent.wait=0
+      measureHaul(s,w,.4,last===1?7:10)
+      finishHaulLeg(s,w)
+    }
+    const r=haulSummary(s,30),line=r.lines.get(1),a=r.routes.get('1:output').activities
+    check(r)
+    const c=haulChanges(a),blocked=a.blocked
+    ;[r.lines.size,r.routes.size,a.switch.trips,a.change.trips,c.tiles/c.trips,c.moving.toFixed(2),
+      blocked.time,blocked.tiles,blocked.paths.every(p=>p.direction==='back'),line.time.toFixed(2)]
+  `)
+  assert.deepEqual([...results],[1,1,3,2,14.2,'3.00',1.5,0,true,'4.50'])
+})
+
+test('transport times on all three working lines reconcile with real drivers, including autonomous carts',()=>{
+  const results=model(`
+    let s=automatedShift(null,0,1)
+    arrangeWorkshop(s,0)
+    sharedBreaks(s,false)
+    s.money=10000
+    s.autoOrder=s.talks=false
+    grantTechnology(s,77)
+    for(let i=0;i<2;i++) {
+      selectOrder(s,{...s.contracts[0],routeLine:0})
+      hireLineCrew(s)
+      if(!orderRemodel(s,parallelPlan(s).plan)) throw Error('line')
+      selectOrder(s,{...marketLot(s,0),routeLine:s.lines[i].id})
+      for(let j=0;j<500&&(s.remodel||!s.month);j++) tick(s,.1,false)
+    }
+    for(let i=0;i<1200;i++) {
+      tick(s,.1,false)
+      if(i===200) s=deserialize(serialize(s))
+    }
+    const team=haulSummary(s,360),people=[...team.drivers.keys()].map(id=>haulSummary(s,360,id))
+    for(const [key,route] of team.routes) {
+      for(const [name,part] of Object.entries(route.activities)) for(const field of ['trips','time','tiles','moving']) {
+        const sum=people.reduce((n,r)=>n+(r.routes.get(key)?.activities[name]?.[field]||0),0)
+        if(Math.abs(sum-part[field])>1e-6) throw Error(key+' '+name+' '+field)
+      }
+    }
+    ;[0,1,2].map(id=>{
+      const line=team.lines.get(id),output=team.routes.get(id+':output')
+      const total=[...team.routes].reduce((n,[k,r])=>k.startsWith(id+':')?n+r.time:n,0)
+      return Math.abs(total-line.time)<1e-6&&output.deliveries>0&&output.activities.loaded.tiles>0
+    })
+  `)
+  assert.deepEqual([...results],[true,true,true])
+})
+
+test('old person-time remains on the line without inventing route distances',()=>{
+  const result=model(workshop+`
+    s.time=.5
+    Object.assign(meterDay(s),{observed:1,'haul:2:0:loaded:0:shop:bench':.5})
+    const r=haulSummary(deserialize(serialize(s)),30)
+    const a=r.lines.get(0).activities.loaded
+    ;[r.total,r.routes.size,a.time,a.trips,a.tiles]
+  `)
+  assert.deepEqual([...result],[.5,0,.5,0,0])
+})

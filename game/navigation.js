@@ -1126,7 +1126,7 @@ function advanceStaff(s,dt) {
     if(!m.costs[cell(w.agent.x,w.agent.y)]) clearFootprint(w.agent,m)
     const distance=w.agent.distance
     walk(s,w,m,dt)
-    if(shiftTrade(w)==='Transport') measureHaul(s,w,dt,w.agent.distance>distance)
+    if(shiftTrade(w)==='Transport') measureHaul(s,w,dt,w.agent.distance-distance)
     if ((w.post===5||w.post===6)&&atWork(w,'talk')&&w.agent.y===5) friends++
   }
   if(m.departures.length) advanceDepartures(s,m,dt)

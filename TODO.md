@@ -43,6 +43,7 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [ ] TOC15 Compare actual packed output over equal observed periods before and after the change. Recheck the constraint and withdraw stale advice. Keep the existing route, staffing and investment advice when a rule change cannot help. Award ordinary production even if the player reaches the target without changing a rule, choosing a particular method, delegating or opening the analysis.
 - [ ] TOC16 Replay all four founding industries in all three starting layouts with the new defaults and with manual improvements. Check 99 versus 100, expiry at exactly 90 days, 33 versus 34 in 30 days, a delayed shipment, a secondary line, another product and reload before and after completion. Check the goal, deep links, decisions and feedback with mouse and touch in all seven languages.
 - [ ] TOC17 Evaluate the proposed 100 units per month against the [workshop capacity trials](docs/workshop-capacity.md). Test 300 packs in 90 days separately from a single 100-pack month with ordinary chapter cash, orders, shifts, equipment and unlocks. Report attainable rates and time to completion by industry and layout before deciding on a new threshold or a later stretch goal.
+- [x] TOC26 Hatch observed starvation and full outputs in the spare part of each machine and packing bar. Use the same colours as their ports. Leave unexplained capacity blue and show the measured waits at the ports.
 
 ## Transport analysis and individual carts
 
@@ -71,6 +72,17 @@ The independent review approved the implementation at `a7b1ba7e`. The combined c
 - [x] CART15 Preserve active trips on upgrade, shift change and reload. Test legacy saves and reload between stops with position, remaining cargo, destinations and reservations intact. Count each handover once, each trip at its last stop and each handler’s duty time once even with concurrent trips.
 - [x] CART16 Show the painted vehicles and their actual remaining loads on the map. Open the supervising handler’s existing Transport cart window on the clicked route. Verify that Transport analysis, bottleneck attribution and forecasts reflect real delays and deliveries across lines.
 - [x] CART17 Verify all generations in the packaged game on desktop and touch. Check both directions, turns, zoom, load placement, worker positions and autonomous traffic. Test research and standard adoption, navigation and all seven languages. Run the artwork budget checks and obtain independent review before integration.
+
+### Time and distance by transport route
+
+[Production windows](CONCEPT.md#production-windows) · [Hilde in the throughput diagram](CONCEPT.md#reading-the-throughput-diagram)
+
+- [x] CART18 Extend the existing transport log to record tiles actually travelled, moving time and completed leg counts for each route and activity. Use the actual stops and line identities, including detours, shared inputs and multiple stops. Preserve partial trips on reload. Keep historical times available when distances or counts are unknown.
+- [x] CART19 Separate loaded travel, empty approaches and returns, and empty trips to a new assignment. Charge a change to the next pickup’s route once. Distinguish machine changes on one line from line changes. Keep handling and blocked time separate. Preserve the existing person-time accounting for concurrent autonomous carts.
+- [x] CART20 Nest selectable routes under each selectable line in the existing time picker. Reuse it for the team and individual driver. Base 100% on the selected line or route and show the total in person-days. Keep deliveries and driver overview bars across all lines. Leave the live cart route and buffer chart independent.
+- [x] CART21 Put mean tiles per trip before total person-days in the same column. Show total distance, trip count and mean travel time on hover, focus and hold. Use each activity’s own completed legs. Expand the floater’s repositioning row by machine and line change with the actual endpoints. Omit it when unused.
+- [x] CART22 Reuse the compact route rows in Hilde’s cart bubble. Explain where time went, including blocked travel by direction when known. Keep station waits at their ports. Both cart links open the existing Transport analysis with the matching line, route and period selected. Preserve the source window. Avoid a new dialog or a predicted output gain.
+- [x] CART23 Verify the main line and two additional lines operating together, fixed drivers and floaters, partial deliveries, blocked returns, reload and older saves. In a synthetic example, three machine changes over 39 tiles and two line changes over 32 tiles give five trips averaging 14.2 tiles. Check once-only attribution and agreement across Hilde, team and driver reports. Test both entry points, the route picker and row details in the packaged game with mouse, keyboard and narrow touch screens.
 
 ## Isometric freight vehicles
 

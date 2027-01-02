@@ -26,14 +26,21 @@ function deskLine(s,win) {
 function boardSwitch(action,label,active) {
   return '<button data-intent="filter" data-action="'+action+'" aria-pressed="'+active+'">'+tr(label)+'</button>'
 }
-function lineChoice(s,win) {
+function lineChoice(s,win,routes) {
   const values=[0,...s.lines.map(l=>l.id)]
   const options=values.map(id=>{
     const product=id===0?s.product:s.lines.find(l=>l.id===id)?.product
-    return '<option value="'+id+'"'+(id===win.scope?' selected':'')+'>'+lineLabel(id)+
+    const main='<option value="'+id+'"'+(id===win.scope&&!win.haulRoute?' selected':'')+'>'+lineLabel(id)+
       (product!=null?' · '+tr(products[product].name):'')+'</option>'
+    if(!routes||product==null) return main
+    const paths=transportPaths(s,{id,product})
+    return main+paths.map((path,i)=>{
+      const key=id+':'+path.key
+      return '<option value="'+key+'"'+(key===win.haulRoute?' selected':'')+'>'+(i===paths.length-1?'└ ':'├ ')+
+        cartPathLabel(path)+'</option>'
+    }).join('')
   })
-  const select=s.lines.length?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
+  const select=s.lines.length||routes?'<select class="desk-lines" aria-label="'+tr('Fertigung')+'">'+options.join('')+'</select>':
     '<b>'+tr('Hauptlinie')+' · '+tr(products[s.product].name)+'</b>'
   return select
 }
@@ -225,7 +232,8 @@ function registerProductionDesk() {
     if(!e.target.matches('.desk-lines')) return
     const win=e.target.closest('.window')
     if(win.matches('.cartReport,.cart')) {
-      win.scope=+e.target.value
+      win.scope=+e.target.value.split(':')[0]
+      win.haulRoute=e.target.value.includes(':')?e.target.value:null
       delete win.haulDetail
       updateUI(true)
     } else if(win.dataset.kind==='guide') {
