@@ -622,9 +622,7 @@ function showPointerLane(el) {
   const focused=document.activeElement
   showLane(target||(focused?.matches('.lane-grid input')?focused:null))
 }
-document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse') showPointerLane(e.target)})
 document.addEventListener('inspectover',e=>showLane(e.target))
 document.addEventListener('inspectout',()=>showLane(null))
-document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&(lanePreview||document.getElementById('route-tip'))) showPointerLane(e.relatedTarget)})
 document.addEventListener('focusin',e=>showLane(e.target))
 document.addEventListener('focusout',e=>{if(lanePreview||document.getElementById('route-tip')) showLane(e.relatedTarget)})

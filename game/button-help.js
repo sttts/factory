@@ -409,12 +409,17 @@ function installButtonHelp() {
   // Mobile WebKit can synthesize a mouse hover over tools revealed by a tap.
   let touchUntil=0
   let touch
+  const mouseReady=()=>!touch&&performance.now()>=touchUntil
   document.addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch'||!mouseReady()) return
+    if(e.pointerType==='mouse') showPointerLane(e.target)
+
     // Redrawing a window under a stationary mouse must not replace a keyboard hint.
     if(e.target.closest('.meter-station')) return
-    if(e.pointerType!=='touch'&&!e.buttons&&performance.now()>=touchUntil&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
+    if(!e.buttons&&(!hint||hint.mode==='mouse')) queueButtonHelp(e,'mouse',300)
   },true)
   document.addEventListener('pointerout',e=>{
+    if(e.pointerType==='mouse'&&mouseReady()&&(lanePreview||document.getElementById('route-tip'))) showPointerLane(e.relatedTarget)
     if(hint?.mode==='mouse'&&e.target.isConnected&&!hint.button.contains(e.relatedTarget)) dismissButtonHelp()
   },true)
   document.addEventListener('focusin',e=>{
@@ -474,7 +479,7 @@ function installButtonHelp() {
     }
 
     // Scrolling to the diamond can put another station under a stationary mouse.
-    if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&performance.now()>=touchUntil)
+    if(e.pointerType==='mouse'&&!e.buttons&&e.target.closest('.meter-station')&&mouseReady())
       return queueButtonHelp(e,'mouse',300)
     if(!hint) return
     if(hint.mode==='focus'&&!e.buttons) return queueButtonHelp(e,'mouse',300)

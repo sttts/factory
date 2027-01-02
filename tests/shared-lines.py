@@ -495,6 +495,10 @@ def check_transport_analysis(page, click, photo, touch):
         if touch:
             start = page.locator('header [data-panel=bank]')
             point = slide(start, row)
+
+            # WebKit can synthesize mouse hover at the last tap after the details expand.
+            other = panel.locator('[data-action="haulPath:change"]')
+            other.dispatch_event('pointerover', dict(pointerType='mouse'))
         else:
             row.hover()
         tip = page.locator('#route-tip')
