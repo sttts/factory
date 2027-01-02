@@ -332,7 +332,7 @@ function cameraPosition() {
 }
 
 function personnelMapSerial(win) {
-  if(inWorkerTalk(win)) return win.talkSerial
+  if(win?.dataset.kind==='worker') return inWorkerTalk(win)?win.talkSerial:personSerial
   if(win?.dataset.kind==='staffScope') return win.draft?.serial
 }
 

@@ -550,7 +550,7 @@ function openPanel(id,subject) {
     win.cartRobot=subject?.robot
     if(subject?.path||subject?.robot!=null) win.cartPath=subject.path||cartLeg(state,cartActor(state,win,workerBySerial(state,driver)))
   }
-  if(id==='staffScope'||talking) win.classList.add('map-preview')
+  if(id==='staffScope'||id==='worker') win.classList.add('map-preview')
   const inspect=productionDesk(win)||id==='exhaust'||!!target
   if(inspect!==win.classList.contains('flow-view')) {
     win.classList.toggle('flow-view',inspect)
@@ -828,17 +828,10 @@ function act(win,action,trigger) {
     }
     case 'focusWorker': {
       const w=s.workers[windowWorkerIndex(s,win)]
-      if(!w) break
-      const a=w.post===2&&!w.lineId&&w.agent?.partTo==null?s.cart:w.post===7?liftPosition(s):w.agent
-      if(a) {
-        // The narrow map preview rewraps the dossier. Keep the two map controls in place.
-        const row=win.querySelector('.staff-activity'),content=win.querySelector('.content')
-        const offset=()=>row.getBoundingClientRect().top-content.getBoundingClientRect().top
-        const top=row&&offset()
-        const [u,v]=iso(a.x+.5,a.y+.5,.8)
-        focusLocation(win,u,v,1.75)
-        if(row) content.scrollTop+=offset()-top
-      }
+      if(!staffOnMap(s,w)) break
+      if(win.classList.contains('reading-large')) expandReading(win,false)
+      frameMachine(s,true)
+      sceneDirty=true
       break
     }
     case 'focusBoss': {

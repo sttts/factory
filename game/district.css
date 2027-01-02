@@ -379,7 +379,7 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
   }
 
   /* Leave the lower title reachable without covering the employee's map preview. */
-  #windows > :is(.staffScope.map-preview,#win-workerTalk.map-preview,.cart).cascade:has(+ :is(.staffScope,#win-workerTalk).map-preview:last-child) {
+  #windows > :is(:is(.staffScope,.worker).map-preview,.cart).cascade:has(+ :is(.staffScope,.worker).map-preview:last-child) {
     left:60px; right:6px; top:auto; bottom:calc(104px - var(--zoom-gain));
     width:calc(100% - 66px); max-width:none; height:calc(46% + var(--zoom-gain));
     max-height:calc(46% + var(--zoom-gain));
@@ -414,8 +414,8 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
 
 /* Leave a strip of floor visible when two tall personnel sheets fit side by side. */
 @media (min-width:761px) and (max-height:490px) {
-  #windows > :is(.staffScope.map-preview,#win-workerTalk.map-preview,.cart):has(+ :is(.staffScope,#win-workerTalk).map-preview:last-child),
-  #windows > :is(.staffScope.map-preview,#win-workerTalk.map-preview,.cart) + :is(.staffScope,#win-workerTalk).map-preview:last-child {
+  #windows > :is(:is(.staffScope,.worker).map-preview,.cart):has(+ :is(.staffScope,.worker).map-preview:last-child),
+  #windows > :is(:is(.staffScope,.worker).map-preview,.cart) + :is(.staffScope,.worker).map-preview:last-child {
     max-height:calc(100% - 104px) !important;
   }
 }
@@ -427,7 +427,7 @@ body:not(.fleet-map):has(main[aria-modal]) :is(header,footer) { filter:saturate(
     left:auto; bottom:4px; width:min(54vw,364px);
     max-height:calc(100% - var(--map-inset,8px)) !important;
   }
-  #windows > :is(.staffScope.map-preview,#win-workerTalk.map-preview,.cart).cascade:has(+ :is(.staffScope,#win-workerTalk).map-preview:last-child) {
+  #windows > :is(:is(.staffScope,.worker).map-preview,.cart).cascade:has(+ :is(.staffScope,.worker).map-preview:last-child) {
     left:8px; right:auto; width:calc(46vw - 20px);
   }
 

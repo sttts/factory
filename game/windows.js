@@ -786,7 +786,7 @@ function staffActivity(s,w) {
     w.agent?Math.floor((w.agent.totalWait||0)*secondsPerDay)+' s':''
 
   // Use the same map pin and traffic illustration as the views on the main toolbar.
-  const focus='<button data-action="focusWorker" aria-label="In der Halle zeigen"'+(w.onDuty===false||w.plantId?' disabled':'')+'>'+toolMark('region')+'</button>'
+  const focus='<button data-action="focusWorker" aria-label="In der Halle zeigen"'+(staffOnMap(s,w)?'':' disabled')+'>'+toolMark('region')+'</button>'
   const traffic='<button data-action="overlay:Verkehr" aria-label="Verkehr"'+(w.plantId?' disabled':'')+'>'+toolMark('ways')+'</button>'
   return '<div class="staff-activity">'+focus+traffic+'<div>'+row(title,task)+(wait?row('Wartezeit',wait):'')+'</div></div>'
 }
@@ -1107,7 +1107,7 @@ function inWorkerTalk(win) {
 }
 
 function windowWorkerIndex(s,win) {
-  const serial=inWorkerTalk(win)?win.talkSerial:personSerial
+  const serial=personnelMapSerial(win)
   return s.workers.findIndex(w=>w.serial===serial)
 }
 

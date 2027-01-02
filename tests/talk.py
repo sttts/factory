@@ -196,6 +196,7 @@ def check_trades(page, touch):
 
     # Reassignment and training update the same file, including the state where both marks coincide.
     original = file.locator('.trade-grid .qualified')
+    original.scroll_into_view_if_needed()
     top = original.bounding_box()['y']
     hit(original)
     pressed('Instandhaltung')
@@ -292,12 +293,14 @@ def check_floor_talk(page, touch):
         assert touch or win.is_visible()
         assert file.locator('.title span').first.inner_text() == 'Personalakte'
         assert 'Erna Kroll' in file.locator('.dossier').inner_text()
+        assert worker_focus_on_map(page, 0) and js("flowFrame.personnel.id==='win-worker' && following?.workerSerial===0")
         assert not file.locator('[data-action=fileBack]').count()
         assert file.evaluate("el=>windowHint(el,state).text.includes(actionHelp('worker'))")
         activate(file.locator('[data-action^="offerRaise:"]').first)
         activate(file.locator('[data-action=cancelRaise]'))
         activate(file.locator('[data-action=close]'))
         assert not file.count() and original.evaluate("el=>el===panels.lastElementChild")
+        assert worker_focus_on_map(page, 0) and js("flowFrame.personnel.id==='win-workerTalk'")
         # A toast can expire while the file is open and give the conversation more visible height.
         max_scroll = win.locator('.content').evaluate('el=>el.scrollHeight-el.clientHeight')
         assert position() == [*origin[:2], min(origin[2], max_scroll)]
